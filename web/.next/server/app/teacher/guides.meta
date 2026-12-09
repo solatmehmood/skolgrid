@@ -1,0 +1,15 @@
+{
+  "headers": {
+    "x-nextjs-stale-time": "300",
+    "x-nextjs-prerender": "1",
+    "x-next-cache-tags": "_N_T_/layout,_N_T_/(portal)/layout,_N_T_/(portal)/teacher/layout,_N_T_/(portal)/teacher/guides/layout,_N_T_/(portal)/teacher/guides/page,_N_T_/teacher/guides"
+  },
+  "routeCache": {
+    "key": "/route-cache/APP_PAGE/b298120be15859fd9a5473801780ad45aef0a04cd9b3b5be435db2929e400b47/$/teacher/guides",
+    "owner": {
+      "kind": "APP_PAGE",
+      "sourceRoute": "/(portal)/teacher/guides/page"
+    },
+    "isFallback": false
+  }
+}

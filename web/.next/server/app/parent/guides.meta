@@ -1,0 +1,15 @@
+{
+  "headers": {
+    "x-nextjs-stale-time": "300",
+    "x-nextjs-prerender": "1",
+    "x-next-cache-tags": "_N_T_/layout,_N_T_/(portal)/layout,_N_T_/(portal)/parent/layout,_N_T_/(portal)/parent/guides/layout,_N_T_/(portal)/parent/guides/page,_N_T_/parent/guides"
+  },
+  "routeCache": {
+    "key": "/route-cache/APP_PAGE/93acb2f74acf60fe654a5d26d4e84ac5465ab31e7e3cdefab736cfb10bb56143/$/parent/guides",
+    "owner": {
+      "kind": "APP_PAGE",
+      "sourceRoute": "/(portal)/parent/guides/page"
+    },
+    "isFallback": false
+  }
+}

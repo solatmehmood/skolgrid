@@ -1,0 +1,15 @@
+{
+  "headers": {
+    "x-nextjs-stale-time": "300",
+    "x-nextjs-prerender": "1",
+    "x-next-cache-tags": "_N_T_/layout,_N_T_/(portal)/layout,_N_T_/(portal)/super-admin/layout,_N_T_/(portal)/super-admin/billing/layout,_N_T_/(portal)/super-admin/billing/page,_N_T_/super-admin/billing"
+  },
+  "routeCache": {
+    "key": "/route-cache/APP_PAGE/0b8cd3cf601cfc8f1aa090698e546ea833e16d14f5aa7afcaaf75322cde48fb4/$/super-admin/billing",
+    "owner": {
+      "kind": "APP_PAGE",
+      "sourceRoute": "/(portal)/super-admin/billing/page"
+    },
+    "isFallback": false
+  }
+}

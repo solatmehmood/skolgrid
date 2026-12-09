@@ -1,0 +1,308 @@
+import {
+  apiError,
+  apiOk,
+  asTrimmedString,
+  generateTempPassword,
+  isValidEmail,
+  isValidSlug,
+  parseJsonBody,
+  requireApiAuth,
+} from "@/lib/supabase/apiGuard";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { MOCK_SCHOOLS } from "@/lib/services/mockData";
+
+const ALLOWED_PLANS = new Set(["Starter", "Growth", "Enterprise"]);
+const ALLOWED_STATUSES = new Set(["Active", "Trial", "Grace", "Locked"]);
+
+const SCHOOL_SAFE_COLUMNS =
+  "id, slug, name, city, country, principal_email, plan, monthly_fee_pkr, student_limit, status, lockout_mode, accent_color, logo_url, assistant_name, enabled_roles, features, next_invoice_date, trial_ends_at, deleted_at, delete_reason, created_at, updated_at";
+
+export async function GET(request: Request) {
+  const guard = await requireApiAuth({
+    allowedRoles: ["superadmin"],
+    allowMockRead: true,
+  });
+  if (!guard.ok) return guard.response;
+
+  const url = new URL(request.url);
+  const includeDeleted = url.searchParams.get("deleted") === "true";
+  const statusFilter = url.searchParams.get("status");
+  const planFilter = url.searchParams.get("plan");
+  const search = url.searchParams.get("search")?.trim().toLowerCase() ?? "";
+
+  if (guard.mode === "mock") {
+    let schools = MOCK_SCHOOLS;
+    if (statusFilter && ALLOWED_STATUSES.has(statusFilter)) {
+      schools = schools.filter((s) => s.status === statusFilter);
+    }
+    if (planFilter && ALLOWED_PLANS.has(planFilter)) {
+      schools = schools.filter((s) => s.plan === planFilter);
+    }
+    if (search) {
+      schools = schools.filter(
+        (s) =>
+          s.name.toLowerCase().includes(search) ||
+          s.slug.toLowerCase().includes(search) ||
+          s.city.toLowerCase().includes(search)
+      );
+    }
+    return apiOk({ mode: "mock", schools: includeDeleted ? [] : schools });
+  }
+
+  let query = guard.supabase
+    .from("schools")
+    .select(`${SCHOOL_SAFE_COLUMNS}, campuses(id, slug, name, city, head_name)`)
+    .order("created_at", { ascending: false });
+
+  query = includeDeleted
+    ? query.not("deleted_at", "is", null)
+    : query.is("deleted_at", null);
+
+  if (statusFilter && ALLOWED_STATUSES.has(statusFilter)) {
+    query = query.eq("status", statusFilter);
+  }
+  if (planFilter && ALLOWED_PLANS.has(planFilter)) {
+    query = query.eq("plan", planFilter);
+  }
+
+  const { data, error } = await query;
+  if (error) return apiError(error.message, 500);
+
+  const filtered = search
+    ? (data ?? []).filter(
+        (s) =>
+          s.name.toLowerCase().includes(search) ||
+          s.slug.toLowerCase().includes(search) ||
+          s.city.toLowerCase().includes(search)
+      )
+    : data ?? [];
+
+  return apiOk({ mode: "supabase", schools: filtered });
+}
+
+interface CreateSchoolPayload {
+  name?: unknown;
+  slug?: unknown;
+  city?: unknown;
+  country?: unknown;
+  plan?: unknown;
+  status?: unknown;
+  principalName?: unknown;
+  principalEmail?: unknown;
+  studentLimit?: unknown;
+  campusCount?: unknown;
+  campusNames?: unknown;
+  assistantName?: unknown;
+}
+
+export async function POST(request: Request) {
+  const guard = await requireApiAuth({
+    allowedRoles: ["superadmin"],
+    allowMockRead: false,
+  });
+  if (!guard.ok) return guard.response;
+
+  const body = await parseJsonBody<CreateSchoolPayload>(request);
+  if (!body) return apiError("Invalid JSON payload.", 400);
+
+  const name = asTrimmedString(body.name);
+  const slug = asTrimmedString(body.slug).toLowerCase();
+  const city = asTrimmedString(body.city);
+  const country = asTrimmedString(body.country) || "Pakistan";
+  const plan = asTrimmedString(body.plan) || "Growth";
+  const status = asTrimmedString(body.status) || "Trial";
+  const principalName = asTrimmedString(body.principalName) || `${name} Principal`;
+  const principalEmail = asTrimmedString(body.principalEmail).toLowerCase();
+  const campusCount = Number(body.campusCount ?? 1);
+  const assistantName = asTrimmedString(body.assistantName) || "SkolBuddy";
+
+  if (!name || !city) {
+    return apiError("School name and city are required.", 400);
+  }
+  if (!isValidSlug(slug)) {
+    return apiError(
+      "School slug must be 3–48 lowercase alphanumeric characters or hyphens.",
+      400
+    );
+  }
+  if (!isValidEmail(principalEmail)) {
+    return apiError("A valid Principal Email is required.", 400);
+  }
+  if (!ALLOWED_PLANS.has(plan)) {
+    return apiError("Invalid subscription plan.", 400);
+  }
+  if (!ALLOWED_STATUSES.has(status)) {
+    return apiError("Invalid initial billing status.", 400);
+  }
+  if (!Number.isInteger(campusCount) || campusCount < 1 || campusCount > 30) {
+    return apiError("Campus count must be an integer between 1 and 30.", 400);
+  }
+
+  // Load plan defaults from plan_configs (schema uses `tier` and `monthly_fee_pkr`)
+  const { data: planCfg, error: planErr } = await guard.supabase
+    .from("plan_configs")
+    .select("monthly_fee_pkr, student_limit")
+    .eq("tier", plan)
+    .single();
+
+  if (planErr || !planCfg) {
+    return apiError("Selected plan configuration not found.", 400);
+  }
+
+  let resolvedStudentLimit: number | null = planCfg.student_limit;
+  if (body.studentLimit !== undefined && body.studentLimit !== null) {
+    const reqLim = Number(body.studentLimit);
+    if (!Number.isInteger(reqLim) || reqLim < 1) {
+      return apiError("studentLimit must be a positive integer.", 400);
+    }
+    if (planCfg.student_limit !== null && reqLim > planCfg.student_limit) {
+      return apiError(
+        `Student limit must be <= ${planCfg.student_limit} for the ${plan} plan.`,
+        400
+      );
+    }
+    resolvedStudentLimit = reqLim;
+  }
+
+  // Enforce slug uniqueness
+  const { data: existingSlug } = await guard.supabase
+    .from("schools")
+    .select("id")
+    .eq("slug", slug)
+    .maybeSingle();
+
+  if (existingSlug) {
+    return apiError(`Slug "${slug}" is already in use.`, 409);
+  }
+
+  const trialEndsAt =
+    status === "Trial"
+      ? new Date(Date.now() + 15 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
+      : null;
+
+  const { data: school, error: createErr } = await guard.supabase
+    .from("schools")
+    .insert({
+      name: name.slice(0, 120),
+      slug,
+      city: city.slice(0, 80),
+      country: country.slice(0, 80),
+      principal_email: principalEmail,
+      plan,
+      status,
+      student_limit: resolvedStudentLimit,
+      monthly_fee_pkr: planCfg.monthly_fee_pkr,
+      assistant_name: assistantName.slice(0, 40),
+      trial_ends_at: trialEndsAt,
+    })
+    .select(SCHOOL_SAFE_COLUMNS)
+    .single();
+
+  if (createErr || !school) {
+    return apiError(createErr?.message ?? "Failed to create school.", 500);
+  }
+
+  const rollbackSchool = async () => {
+    await guard.supabase.from("schools").delete().eq("id", school.id);
+  };
+
+  // Create initial campuses (1..campusCount)
+  const rawNames = Array.isArray(body.campusNames) ? body.campusNames : [];
+  const campusRows = Array.from({ length: campusCount }, (_, i) => ({
+    school_id: school.id,
+    slug: `campus-${i + 1}`,
+    name: asTrimmedString(rawNames[i]) || `Campus ${i + 1} — ${city}`,
+    city: city.slice(0, 80),
+    head_name: "",
+  }));
+
+  const { data: createdCampuses, error: campusErr } = await guard.supabase
+    .from("campuses")
+    .insert(campusRows)
+    .select("id, slug, name, city, head_name");
+
+  if (campusErr) {
+    await rollbackSchool();
+    return apiError(`Campus creation failed: ${campusErr.message}`, 500);
+  }
+
+  // Create default active Academic Session 2026–27 (schema column is `name`)
+  const { error: sessionErr } = await guard.supabase
+    .from("academic_sessions")
+    .insert({
+      school_id: school.id,
+      name: "2026–27",
+      start_date: "2026-04-01",
+      end_date: "2027-03-31",
+      is_default: true,
+    });
+
+  if (sessionErr) {
+    await rollbackSchool();
+    return apiError(`Academic session setup failed: ${sessionErr.message}`, 500);
+  }
+
+  // Create default discount_rules for each campus
+  if (createdCampuses && createdCampuses.length > 0) {
+    const { error: rulesErr } = await guard.supabase.from("discount_rules").insert(
+      createdCampuses.map((c) => ({
+        school_id: school.id,
+        campus_id: c.id,
+      }))
+    );
+    if (rulesErr) {
+      await rollbackSchool();
+      return apiError(`Discount rules setup failed: ${rulesErr.message}`, 500);
+    }
+  }
+
+  // Provision Principal Auth user + profile via service-role admin client
+  const tempPassword = generateTempPassword();
+  const adminClient = createSupabaseAdminClient();
+  const { data: authUser, error: authCreateErr } =
+    await adminClient.auth.admin.createUser({
+      email: principalEmail,
+      password: tempPassword,
+      email_confirm: true,
+      user_metadata: { full_name: principalName, role: "group" },
+    });
+
+  if (authCreateErr || !authUser.user) {
+    await rollbackSchool();
+    return apiError(
+      `Principal account provisioning failed: ${authCreateErr?.message ?? "unknown"}`,
+      500
+    );
+  }
+
+  const { error: profileErr } = await adminClient.from("profiles").insert({
+    id: authUser.user.id,
+    school_id: school.id,
+    campus_id: null,
+    role: "group",
+    full_name: principalName.slice(0, 120),
+    email: principalEmail,
+    title: "Executive Principal",
+    must_change_password: true,
+    is_active: true,
+  });
+
+  if (profileErr) {
+    await adminClient.auth.admin.deleteUser(authUser.user.id);
+    await rollbackSchool();
+    return apiError(`Principal profile creation failed: ${profileErr.message}`, 500);
+  }
+
+  return apiOk(
+    {
+      school,
+      campuses: createdCampuses ?? [],
+      onboarding: {
+        loginUrl: `${process.env.NEXT_PUBLIC_APP_URL || "https://skolgrid.com"}/${slug}/login`,
+        principalEmail,
+        mustChangePassword: true,
+      },
+    },
+    201
+  );
+}

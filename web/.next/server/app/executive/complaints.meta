@@ -1,0 +1,15 @@
+{
+  "headers": {
+    "x-nextjs-stale-time": "300",
+    "x-nextjs-prerender": "1",
+    "x-next-cache-tags": "_N_T_/layout,_N_T_/(portal)/layout,_N_T_/(portal)/executive/layout,_N_T_/(portal)/executive/complaints/layout,_N_T_/(portal)/executive/complaints/page,_N_T_/executive/complaints"
+  },
+  "routeCache": {
+    "key": "/route-cache/APP_PAGE/6fd5723fc98e2e146d833b75f97e4aa2280ba952f99488b505c21fd50105a134/$/executive/complaints",
+    "owner": {
+      "kind": "APP_PAGE",
+      "sourceRoute": "/(portal)/executive/complaints/page"
+    },
+    "isFallback": false
+  }
+}

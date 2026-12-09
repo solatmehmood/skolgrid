@@ -1,0 +1,15 @@
+{
+  "headers": {
+    "x-nextjs-stale-time": "300",
+    "x-nextjs-prerender": "1",
+    "x-next-cache-tags": "_N_T_/layout,_N_T_/(portal)/layout,_N_T_/(portal)/admin/layout,_N_T_/(portal)/admin/expenses/layout,_N_T_/(portal)/admin/expenses/page,_N_T_/admin/expenses"
+  },
+  "routeCache": {
+    "key": "/route-cache/APP_PAGE/9938250cffec542bbb173259f16157830ce0b6e3c69fee4485516b15ce185373/$/admin/expenses",
+    "owner": {
+      "kind": "APP_PAGE",
+      "sourceRoute": "/(portal)/admin/expenses/page"
+    },
+    "isFallback": false
+  }
+}

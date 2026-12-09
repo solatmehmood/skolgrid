@@ -1,0 +1,15 @@
+{
+  "headers": {
+    "x-nextjs-stale-time": "300",
+    "x-nextjs-prerender": "1",
+    "x-next-cache-tags": "_N_T_/layout,_N_T_/(portal)/layout,_N_T_/(portal)/accountant/layout,_N_T_/(portal)/accountant/guides/layout,_N_T_/(portal)/accountant/guides/page,_N_T_/accountant/guides"
+  },
+  "routeCache": {
+    "key": "/route-cache/APP_PAGE/7973786de6c683a24187cf740992f528f3b809f95195ecb59c0bd8611e4ff486/$/accountant/guides",
+    "owner": {
+      "kind": "APP_PAGE",
+      "sourceRoute": "/(portal)/accountant/guides/page"
+    },
+    "isFallback": false
+  }
+}

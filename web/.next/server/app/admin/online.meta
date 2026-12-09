@@ -1,0 +1,15 @@
+{
+  "headers": {
+    "x-nextjs-stale-time": "300",
+    "x-nextjs-prerender": "1",
+    "x-next-cache-tags": "_N_T_/layout,_N_T_/(portal)/layout,_N_T_/(portal)/admin/layout,_N_T_/(portal)/admin/online/layout,_N_T_/(portal)/admin/online/page,_N_T_/admin/online"
+  },
+  "routeCache": {
+    "key": "/route-cache/APP_PAGE/16d47ece6a9052ea15a2e00384f43220adec0826ae5c58f76bf7399ec0acea5c/$/admin/online",
+    "owner": {
+      "kind": "APP_PAGE",
+      "sourceRoute": "/(portal)/admin/online/page"
+    },
+    "isFallback": false
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "headers": {
+    "x-nextjs-stale-time": "300",
+    "x-nextjs-prerender": "1",
+    "x-next-cache-tags": "_N_T_/layout,_N_T_/(portal)/layout,_N_T_/(portal)/accountant/layout,_N_T_/(portal)/accountant/challans/layout,_N_T_/(portal)/accountant/challans/page,_N_T_/accountant/challans"
+  },
+  "routeCache": {
+    "key": "/route-cache/APP_PAGE/b13f6ff2cdfd3a5fa9160987bc3bf3c1d733f2fce4f46c0a2e5745c99f81f351/$/accountant/challans",
+    "owner": {
+      "kind": "APP_PAGE",
+      "sourceRoute": "/(portal)/accountant/challans/page"
+    },
+    "isFallback": false
+  }
+}

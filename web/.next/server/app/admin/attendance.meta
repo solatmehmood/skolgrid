@@ -1,0 +1,15 @@
+{
+  "headers": {
+    "x-nextjs-stale-time": "300",
+    "x-nextjs-prerender": "1",
+    "x-next-cache-tags": "_N_T_/layout,_N_T_/(portal)/layout,_N_T_/(portal)/admin/layout,_N_T_/(portal)/admin/attendance/layout,_N_T_/(portal)/admin/attendance/page,_N_T_/admin/attendance"
+  },
+  "routeCache": {
+    "key": "/route-cache/APP_PAGE/c54549f9c0a8f9a051333911611d91bad327a4a16d627f8b911350052b905a5e/$/admin/attendance",
+    "owner": {
+      "kind": "APP_PAGE",
+      "sourceRoute": "/(portal)/admin/attendance/page"
+    },
+    "isFallback": false
+  }
+}

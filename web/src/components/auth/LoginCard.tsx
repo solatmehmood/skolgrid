@@ -1,0 +1,343 @@
+"use client";
+
+import React, { useEffect, useState } from "react";
+import Link from "next/link";
+import { AlertCircle } from "lucide-react";
+import type { Campus, School } from "@/lib/types/domain";
+import { DEFAULT_SESSION } from "@/lib/services/mockData";
+import {
+  authenticateSchoolUser,
+  authenticateSuperAdmin,
+  DEMO_TODAY,
+  isSchoolForceLockedOut,
+  isSchoolTrialExpired,
+  ROLE_LABELS,
+} from "@/lib/services/authService";
+import { getInitials } from "@/lib/utils/format";
+import { useAuth } from "@/components/auth/AuthProvider";
+import { useToast } from "@/components/ui/ToastProvider";
+
+export interface LoginCardProps {
+  mode: "superadmin" | "school";
+  school?: School;
+  campus?: Campus;
+  defaultEmail?: string;
+}
+
+export function LoginCard({
+  mode,
+  school,
+  campus,
+  defaultEmail = "",
+}: LoginCardProps) {
+  const { signInWithSession } = useAuth();
+  const { toast } = useToast();
+
+  const [email, setEmail] = useState(defaultEmail);
+  const [password, setPassword] = useState(
+    mode === "superadmin" ? "SkolGrid@2026" : "Beacons@2026"
+  );
+  const [showPassword, setShowPassword] = useState(false);
+  const [keepSignedIn, setKeepSignedIn] = useState(true);
+
+  // Reset masked password whenever the login route mounts (BUG-008 lock)
+  useEffect(() => {
+    setShowPassword(false);
+  }, [mode, school?.slug, campus?.slug]);
+
+  useEffect(() => {
+    if (defaultEmail) setEmail(defaultEmail);
+  }, [defaultEmail]);
+
+  const headerBg =
+    mode === "superadmin" ? "#162B4D" : school?.accentColor || "#162B4D";
+
+  const trialExpired = school ? isSchoolTrialExpired(school, DEMO_TODAY) : false;
+  const forceLocked =
+    school ? isSchoolForceLockedOut(school, DEMO_TODAY) && !trialExpired : false;
+
+  const handleSignIn = (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+
+    const res =
+      mode === "superadmin"
+        ? authenticateSuperAdmin(email, password, keepSignedIn)
+        : school
+        ? authenticateSchoolUser({
+            rawEmail: email,
+            rawPass: password,
+            keepSignedIn,
+            school,
+            campusSlug: campus?.slug,
+            today: DEMO_TODAY,
+          })
+        : { ok: false as const, error: "School portal not found." };
+
+    if (!res.ok) {
+      toast(res.error, "error");
+      return;
+    }
+
+    const roleLabel = ROLE_LABELS[res.session.user.role];
+    toast(
+      `Welcome back, ${res.session.user.name}.`,
+      "ok",
+      `Signed in to ${roleLabel} Overview Dashboard.`
+    );
+    signInWithSession(res.session, res.redirectTo);
+  };
+
+  return (
+    <section
+      aria-label={
+        mode === "superadmin"
+          ? "SkolGrid Super Admin Sign In"
+          : `${school?.name ?? "School"} Sign In`
+      }
+      className="flex min-h-screen w-full flex-col items-center justify-center overflow-y-auto bg-canvas bg-cover bg-center bg-no-repeat p-3.5 sm:p-6"
+      style={{ backgroundImage: "url('/assets/login-bg.jpg')" }}
+    >
+      <div className="w-full max-w-[420px] overflow-hidden rounded-2xl border border-line bg-surface shadow-sg-lg">
+        {/* Card Header — Navy for Super Admin, Synced Accent Color for Branded School */}
+        <div
+          className="flex items-center justify-between gap-3 px-5 py-5 text-white transition-colors sm:px-7 sm:pt-[26px] sm:pb-6"
+          style={{ backgroundColor: headerBg }}
+        >
+          {mode === "superadmin" ? (
+            <>
+              <div className="flex items-center gap-3">
+                <div
+                  aria-hidden="true"
+                  className="grid h-[42px] w-[42px] shrink-0 place-items-center rounded-[10px] border border-white/[0.18] bg-white/[0.12]"
+                >
+                  <svg width="20" height="20" viewBox="0 0 14 14" fill="none">
+                    <rect x="1" y="1" width="5" height="5" rx="1" fill="#FBBF24" />
+                    <rect
+                      x="8"
+                      y="1"
+                      width="5"
+                      height="5"
+                      rx="1"
+                      fill="#fff"
+                      opacity=".6"
+                    />
+                    <rect
+                      x="1"
+                      y="8"
+                      width="5"
+                      height="5"
+                      rx="1"
+                      fill="#fff"
+                      opacity=".6"
+                    />
+                    <rect x="8" y="8" width="5" height="5" rx="1" fill="#fff" />
+                  </svg>
+                </div>
+                <div className="font-display text-[18px] font-extrabold tracking-[-0.02em] text-white">
+                  SkolGrid
+                </div>
+              </div>
+              <span className="inline-flex items-center rounded-full border border-white/[0.16] bg-white/[0.11] px-2.5 py-1 text-[11.5px] font-semibold text-white/95 whitespace-nowrap">
+                Super Admin
+              </span>
+            </>
+          ) : (
+            <>
+              <div className="flex min-w-0 items-center gap-3">
+                <div
+                  aria-hidden="true"
+                  className="grid h-[42px] w-[42px] shrink-0 place-items-center overflow-hidden rounded-[10px] font-display text-[15px] font-extrabold"
+                  style={
+                    school?.logoUrl
+                      ? undefined
+                      : { backgroundColor: "#FBBF24", color: "#162B4D" }
+                  }
+                >
+                  {school?.logoUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={school.logoUrl}
+                      alt={`${school.name} logo`}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    getInitials(school?.name ?? "SG")
+                  )}
+                </div>
+                <div className="min-w-0">
+                  <div className="truncate font-display text-[17px] font-extrabold tracking-[-0.02em] text-white">
+                    {school?.name}
+                  </div>
+                  <div className="text-[12px] text-white/75">
+                    Session {DEFAULT_SESSION.name}
+                  </div>
+                </div>
+              </div>
+              {campus ? (
+                <span className="inline-flex max-w-[135px] truncate rounded-full border border-white/[0.16] bg-white/[0.11] px-2.5 py-1 text-[11px] font-semibold text-white/95">
+                  {campus.name.split("—")[0]?.trim() || campus.name}
+                </span>
+              ) : null}
+            </>
+          )}
+        </div>
+
+        {/* Form Body — Strictly White Surface & Locked High-Contrast Typography */}
+        <form
+          noValidate
+          onSubmit={handleSignIn}
+          className="bg-surface p-5 text-ink sm:p-7"
+        >
+          <h1 className="font-display text-[20px] font-bold tracking-tight text-ink">
+            {mode === "superadmin"
+              ? "Sign In To Super Admin"
+              : `Sign In To ${school?.name ?? "School"}`}
+          </h1>
+          <p className="mt-1 mb-[22px] text-[13px] text-ink-muted">
+            {mode === "superadmin"
+              ? "Enter your credentials to access the platform dashboard."
+              : "Enter your school credentials to open your dashboard."}
+          </p>
+
+          {trialExpired || forceLocked ? (
+            <div
+              role="alert"
+              className="mb-4 flex items-start gap-2.5 rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-3.5 py-2.5 text-[12.5px] text-[#991B1B]"
+            >
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#DC2626]" />
+              <div>
+                <strong className="font-semibold">
+                  {trialExpired ? "Trial Period Ended." : "Subscription Suspended."}
+                </strong>{" "}
+                {trialExpired
+                  ? "Activate a paid SkolGrid plan to restore portal sign-in."
+                  : "Sign-in is blocked until school billing is renewed."}
+              </div>
+            </div>
+          ) : null}
+
+          <div className="mb-4">
+            <label
+              htmlFor="sg-login-email"
+              className="mb-1.5 block text-[12.5px] font-semibold text-ink-2"
+            >
+              Email Address
+            </label>
+            <input
+              id="sg-login-email"
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder={
+                mode === "superadmin"
+                  ? "owner@skolgrid.com"
+                  : `principal@${school?.slug ?? "school"}.edu`
+              }
+              autoComplete="username"
+              required
+              className="block h-[42px] w-full rounded-[9px] border border-line-2 bg-surface px-[13px] text-[14px] text-ink transition-all duration-150 focus:border-brand focus:outline-none focus:ring-2 focus:ring-[#2563EB]/15"
+            />
+          </div>
+
+          <div className="mb-4">
+            <label
+              htmlFor="sg-login-pass"
+              className="mb-1.5 block text-[12.5px] font-semibold text-ink-2"
+            >
+              Password
+            </label>
+            <div className="relative w-full">
+              <input
+                id="sg-login-pass"
+                type={showPassword ? "text" : "password"}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Enter your password"
+                autoComplete="current-password"
+                required
+                className="block h-[42px] w-full rounded-[9px] border border-line-2 bg-surface pl-[13px] pr-16 text-[14px] text-ink transition-all duration-150 focus:border-brand focus:outline-none focus:ring-2 focus:ring-[#2563EB]/15"
+              />
+              <button
+                type="button"
+                id="sg-pass-toggle-btn"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? "Hide password" : "Show password"}
+                className="absolute right-2 top-1/2 -translate-y-1/2 h-7 rounded-md px-2.5 text-[12.5px] font-semibold text-brand transition-colors duration-150 hover:bg-brand-soft"
+              >
+                {showPassword ? "Hide" : "Show"}
+              </button>
+            </div>
+          </div>
+
+          <label className="mt-1 mb-5 flex cursor-pointer items-center gap-2 text-[13px] text-ink-2">
+            <input
+              type="checkbox"
+              checked={keepSignedIn}
+              onChange={(e) => setKeepSignedIn(e.target.checked)}
+              className="h-4 w-4 rounded accent-[#2563EB]"
+            />
+            <span>Keep me signed in on this device</span>
+          </label>
+
+          <button
+            type="submit"
+            className="h-[42px] w-full rounded-lg text-[14px] font-semibold text-white shadow-sg-xs transition-all duration-150 hover:brightness-110 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#93B4F8] focus-visible:ring-offset-1"
+            style={{
+              backgroundColor:
+                mode === "superadmin" ? "var(--blue)" : headerBg,
+            }}
+          >
+            Sign In
+          </button>
+
+          <div className="mt-4 text-center text-[12px] text-ink-muted">
+            {mode === "superadmin" ? "SkolGrid Platform" : "Powered by SkolGrid"}
+          </div>
+        </form>
+      </div>
+    </section>
+  );
+}
+
+export function TenantNotFoundCard({
+  slug,
+  campusSlug,
+}: {
+  slug: string;
+  campusSlug?: string;
+}) {
+  return (
+    <section
+      className="flex min-h-screen w-full flex-col items-center justify-center bg-canvas bg-cover bg-center bg-no-repeat p-4"
+      style={{ backgroundImage: "url('/assets/login-bg.jpg')" }}
+    >
+      <div className="w-full max-w-[420px] rounded-2xl border border-line bg-surface p-7 text-center shadow-sg-lg">
+        <h1 className="font-display text-[20px] font-bold text-ink">
+          Portal Not Found
+        </h1>
+        <p className="mt-2 text-[13.5px] text-ink-2">
+          No registered SkolGrid portal matches{" "}
+          <code className="rounded bg-fill px-1.5 py-0.5 font-mono text-[12.5px]">
+            skolgrid.com/{slug}
+            {campusSlug ? `/${campusSlug}` : ""}/login
+          </code>
+          .
+        </p>
+        <div className="mt-5 flex flex-wrap justify-center gap-2.5">
+          <Link
+            href="/beacons/login"
+            className="inline-flex h-9 items-center rounded-lg bg-brand px-4 text-[13px] font-semibold text-white hover:bg-brand-hover"
+          >
+            Open Beaconwood Login
+          </Link>
+          <Link
+            href="/login"
+            className="inline-flex h-9 items-center rounded-lg border border-line bg-surface px-4 text-[13px] font-medium text-ink hover:bg-fill-2"
+          >
+            Super Admin Login
+          </Link>
+        </div>
+      </div>
+    </section>
+  );
+}

@@ -1,0 +1,475 @@
+{
+  "version": 3,
+  "pages404": true,
+  "caseSensitive": false,
+  "basePath": "",
+  "redirects": [
+    {
+      "source": "/:path+/",
+      "destination": "/:path+",
+      "internal": true,
+      "statusCode": 308,
+      "regex": "^(?:/((?:[^/]+?)(?:/(?:[^/]+?))*))/$"
+    }
+  ],
+  "headers": [],
+  "rewrites": {
+    "beforeFiles": [],
+    "afterFiles": [],
+    "fallback": []
+  },
+  "dynamicRoutes": [
+    {
+      "page": "/accountant/[...slug]",
+      "regex": "^/accountant/(.+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPslug": "nxtPslug"
+      },
+      "namedRegex": "^/accountant/(?<nxtPslug>.+?)(?:/)?$"
+    },
+    {
+      "page": "/admin/[...slug]",
+      "regex": "^/admin/(.+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPslug": "nxtPslug"
+      },
+      "namedRegex": "^/admin/(?<nxtPslug>.+?)(?:/)?$"
+    },
+    {
+      "page": "/api/super-admin/schools/[id]",
+      "regex": "^/api/super\\-admin/schools/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPid": "nxtPid"
+      },
+      "namedRegex": "^/api/super\\-admin/schools/(?<nxtPid>[^/]+?)(?:/)?$"
+    },
+    {
+      "page": "/executive/[...slug]",
+      "regex": "^/executive/(.+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPslug": "nxtPslug"
+      },
+      "namedRegex": "^/executive/(?<nxtPslug>.+?)(?:/)?$"
+    },
+    {
+      "page": "/parent/[...slug]",
+      "regex": "^/parent/(.+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPslug": "nxtPslug"
+      },
+      "namedRegex": "^/parent/(?<nxtPslug>.+?)(?:/)?$"
+    },
+    {
+      "page": "/super-admin/[...slug]",
+      "regex": "^/super\\-admin/(.+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPslug": "nxtPslug"
+      },
+      "namedRegex": "^/super\\-admin/(?<nxtPslug>.+?)(?:/)?$"
+    },
+    {
+      "page": "/teacher/[...slug]",
+      "regex": "^/teacher/(.+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPslug": "nxtPslug"
+      },
+      "namedRegex": "^/teacher/(?<nxtPslug>.+?)(?:/)?$"
+    },
+    {
+      "page": "/[schoolSlug]/login",
+      "regex": "^/([^/]+?)/login(?:/)?$",
+      "routeKeys": {
+        "nxtPschoolSlug": "nxtPschoolSlug"
+      },
+      "namedRegex": "^/(?<nxtPschoolSlug>[^/]+?)/login(?:/)?$"
+    },
+    {
+      "page": "/[schoolSlug]/[campusSlug]/login",
+      "regex": "^/([^/]+?)/([^/]+?)/login(?:/)?$",
+      "routeKeys": {
+        "nxtPschoolSlug": "nxtPschoolSlug",
+        "nxtPcampusSlug": "nxtPcampusSlug"
+      },
+      "namedRegex": "^/(?<nxtPschoolSlug>[^/]+?)/(?<nxtPcampusSlug>[^/]+?)/login(?:/)?$"
+    }
+  ],
+  "staticRoutes": [
+    {
+      "page": "/",
+      "regex": "^/(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/(?:/)?$"
+    },
+    {
+      "page": "/_not-found",
+      "regex": "^/_not\\-found(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/_not\\-found(?:/)?$"
+    },
+    {
+      "page": "/accountant",
+      "regex": "^/accountant(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/accountant(?:/)?$"
+    },
+    {
+      "page": "/accountant/challans",
+      "regex": "^/accountant/challans(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/accountant/challans(?:/)?$"
+    },
+    {
+      "page": "/accountant/class-fees",
+      "regex": "^/accountant/class\\-fees(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/accountant/class\\-fees(?:/)?$"
+    },
+    {
+      "page": "/accountant/collections",
+      "regex": "^/accountant/collections(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/accountant/collections(?:/)?$"
+    },
+    {
+      "page": "/accountant/defaulters",
+      "regex": "^/accountant/defaulters(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/accountant/defaulters(?:/)?$"
+    },
+    {
+      "page": "/accountant/guides",
+      "regex": "^/accountant/guides(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/accountant/guides(?:/)?$"
+    },
+    {
+      "page": "/accountant/settings",
+      "regex": "^/accountant/settings(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/accountant/settings(?:/)?$"
+    },
+    {
+      "page": "/admin",
+      "regex": "^/admin(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/admin(?:/)?$"
+    },
+    {
+      "page": "/admin/attendance",
+      "regex": "^/admin/attendance(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/admin/attendance(?:/)?$"
+    },
+    {
+      "page": "/admin/complaints",
+      "regex": "^/admin/complaints(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/admin/complaints(?:/)?$"
+    },
+    {
+      "page": "/admin/expenses",
+      "regex": "^/admin/expenses(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/admin/expenses(?:/)?$"
+    },
+    {
+      "page": "/admin/guides",
+      "regex": "^/admin/guides(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/admin/guides(?:/)?$"
+    },
+    {
+      "page": "/admin/online",
+      "regex": "^/admin/online(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/admin/online(?:/)?$"
+    },
+    {
+      "page": "/admin/reports",
+      "regex": "^/admin/reports(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/admin/reports(?:/)?$"
+    },
+    {
+      "page": "/admin/settings",
+      "regex": "^/admin/settings(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/admin/settings(?:/)?$"
+    },
+    {
+      "page": "/admin/setup",
+      "regex": "^/admin/setup(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/admin/setup(?:/)?$"
+    },
+    {
+      "page": "/admin/students",
+      "regex": "^/admin/students(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/admin/students(?:/)?$"
+    },
+    {
+      "page": "/admin/test-reports",
+      "regex": "^/admin/test\\-reports(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/admin/test\\-reports(?:/)?$"
+    },
+    {
+      "page": "/admin/test-schedule",
+      "regex": "^/admin/test\\-schedule(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/admin/test\\-schedule(?:/)?$"
+    },
+    {
+      "page": "/executive",
+      "regex": "^/executive(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/executive(?:/)?$"
+    },
+    {
+      "page": "/executive/campuses",
+      "regex": "^/executive/campuses(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/executive/campuses(?:/)?$"
+    },
+    {
+      "page": "/executive/complaints",
+      "regex": "^/executive/complaints(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/executive/complaints(?:/)?$"
+    },
+    {
+      "page": "/executive/finance",
+      "regex": "^/executive/finance(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/executive/finance(?:/)?$"
+    },
+    {
+      "page": "/executive/guides",
+      "regex": "^/executive/guides(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/executive/guides(?:/)?$"
+    },
+    {
+      "page": "/executive/notices",
+      "regex": "^/executive/notices(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/executive/notices(?:/)?$"
+    },
+    {
+      "page": "/executive/ops",
+      "regex": "^/executive/ops(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/executive/ops(?:/)?$"
+    },
+    {
+      "page": "/executive/settings",
+      "regex": "^/executive/settings(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/executive/settings(?:/)?$"
+    },
+    {
+      "page": "/executive/staff",
+      "regex": "^/executive/staff(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/executive/staff(?:/)?$"
+    },
+    {
+      "page": "/login",
+      "regex": "^/login(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/login(?:/)?$"
+    },
+    {
+      "page": "/parent",
+      "regex": "^/parent(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/parent(?:/)?$"
+    },
+    {
+      "page": "/parent/attendance",
+      "regex": "^/parent/attendance(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/parent/attendance(?:/)?$"
+    },
+    {
+      "page": "/parent/diary",
+      "regex": "^/parent/diary(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/parent/diary(?:/)?$"
+    },
+    {
+      "page": "/parent/exams",
+      "regex": "^/parent/exams(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/parent/exams(?:/)?$"
+    },
+    {
+      "page": "/parent/feedback",
+      "regex": "^/parent/feedback(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/parent/feedback(?:/)?$"
+    },
+    {
+      "page": "/parent/fees",
+      "regex": "^/parent/fees(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/parent/fees(?:/)?$"
+    },
+    {
+      "page": "/parent/guides",
+      "regex": "^/parent/guides(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/parent/guides(?:/)?$"
+    },
+    {
+      "page": "/parent/online",
+      "regex": "^/parent/online(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/parent/online(?:/)?$"
+    },
+    {
+      "page": "/parent/report-card",
+      "regex": "^/parent/report\\-card(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/parent/report\\-card(?:/)?$"
+    },
+    {
+      "page": "/parent/settings",
+      "regex": "^/parent/settings(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/parent/settings(?:/)?$"
+    },
+    {
+      "page": "/super-admin",
+      "regex": "^/super\\-admin(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/super\\-admin(?:/)?$"
+    },
+    {
+      "page": "/super-admin/billing",
+      "regex": "^/super\\-admin/billing(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/super\\-admin/billing(?:/)?$"
+    },
+    {
+      "page": "/super-admin/deleted",
+      "regex": "^/super\\-admin/deleted(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/super\\-admin/deleted(?:/)?$"
+    },
+    {
+      "page": "/super-admin/features",
+      "regex": "^/super\\-admin/features(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/super\\-admin/features(?:/)?$"
+    },
+    {
+      "page": "/super-admin/guides",
+      "regex": "^/super\\-admin/guides(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/super\\-admin/guides(?:/)?$"
+    },
+    {
+      "page": "/super-admin/plans",
+      "regex": "^/super\\-admin/plans(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/super\\-admin/plans(?:/)?$"
+    },
+    {
+      "page": "/super-admin/revenue",
+      "regex": "^/super\\-admin/revenue(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/super\\-admin/revenue(?:/)?$"
+    },
+    {
+      "page": "/super-admin/schools",
+      "regex": "^/super\\-admin/schools(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/super\\-admin/schools(?:/)?$"
+    },
+    {
+      "page": "/super-admin/settings",
+      "regex": "^/super\\-admin/settings(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/super\\-admin/settings(?:/)?$"
+    },
+    {
+      "page": "/teacher",
+      "regex": "^/teacher(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/teacher(?:/)?$"
+    },
+    {
+      "page": "/teacher/attendance",
+      "regex": "^/teacher/attendance(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/teacher/attendance(?:/)?$"
+    },
+    {
+      "page": "/teacher/diary",
+      "regex": "^/teacher/diary(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/teacher/diary(?:/)?$"
+    },
+    {
+      "page": "/teacher/exams",
+      "regex": "^/teacher/exams(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/teacher/exams(?:/)?$"
+    },
+    {
+      "page": "/teacher/feedback",
+      "regex": "^/teacher/feedback(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/teacher/feedback(?:/)?$"
+    },
+    {
+      "page": "/teacher/guides",
+      "regex": "^/teacher/guides(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/teacher/guides(?:/)?$"
+    },
+    {
+      "page": "/teacher/online",
+      "regex": "^/teacher/online(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/teacher/online(?:/)?$"
+    },
+    {
+      "page": "/teacher/settings",
+      "regex": "^/teacher/settings(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/teacher/settings(?:/)?$"
+    },
+    {
+      "page": "/teacher/students",
+      "regex": "^/teacher/students(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/teacher/students(?:/)?$"
+    },
+    {
+      "page": "/teacher/tests",
+      "regex": "^/teacher/tests(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/teacher/tests(?:/)?$"
+    }
+  ],
+  "dataRoutes": [],
+  "rsc": {
+    "header": "rsc",
+    "varyHeader": "rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch",
+    "prefetchHeader": "next-router-prefetch",
+    "didPostponeHeader": "x-nextjs-postponed",
+    "contentTypeHeader": "text/x-component",
+    "suffix": ".rsc",
+    "prefetchSuffix": ".prefetch.rsc",
+    "prefetchSegmentHeader": "next-router-segment-prefetch",
+    "prefetchSegmentSuffix": ".segment.rsc",
+    "prefetchSegmentDirSuffix": ".segments"
+  },
+  "rewriteHeaders": {
+    "pathHeader": "x-nextjs-rewritten-path",
+    "queryHeader": "x-nextjs-rewritten-query"
+  }
+}

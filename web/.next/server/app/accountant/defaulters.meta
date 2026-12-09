@@ -1,0 +1,15 @@
+{
+  "headers": {
+    "x-nextjs-stale-time": "300",
+    "x-nextjs-prerender": "1",
+    "x-next-cache-tags": "_N_T_/layout,_N_T_/(portal)/layout,_N_T_/(portal)/accountant/layout,_N_T_/(portal)/accountant/defaulters/layout,_N_T_/(portal)/accountant/defaulters/page,_N_T_/accountant/defaulters"
+  },
+  "routeCache": {
+    "key": "/route-cache/APP_PAGE/098fec3c7a60dc9533e5fd6a82208fcdc79ebaba438f02c2bc74abfa1168498e/$/accountant/defaulters",
+    "owner": {
+      "kind": "APP_PAGE",
+      "sourceRoute": "/(portal)/accountant/defaulters/page"
+    },
+    "isFallback": false
+  }
+}

@@ -1,0 +1,255 @@
+import { NextResponse } from "next/server";
+import type { Role } from "@/lib/types/domain";
+import { isSupabaseConfigured } from "@/lib/supabase/env";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+
+export interface VerifiedApiProfile {
+  id: string;
+  role: Role;
+  school_id: string | null;
+  campus_id: string | null;
+  is_active: boolean;
+  must_change_password: boolean;
+  full_name: string;
+  email: string;
+}
+
+export type ApiGuardLiveSuccess = {
+  ok: true;
+  mode: "supabase";
+  supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>;
+  profile: VerifiedApiProfile;
+};
+
+export type ApiGuardMockSuccess = {
+  ok: true;
+  mode: "mock";
+  supabase: null;
+  profile: null;
+};
+
+export type ApiGuardFailure = {
+  ok: false;
+  response: NextResponse;
+};
+
+export type ApiGuardLiveResult = ApiGuardLiveSuccess | ApiGuardFailure;
+export type ApiGuardResult =
+  | ApiGuardMockSuccess
+  | ApiGuardLiveSuccess
+  | ApiGuardFailure;
+
+export function apiOk<T>(data: T, status = 200): NextResponse {
+  return NextResponse.json(
+    {
+      ok: true,
+      ...(typeof data === "object" && data !== null && !Array.isArray(data)
+        ? data
+        : { data }),
+    },
+    { status }
+  );
+}
+
+export function apiError(error: string, status = 400): NextResponse {
+  return NextResponse.json({ ok: false, error }, { status });
+}
+
+export async function parseJsonBody<T>(request: Request): Promise<T | null> {
+  try {
+    const body = await request.json();
+    if (body === null || typeof body !== "object" || Array.isArray(body)) {
+      return null;
+    }
+    return body as T;
+  } catch {
+    return null;
+  }
+}
+
+export function asTrimmedString(val: unknown): string {
+  return typeof val === "string" ? val.trim() : "";
+}
+
+export function isValidEmail(email: unknown): boolean {
+  if (typeof email !== "string") return false;
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+}
+
+export function isValidSlug(slug: unknown): boolean {
+  if (typeof slug !== "string") return false;
+  return /^[a-z0-9](?:[a-z0-9-]{1,46}[a-z0-9])?$/.test(slug.trim());
+}
+
+export function isValidIsoDate(value: unknown): boolean {
+  if (typeof value !== "string") return false;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const parsed = Date.parse(`${value}T00:00:00Z`);
+  return !Number.isNaN(parsed) && new Date(parsed).toISOString().slice(0, 10) === value;
+}
+
+export function generateTempPassword(): string {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
+  let suffix = "";
+  const bytes = new Uint8Array(8);
+  crypto.getRandomValues(bytes);
+  for (let i = 0; i < bytes.length; i++) {
+    suffix += chars[bytes[i] % chars.length];
+  }
+  return `Sg@${suffix}9`;
+}
+
+// Lightweight per-key sliding-window rate limiter (server memory)
+const RATE_BUCKETS = new Map<string, number[]>();
+
+export function checkRateLimit(
+  key: string,
+  maxRequests: number,
+  windowMs: number
+): boolean {
+  const now = Date.now();
+  const cutoff = now - windowMs;
+  const recent = (RATE_BUCKETS.get(key) ?? []).filter((ts) => ts > cutoff);
+  if (recent.length >= maxRequests) {
+    RATE_BUCKETS.set(key, recent);
+    return false;
+  }
+  recent.push(now);
+  RATE_BUCKETS.set(key, recent);
+  return true;
+}
+
+/**
+ * Shared server-side authentication, role authorization, mandatory password-rotation,
+ * and school lockout guard for all SkolGrid API routes.
+ */
+export async function requireApiAuth(options: {
+  allowedRoles: Role[];
+  allowMockRead: true;
+  requireWritable?: boolean;
+  allowPendingPasswordChange?: boolean;
+}): Promise<ApiGuardResult>;
+export async function requireApiAuth(options: {
+  allowedRoles: Role[];
+  allowMockRead?: false;
+  requireWritable?: boolean;
+  allowPendingPasswordChange?: boolean;
+}): Promise<ApiGuardLiveResult>;
+export async function requireApiAuth(options: {
+  allowedRoles: Role[];
+  allowMockRead?: boolean;
+  requireWritable?: boolean;
+  allowPendingPasswordChange?: boolean;
+}): Promise<ApiGuardResult> {
+  const {
+    allowedRoles,
+    allowMockRead = false,
+    requireWritable = false,
+    allowPendingPasswordChange = false,
+  } = options;
+
+  if (!isSupabaseConfigured()) {
+    if (allowMockRead) {
+      return { ok: true, mode: "mock", supabase: null, profile: null };
+    }
+    return {
+      ok: false,
+      response: apiError(
+        "Supabase is not configured in .env.local yet. Add NEXT_PUBLIC_SUPABASE_URL and keys to enable live writes.",
+        503
+      ),
+    };
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const {
+    data: { user },
+    error: authError,
+  } = await supabase.auth.getUser();
+
+  if (authError || !user) {
+    return { ok: false, response: apiError("Unauthorized.", 401) };
+  }
+
+  const { data: profile, error: profError } = await supabase
+    .from("profiles")
+    .select("id, role, school_id, campus_id, is_active, must_change_password, full_name, email")
+    .eq("id", user.id)
+    .single();
+
+  if (profError || !profile || !profile.is_active) {
+    return { ok: false, response: apiError("Account is inactive or missing.", 403) };
+  }
+
+  const role = profile.role as Role;
+  if (!allowedRoles.includes(role)) {
+    return {
+      ok: false,
+      response: apiError("Forbidden: insufficient role permissions.", 403),
+    };
+  }
+
+  // Enforce mandatory password rotation on all API routes unless explicitly exempted
+  if (!allowPendingPasswordChange && profile.must_change_password) {
+    return {
+      ok: false,
+      response: apiError(
+        "Password rotation required: change your temporary password via /api/auth/password first.",
+        403
+      ),
+    };
+  }
+
+  // Enforce school-level lockout / deleted / expired-trial checks for all non-superadmin requests
+  if (role !== "superadmin") {
+    if (!profile.school_id) {
+      return { ok: false, response: apiError("No school scope assigned.", 403) };
+    }
+    const { data: school, error: schoolErr } = await supabase
+      .from("schools")
+      .select("status, lockout_mode, trial_ends_at, deleted_at")
+      .eq("id", profile.school_id)
+      .single();
+
+    if (schoolErr || !school) {
+      return { ok: false, response: apiError("School record not found.", 404) };
+    }
+
+    const today = new Date().toISOString().slice(0, 10);
+    const trialExpired =
+      school.status === "Trial" &&
+      Boolean(school.trial_ends_at && school.trial_ends_at < today);
+    const isDeleted = Boolean(school.deleted_at);
+    const forceSignoutLocked =
+      school.status === "Locked" && school.lockout_mode === "force_signout";
+
+    // Deleted, expired-trial, or force-signout locked schools are blocked on BOTH reads & writes
+    if (isDeleted || trialExpired || forceSignoutLocked) {
+      return {
+        ok: false,
+        response: apiError(
+          "School account is suspended, deleted, or trial has expired.",
+          403
+        ),
+      };
+    }
+
+    // Blur-mode locked schools block all mutations
+    if (requireWritable && school.status === "Locked") {
+      return {
+        ok: false,
+        response: apiError(
+          "School account is in Read-Only Lockout. Writes are disabled.",
+          403
+        ),
+      };
+    }
+  }
+
+  return {
+    ok: true,
+    mode: "supabase",
+    supabase,
+    profile: profile as VerifiedApiProfile,
+  };
+}

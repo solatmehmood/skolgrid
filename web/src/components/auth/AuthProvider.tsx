@@ -1,0 +1,261 @@
+"use client";
+
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
+import { usePathname, useRouter } from "next/navigation";
+import type {
+  BillingState,
+  LockoutMode,
+  School,
+  UserProfile,
+} from "@/lib/types/domain";
+import { MOCK_SCHOOLS } from "@/lib/services/mockData";
+import {
+  applySchoolBillingOverride,
+  DEMO_TODAY,
+  isSchoolForceLockedOut,
+  isSchoolTrialExpired,
+  type AuthSession,
+} from "@/lib/services/authService";
+import { useToast } from "@/components/ui/ToastProvider";
+
+const SESSION_STORAGE_KEY = "skolgrid_auth_session_v1";
+const SCHOOLS_STORAGE_KEY = "skolgrid_schools_state_v1";
+
+interface AuthContextValue {
+  hydrated: boolean;
+  session: AuthSession | null;
+  pendingRedirect: string | null;
+  schools: School[];
+  activeSchool: School | null;
+  signInWithSession: (next: AuthSession, redirectTo: string) => void;
+  signOut: (reasonToast?: string) => void;
+  updateProfileSelf: (patch: {
+    name: string;
+    phone: string;
+    avatarUrl?: string;
+  }) => void;
+  updateSchoolState: (
+    schoolId: string,
+    patch: {
+      status?: BillingState;
+      lockoutMode?: LockoutMode;
+      trialEndsAt?: string;
+      accentColor?: string;
+      logoUrl?: string;
+    }
+  ) => void;
+  resetSchoolsState: () => void;
+  getSchoolBySlug: (slug: string) => School | undefined;
+}
+
+const AuthContext = createContext<AuthContextValue | null>(null);
+
+export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const { toast } = useToast();
+  const [hydrated, setHydrated] = useState(false);
+  const [session, setSession] = useState<AuthSession | null>(null);
+  const [pendingRedirect, setPendingRedirect] = useState<string | null>(null);
+  const [schools, setSchools] = useState<School[]>(MOCK_SCHOOLS);
+
+  useEffect(() => {
+    try {
+      const rawSchools = window.localStorage.getItem(SCHOOLS_STORAGE_KEY);
+      if (rawSchools) {
+        const parsed = JSON.parse(rawSchools) as School[];
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          setSchools(parsed);
+        }
+      }
+      const rawSession = window.localStorage.getItem(SESSION_STORAGE_KEY);
+      if (rawSession) {
+        setSession(JSON.parse(rawSession) as AuthSession);
+      }
+    } catch {
+      // Ignore malformed local storage
+    } finally {
+      setHydrated(true);
+    }
+  }, []);
+
+  const persistSession = useCallback((next: AuthSession | null) => {
+    setSession(next);
+    try {
+      if (next) {
+        window.localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(next));
+      } else {
+        window.localStorage.removeItem(SESSION_STORAGE_KEY);
+      }
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, []);
+
+  const activeSchool = useMemo(() => {
+    if (!session?.user.school_id) return null;
+    return schools.find((s) => s.id === session.user.school_id) ?? null;
+  }, [schools, session]);
+
+  useEffect(() => {
+    if (pendingRedirect && pathname === pendingRedirect) {
+      setPendingRedirect(null);
+    }
+  }, [pathname, pendingRedirect]);
+
+  const signOut = useCallback(
+    (reasonToast?: string) => {
+      const returnPath = session?.loginOriginPath ?? "/login";
+      setPendingRedirect(returnPath);
+      persistSession(null);
+      if (reasonToast) {
+        toast(reasonToast, "warn");
+      } else {
+        toast("Signed out securely.", "info");
+      }
+      router.replace(returnPath);
+    },
+    [persistSession, router, session, toast]
+  );
+
+  // Automatic Force Sign-Out on Trial Expiry or Force-Signout Lockout
+  useEffect(() => {
+    if (!hydrated || !session || !activeSchool) return;
+    if (session.user.role === "superadmin") return;
+    if (isSchoolTrialExpired(activeSchool, DEMO_TODAY)) {
+      const origin = session.loginOriginPath;
+      setPendingRedirect(origin);
+      persistSession(null);
+      toast(
+        `15-Day Free Trial ended for ${activeSchool.name}. Signed out automatically.`,
+        "error"
+      );
+      router.replace(origin);
+      return;
+    }
+    if (isSchoolForceLockedOut(activeSchool, DEMO_TODAY)) {
+      const origin = session.loginOriginPath;
+      setPendingRedirect(origin);
+      persistSession(null);
+      toast(
+        `${activeSchool.name} subscription is suspended. Signed out automatically.`,
+        "error"
+      );
+      router.replace(origin);
+    }
+  }, [activeSchool, hydrated, persistSession, router, session, toast]);
+
+  const signInWithSession = useCallback(
+    (next: AuthSession, redirectTo: string) => {
+      setPendingRedirect(null);
+      persistSession(next);
+      router.push(redirectTo);
+    },
+    [persistSession, router]
+  );
+
+  // Self-service Profile update: strictly keeps role, school_id, campus_id immutable
+  const updateProfileSelf = useCallback(
+    (patch: { name: string; phone: string; avatarUrl?: string }) => {
+      if (!session) return;
+      const safeUser: UserProfile = {
+        ...session.user,
+        name: patch.name.trim() || session.user.name,
+        phone: patch.phone.trim() || session.user.phone,
+        avatarUrl: patch.avatarUrl ?? session.user.avatarUrl,
+        role: session.user.role,
+        school_id: session.user.school_id,
+        campus_id: session.user.campus_id,
+      };
+      persistSession({ ...session, user: safeUser });
+      toast("Profile updated.", "ok", "Role and campus boundaries remain locked.");
+    },
+    [persistSession, session, toast]
+  );
+
+  const updateSchoolState = useCallback(
+    (
+      schoolId: string,
+      patch: {
+        status?: BillingState;
+        lockoutMode?: LockoutMode;
+        trialEndsAt?: string;
+        accentColor?: string;
+        logoUrl?: string;
+      }
+    ) => {
+      setSchools((prev) => {
+        const next = applySchoolBillingOverride(prev, schoolId, patch);
+        try {
+          window.localStorage.setItem(SCHOOLS_STORAGE_KEY, JSON.stringify(next));
+        } catch {
+          // Ignore quota errors
+        }
+        return next;
+      });
+    },
+    []
+  );
+
+  const resetSchoolsState = useCallback(() => {
+    setSchools(MOCK_SCHOOLS);
+    try {
+      window.localStorage.removeItem(SCHOOLS_STORAGE_KEY);
+    } catch {
+      // Ignore storage errors
+    }
+    toast("Tenant billing and branding defaults restored.", "info");
+  }, [toast]);
+
+  const getSchoolBySlug = useCallback(
+    (slug: string) =>
+      schools.find((s) => s.slug.toLowerCase() === slug.toLowerCase()),
+    [schools]
+  );
+
+  const value = useMemo<AuthContextValue>(
+    () => ({
+      hydrated,
+      session,
+      pendingRedirect,
+      schools,
+      activeSchool,
+      signInWithSession,
+      signOut,
+      updateProfileSelf,
+      updateSchoolState,
+      resetSchoolsState,
+      getSchoolBySlug,
+    }),
+    [
+      activeSchool,
+      getSchoolBySlug,
+      hydrated,
+      pendingRedirect,
+      resetSchoolsState,
+      schools,
+      session,
+      signInWithSession,
+      signOut,
+      updateProfileSelf,
+      updateSchoolState,
+    ]
+  );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+export function useAuth(): AuthContextValue {
+  const ctx = useContext(AuthContext);
+  if (!ctx) {
+    throw new Error("useAuth must be used inside <AuthProvider />");
+  }
+  return ctx;
+}

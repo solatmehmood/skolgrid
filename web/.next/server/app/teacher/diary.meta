@@ -1,0 +1,15 @@
+{
+  "headers": {
+    "x-nextjs-stale-time": "300",
+    "x-nextjs-prerender": "1",
+    "x-next-cache-tags": "_N_T_/layout,_N_T_/(portal)/layout,_N_T_/(portal)/teacher/layout,_N_T_/(portal)/teacher/diary/layout,_N_T_/(portal)/teacher/diary/page,_N_T_/teacher/diary"
+  },
+  "routeCache": {
+    "key": "/route-cache/APP_PAGE/9eed86a5e8f76c195a2df2eff29c75007b579952a264e28f8ce436ac20d8c3ee/$/teacher/diary",
+    "owner": {
+      "kind": "APP_PAGE",
+      "sourceRoute": "/(portal)/teacher/diary/page"
+    },
+    "isFallback": false
+  }
+}

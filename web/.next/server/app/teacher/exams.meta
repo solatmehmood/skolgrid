@@ -1,0 +1,15 @@
+{
+  "headers": {
+    "x-nextjs-stale-time": "300",
+    "x-nextjs-prerender": "1",
+    "x-next-cache-tags": "_N_T_/layout,_N_T_/(portal)/layout,_N_T_/(portal)/teacher/layout,_N_T_/(portal)/teacher/exams/layout,_N_T_/(portal)/teacher/exams/page,_N_T_/teacher/exams"
+  },
+  "routeCache": {
+    "key": "/route-cache/APP_PAGE/3f5d6aac08316502f67e1c0cfb7828a9f38c0f9191551157fa2df00f5b0b9553/$/teacher/exams",
+    "owner": {
+      "kind": "APP_PAGE",
+      "sourceRoute": "/(portal)/teacher/exams/page"
+    },
+    "isFallback": false
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "headers": {
+    "x-nextjs-stale-time": "300",
+    "x-nextjs-prerender": "1",
+    "x-next-cache-tags": "_N_T_/layout,_N_T_/(portal)/layout,_N_T_/(portal)/accountant/layout,_N_T_/(portal)/accountant/page,_N_T_/accountant"
+  },
+  "routeCache": {
+    "key": "/route-cache/APP_PAGE/9e4b4a2559cc842aa717fdfc02fe634f0e1c624dd6e85c1498a651a16d47cc79/$/accountant",
+    "owner": {
+      "kind": "APP_PAGE",
+      "sourceRoute": "/(portal)/accountant/page"
+    },
+    "isFallback": false
+  }
+}

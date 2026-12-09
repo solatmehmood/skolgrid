@@ -1,0 +1,303 @@
+"use client";
+
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useMemo,
+  useState,
+} from "react";
+import type { FeeChallan, Student } from "@/lib/types/domain";
+import { MOCK_CHALLANS, MOCK_STUDENTS } from "@/lib/services/mockData";
+
+export interface ParentAttendanceDay {
+  date: string;
+  status: "Present" | "Late" | "Absent";
+  note?: string;
+}
+
+export interface ParentDiaryCard {
+  id: string;
+  className: string;
+  date: string;
+  subject: string;
+  title: string;
+  details: string;
+}
+
+export interface ParentOnlineSession {
+  id: string;
+  className: string;
+  date: string;
+  time: string;
+  subject: string;
+  teacher: string;
+  joinUrl: string;
+  status: "Upcoming" | "Completed";
+}
+
+export interface ParentTestItem {
+  id: string;
+  className: string;
+  date: string;
+  subject: string;
+  title: string;
+  marks?: string;
+  status: "Upcoming" | "Graded";
+}
+
+export interface ReportCardRow {
+  subject: string;
+  obtained: number;
+  total: number;
+  grade: string;
+  remark: string;
+}
+
+export interface ParentMessage {
+  id: string;
+  date: string;
+  type: "Feedback" | "Suggestion" | "Complaint";
+  subject: string;
+  message: string;
+  status: "Open" | "In Review" | "Resolved";
+  reply?: string;
+}
+
+const PARENT_CHILDREN: Student[] = MOCK_STUDENTS.filter(
+  (s) => s.familyId === "FAM-101"
+);
+
+const CHILD_ATTENDANCE: Record<string, ParentAttendanceDay[]> = {
+  "ST-2601": [
+    { date: "2026-12-08", status: "Present" },
+    { date: "2026-12-07", status: "Present" },
+    { date: "2026-12-04", status: "Late", note: "Arrived 10 mins after assembly" },
+    { date: "2026-12-03", status: "Present" },
+    { date: "2026-12-02", status: "Present" },
+  ],
+  "ST-2604": [
+    { date: "2026-12-08", status: "Present" },
+    { date: "2026-12-07", status: "Present" },
+    { date: "2026-12-04", status: "Present" },
+    { date: "2026-12-03", status: "Present" },
+  ],
+};
+
+const CHILD_DIARY: ParentDiaryCard[] = [
+  {
+    id: "pd-1",
+    className: "Class One-A",
+    date: "2026-12-08",
+    subject: "English",
+    title: "Workbook Page 42 — Nouns & Verbs",
+    details: "Complete Exercises A & B neatly and read the short passage aloud.",
+  },
+  {
+    id: "pd-2",
+    className: "Class One-A",
+    date: "2026-12-08",
+    subject: "Mathematics",
+    title: "2-Digit Addition Practice",
+    details: "Solve questions 1 to 10 on page 58.",
+  },
+  {
+    id: "pd-3",
+    className: "Nursery-A",
+    date: "2026-12-08",
+    subject: "Phonics",
+    title: "Letter Sounds M, N, O",
+    details: "Trace the letters and color the matching pictures.",
+  },
+];
+
+const CHILD_ONLINE: ParentOnlineSession[] = [
+  {
+    id: "po-1",
+    className: "Class One-A",
+    date: "2026-12-09",
+    time: "10:00 AM",
+    subject: "English Grammar",
+    teacher: "Ms. Sarah Ahmed",
+    joinUrl: "https://zoom.us/j/8849201122",
+    status: "Upcoming",
+  },
+  {
+    id: "po-2",
+    className: "Nursery-A",
+    date: "2026-12-09",
+    time: "09:30 AM",
+    subject: "Phonics Circle",
+    teacher: "Ms. Sana Tariq",
+    joinUrl: "https://zoom.us/j/7744112233",
+    status: "Upcoming",
+  },
+];
+
+const CHILD_TESTS: ParentTestItem[] = [
+  {
+    id: "pt-1",
+    className: "Class One-A",
+    date: "2026-12-12",
+    subject: "English",
+    title: "Reading Comprehension Quiz",
+    status: "Upcoming",
+  },
+  {
+    id: "pt-2",
+    className: "Class One-A",
+    date: "2026-12-04",
+    subject: "Mathematics",
+    title: "Chapter 5 Addition Quiz",
+    marks: "23 / 25",
+    status: "Graded",
+  },
+  {
+    id: "pt-3",
+    className: "Nursery-A",
+    date: "2026-12-11",
+    subject: "Phonics",
+    title: "Oral Letter Recognition",
+    status: "Upcoming",
+  },
+];
+
+const CHILD_REPORT_CARDS: Record<string, ReportCardRow[]> = {
+  "ST-2601": [
+    { subject: "English", obtained: 88, total: 100, grade: "A", remark: "Very good reading fluency" },
+    { subject: "Mathematics", obtained: 92, total: 100, grade: "A+", remark: "Strong mental arithmetic" },
+    { subject: "General Science", obtained: 85, total: 100, grade: "A", remark: "Curious and participates well" },
+    { subject: "Urdu", obtained: 84, total: 100, grade: "A", remark: "Neat handwriting" },
+  ],
+  "ST-2604": [
+    { subject: "Phonics & Reading", obtained: 94, total: 100, grade: "A+", remark: "Bright and cheerful learner" },
+    { subject: "Early Numbers", obtained: 90, total: 100, grade: "A+", remark: "Counts confidently" },
+    { subject: "Art & Craft", obtained: 96, total: 100, grade: "A+", remark: "Very creative" },
+  ],
+};
+
+const CHILD_CHALLANS: FeeChallan[] = [
+  {
+    ...MOCK_CHALLANS[0],
+    discountType: "Sibling",
+    discountReason: "Sibling 10% Concession",
+    extraCharges: [{ id: "ext-sw", label: "Sports Week", amount: 1500 }],
+  },
+  {
+    ...MOCK_CHALLANS[1],
+    discountType: "Sibling",
+    discountReason: "Sibling 10% Concession",
+    extraCharges: [],
+  },
+  {
+    id: "CH-2612-04",
+    school_id: "sch-1",
+    campus_id: "cmp-1",
+    session_id: "ses-2026-27",
+    student_id: "ST-2604",
+    month: "2026-12",
+    dueDate: "2026-12-10",
+    tuition: 11000,
+    activity: 1500,
+    computer: 0,
+    extraCharges: [{ id: "ext-sw-2", label: "Sports Week", amount: 1500 }],
+    discountType: "Sibling",
+    discountReason: "Sibling 10% Concession",
+    discountAmount: 1100,
+    fine: 0,
+    paid: 0,
+    status: "Unpaid",
+  },
+];
+
+const INITIAL_MESSAGES: ParentMessage[] = [
+  {
+    id: "pm-1",
+    date: "2026-12-06",
+    type: "Complaint",
+    subject: "School Gate Dismissal Traffic",
+    message:
+      "Pickup around 01:40 PM at Gate 2 gets crowded. Staggering Nursery and Class One dismissal by 10 minutes would help.",
+    status: "In Review",
+    reply: "Thank you — Campus Admin is scheduling staggered dismissal from Monday.",
+  },
+];
+
+interface ParentContextValue {
+  childrenList: Student[];
+  activeChild: Student;
+  setActiveChildId: (id: string) => void;
+  attendanceLog: ParentAttendanceDay[];
+  diaryList: ParentDiaryCard[];
+  onlineList: ParentOnlineSession[];
+  testsList: ParentTestItem[];
+  challansList: FeeChallan[];
+  reportRows: ReportCardRow[];
+  messages: ParentMessage[];
+  sendMessage: (
+    input: Omit<ParentMessage, "id" | "date" | "status">
+  ) => void;
+}
+
+const ParentContext = createContext<ParentContextValue | null>(null);
+
+export function ParentProvider({ children }: { children: React.ReactNode }) {
+  const [activeChildId, setActiveChildId] = useState<string>(
+    PARENT_CHILDREN[0]?.id ?? "ST-2601"
+  );
+  const [messages, setMessages] = useState<ParentMessage[]>(INITIAL_MESSAGES);
+
+  const activeChild = useMemo(
+    () =>
+      PARENT_CHILDREN.find((c) => c.id === activeChildId) ?? PARENT_CHILDREN[0],
+    [activeChildId]
+  );
+
+  const sendMessage = useCallback(
+    (input: Omit<ParentMessage, "id" | "date" | "status">) => {
+      setMessages((prev) => [
+        {
+          ...input,
+          id: `pm-${Date.now()}`,
+          date: "2026-12-08",
+          status: "Open",
+        },
+        ...prev,
+      ]);
+    },
+    []
+  );
+
+  const value = useMemo<ParentContextValue>(
+    () => ({
+      childrenList: PARENT_CHILDREN,
+      activeChild,
+      setActiveChildId,
+      attendanceLog: CHILD_ATTENDANCE[activeChild.id] ?? [],
+      diaryList: CHILD_DIARY.filter((d) => d.className === activeChild.className),
+      onlineList: CHILD_ONLINE.filter(
+        (o) => o.className === activeChild.className
+      ),
+      testsList: CHILD_TESTS.filter((t) => t.className === activeChild.className),
+      challansList: CHILD_CHALLANS.filter(
+        (c) => c.student_id === activeChild.id
+      ),
+      reportRows: CHILD_REPORT_CARDS[activeChild.id] ?? [],
+      messages,
+      sendMessage,
+    }),
+    [activeChild, messages, sendMessage]
+  );
+
+  return (
+    <ParentContext.Provider value={value}>{children}</ParentContext.Provider>
+  );
+}
+
+export function useParent() {
+  const ctx = useContext(ParentContext);
+  if (!ctx) {
+    throw new Error("useParent must be used inside <ParentProvider>");
+  }
+  return ctx;
+}

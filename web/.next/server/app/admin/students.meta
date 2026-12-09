@@ -1,0 +1,15 @@
+{
+  "headers": {
+    "x-nextjs-stale-time": "300",
+    "x-nextjs-prerender": "1",
+    "x-next-cache-tags": "_N_T_/layout,_N_T_/(portal)/layout,_N_T_/(portal)/admin/layout,_N_T_/(portal)/admin/students/layout,_N_T_/(portal)/admin/students/page,_N_T_/admin/students"
+  },
+  "routeCache": {
+    "key": "/route-cache/APP_PAGE/b58f7baccec5f081289c07aecdd3ab66e82311c74f627bcf4070330f3e762c43/$/admin/students",
+    "owner": {
+      "kind": "APP_PAGE",
+      "sourceRoute": "/(portal)/admin/students/page"
+    },
+    "isFallback": false
+  }
+}

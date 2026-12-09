@@ -1,0 +1,15 @@
+{
+  "headers": {
+    "x-nextjs-stale-time": "300",
+    "x-nextjs-prerender": "1",
+    "x-next-cache-tags": "_N_T_/layout,_N_T_/(portal)/layout,_N_T_/(portal)/super-admin/layout,_N_T_/(portal)/super-admin/guides/layout,_N_T_/(portal)/super-admin/guides/page,_N_T_/super-admin/guides"
+  },
+  "routeCache": {
+    "key": "/route-cache/APP_PAGE/4bc88768d8d2b7a993e21e112d5b425c1a14407917b48f214b7d9e8076e82098/$/super-admin/guides",
+    "owner": {
+      "kind": "APP_PAGE",
+      "sourceRoute": "/(portal)/super-admin/guides/page"
+    },
+    "isFallback": false
+  }
+}
