@@ -1,0 +1,150 @@
+# Ilmchain — Project Instructions
+
+Multi-campus school SaaS. App lives in `web/` (Next.js 15 App Router, React 19, TypeScript, Tailwind for non-ported roles).
+Backend: Supabase (`supabase/migrations`), API routes in `web/src/app/api/*`. Product spec: `SKOLGRID_BIBLE.md`. Running log: `MEMORY.md`. Module workflows: `docs/modules/*.md`.
+
+## Knowledge base (read before working — user wants full app knowledge, no minor detail missed)
+
+`docs/README.md` indexes everything: `docs/ARCHITECTURE.md` (how the app works), `docs/WORKFLOW.md` (procedure, decisions, pitfalls),
+`docs/QA_PLAYBOOK.md` (verification), `docs/KNOWN_ISSUES.md` (open items/traps), `docs/modules/<role>.md` (per role), `docs/progress/<role>.md` (handoff).
+Any change that alters behaviour, shared code, decisions or QA method must update the matching doc in the same task.
+
+## Skills index
+
+`SKILLS.md` (repo root) lists every skill, reference skill doc and agent. Update it whenever a skill or agent is added, renamed or removed.
+QA skills load `.claude/skills/_shared/app-knowledge.md`, `docs/modules/<role>.md` and UI baselines `docs/qa-specs/<role>/*.json` (`web/scripts/qa-knowledge/snapshot.cjs`, see `docs/qa-specs/README.md`).
+Any approved UI change must re-baseline (`UPDATE=1`) and update the module doc in the same task.
+
+## Golden rule: the locked design is the spec
+
+`design-preview/*-locked.html` is the single source of truth for UI. Ports must be an **exact copy** —
+same DOM tags, same class names, same icons, same text, same order, same animations, same behaviour.
+"Close enough" is a failure. Never re-interpret a design in Tailwind.
+
+Allowed differences only:
+1. **Data** — app mock/store data instead of the design's seed data (user decision 2026-12-10).
+2. **Preview-only chrome** — `#sg-preview-role-nav` select and "Switch role" quick-search entries are never ported.
+3. **No SMS** wording anywhere (email + WhatsApp only).
+4. App-only needs, each approved by the user (e.g. SA Change Password card for `forcePasswordChange`).
+5. **All modals open as the right-side drawer** in every role (user, 2026-12-11) — `kit.tsx` `ModalAsDrawerContext` default `true`; `DesignModal` renders `DesignDrawer`. Port design modals with `DesignModal`; never hand-build a centre modal.
+
+## Architecture decision (user-approved 2026-12-10) — shared shell for all roles
+
+- **One shell**: `components/design/DesignShell.tsx` is role-config driven (nav, tenant pill, bell source, profile, bnav, quick-search actions).
+  New roles add config only — never a copied shell. A shell fix must apply to every role at once.
+- **One base CSS** `web/src/styles/design.css` + tiny per-role override `design-<role>.css` holding ONLY that role's diff vs `super-admin-locked.html`.
+- **Pages per role**, built only from the shared kit (`kit.tsx`, `charts.ts`, `toasts.ts`, `AddSchoolDrawer` patterns). Extend the kit, don't fork it.
+- Executive keeps the app-only **Complaints And Feedback** page in its sidebar (after "Attendance & Issues").
+
+## Super Admin module (DONE · reference implementation)
+
+Route group: `web/src/app/(portal)/super-admin/*` — Overview, revenue, schools, plans, features, billing, deleted, guides, settings.
+
+| Piece | File | Notes |
+|---|---|---|
+| Design CSS | `web/src/styles/design.css` | Verbatim `<style>` of `super-admin-locked.html`. Loaded **only** by `super-admin/layout.tsx`. Never hand-edit; re-copy. |
+| Icons | `web/src/components/design/icons.ts`, `Icon.tsx` | Verbatim design `ICONS` + `icon()`. No lucide in ported roles. |
+| Shell | `web/src/components/design/DesignShell.tsx` | topbar, sidebar (`nav-ind`), bnav, bell (billing notifs), profile menu, toasts host, `view-enter`, body classes `side-open`/`side-collapsed`/`has-savebar`. |
+| Shell switch | `web/src/components/layout/PortalShell.tsx` | `/super-admin` bypasses legacy `AppShell`. |
+| Kit | `web/src/components/design/kit.tsx` | `PageHead`, `Stat`, `Badge`, `PlanBadge`, `Tween` (tw), `CountUpText` (countUpStats), `Chart`, `HeadTitle`, `DesignModal`, `DesignDrawer`, `EmptyState`, `Field`. |
+| Charts | `web/src/lib/design/charts.ts` | Ported `colChart`, `lineChart`, tooltips, `usd`/`fdate`/`monthLabel`. |
+| Toasts | `web/src/lib/design/toasts.ts` | Design toast DOM; `useToast()` routes here via `setDesignToastSink`. Supports actions `{label, onClick, icon}`. |
+| Quick search | `web/src/components/design/QuickSearch.tsx` | Ctrl/Cmd+K `#cmdk`. |
+| Markup helpers | `web/src/lib/design/markup.ts` | Brand mark, demo crest, `avatarTone`, `initials`, date chip. Raw hex allowed here (outside `src/components`). |
+| Shared forms | `web/src/components/super-admin/AddSchoolDrawer.tsx` | Add School drawer (opens in place on any page), `Segx`, `RolesSection`, `SlugField`. |
+| Pages | `web/src/components/super-admin/*View.tsx` | One file per design `P['sa-*']` (final definition — later redefinitions in the file win). |
+
+Port conventions learned the hard way:
+- Use the **final** `P['…']` definition (design redefines several pages; later script blocks patch earlier ones).
+- Reproduce design post-processors: `iconizeButtons()` (BTN_IC / FORM_IC / Cancel|Close → `x`), `headIcons()`,
+  `titleFix()` (`&` → `And` **only** inside `TC_SEL` elements), `pluralFix()`, `toneAvatars()`, `injectExport()`.
+- Buttons stay `<button>` (not `<Link>`); overlays portal to `document.body`; savebar lives on body.
+- Store callbacks must read latest state (refs in `superAdminStore.tsx`) — toast Undo fires later.
+- Colors only via design CSS vars / `styles/tokens.css`; `npm run lint:tokens` must pass (no raw hex in `src/components`).
+
+## Executive Principal module (DONE 2026-12-11)
+
+Route group `web/src/app/(portal)/executive/*` (role `group`, login `/beacons/login` · `principal@beacons.edu` / `Beacons@2026`).
+Shell config `components/executive/executiveShellConfig.tsx` (via `DesignShell` `ROLE_SHELL` + shared `design/ShellFrame.tsx`),
+override CSS `styles/design-executive.css`, kit extension `executive/gpKit.tsx`, overlays `executive/ExecutiveOverlays.tsx`,
+view model `lib/services/executiveCampus.ts`, store `lib/services/executiveStore.tsx`. Guides reuse `SuperAdminGuidesView` (`viewer`/`head` props).
+Full knowledge base: `docs/modules/executive-principal.md`. QA: `ROLE=group` on every `web/scripts/design-qa/` script.
+
+## School Admin module (DONE 2026-12-11)
+
+Route group `web/src/app/(portal)/admin/*` (role `admin`, login `/beacons/login` · `admin.c1@beacons.edu` / `Beacons@2026`).
+Shell config `components/admin/adminShellConfig.tsx` (`ShellFrame` opt-ins `navGroups`, `shortLabels`), override CSS `styles/design-admin.css`,
+kit `admin/adKit.tsx`, UI state + session-only writes `admin/adminUi.tsx`, derivations `admin/adDerive.ts`, overlays `admin/AdminOverlays.tsx`.
+App-only page: `/admin/attendance`. Full knowledge base: `docs/modules/school-admin.md`. QA: `ROLE=admin`.
+
+## Accountant module (DONE 2026-12-11)
+
+Route group `web/src/app/(portal)/accountant/*` (role `accountant`, login `/beacons/login` · `accounts.c1@beacons.edu` / `Beacons@2026`).
+Shell config `components/accountant/accountantShellConfig.tsx`, CSS `styles/design-accountant.css`, kit `accountant/acKit.tsx`, UI state `accountant/acUi.tsx`,
+overlays `accountant/AccountantOverlays.tsx`. App-only: `[...slug]` placeholder. Knowledge base: `docs/modules/accountant.md`. QA: `ROLE=accountant`.
+
+**Data rule (user, 2026-12-11):** app data is dummy — never change or reseed it during a port; only layout is verified. QA reports structural GAPs only.
+
+## Verification (mandatory before claiming "done")
+
+Scripts: `web/scripts/design-qa/` (see its README). Dev server: `cd web && npm run dev` → `http://127.0.0.1:3010`.
+Mock login: `owner@ilmchain.com` / `Ilmchain@2026`.
+1. `strict.cjs` — pages: tag + class + text + icon diff. 2. `overlaydiff2.cjs` — drawers/modals.
+3. `anim.cjs` — running animations. 4. `smoke.cjs` — click-through + console errors.
+5. `npm run typecheck`, `npm run lint:tokens`, `NODE_ENV=production npx next build` (stop dev server first; restart after).
+Every non-zero diff line is classified DATA or GAP; zero GAPs = done. Never report "match" without the diff output.
+
+## Team workflow (senior agents, parallel)
+
+Agents: `.claude/agents/senior-developer.md` and `.claude/agents/senior-qa.md`.
+Run as a pipeline so both work at the same time: developer ports page **N** while QA verifies page **N−1**;
+QA GAP reports go back to the developer as the next fix item. Order per role: shell → Overview → remaining pages → overlays.
+All six roles ported and QA-passed: Super Admin, Executive Principal, School Admin, Accountant, Teacher, Parent. Next: wire backend (still mock auth/data).
+Diff each role's `<style>` block against `super-admin-locked.html` first — they differ slightly; scope CSS per role layout.
+
+## Resuming work in a new session
+
+In-progress modules keep a handoff file in `docs/progress/<role>.md` (plan, decisions, status log, next action).
+A new session starts by reading it, then relaunches the `senior-developer` and `senior-qa` agents for the next round.
+Agents must update that file at every checkpoint, so nothing depends on a single session.
+
+## Module knowledge base (mandatory)
+
+Every completed module/task must update `docs/modules/<role>.md` (template: `docs/modules/super-admin.md` —
+data sources, every page's buttons → behaviour → file/store function, toasts, known gaps, troubleshooting map),
+the role status in `MEMORY.md`, this `CLAUDE.md` (module table, status, open items), every other relevant file (agents, `web/scripts/design-qa/` cases/README), and Claude's memory. A module is not "done" until its knowledge doc is current.
+When debugging, read the module doc first.
+
+## Teacher module (DONE 2026-12-11 · QA PASS round 5c)
+
+Route group `web/src/app/(portal)/teacher/*` (role `teacher`, login `/beacons/login` · `sarah.ahmed@beacons.edu` / `Beacons@2026`).
+Shell config `components/teacher/teacherShellConfig.tsx`, CSS `styles/design-teacher.css`, kit `teacher/tcKit.tsx`, UI state + view model `teacher/tcUi.tsx`,
+overlays `teacher/TeacherOverlays.tsx`, inline hex `lib/design/tcMarkup.ts`. Design t-marks → `/teacher/exams`; new `/teacher/ptm`; app-only `/teacher/students`.
+Knowledge base: `docs/modules/teacher.md`. QA: `ROLE=teacher`.
+
+## Parent module (DONE 2026-12-12 · QA PASS, 0 GAP, build OK)
+
+Route group `web/src/app/(portal)/parent/*` (role `parent`, login `/beacons/login` · `imran.malik@family.pk` / `Beacons@2026`).
+Shell config `components/parent/parentShellConfig.tsx`, CSS `styles/design-parent.css`, kit `parent/pcKit.tsx`, UI state + view model `parent/pcUi.tsx`, overlays `parent/ParentOverlays.tsx`, inline hex `lib/design/pcMarkup.ts`.
+New routes `/parent/tests`, `/parent/complaints`, `/parent/ptm`; legacy `/parent/exams|feedback|attendance` redirect. Knowledge base: `docs/modules/parent.md`. QA: `ROLE=parent`.
+
+## Ilmchain colour theme (user, 2026-12-11) — ALL ported roles (SA, Executive, Admin, Accountant, Teacher, Parent) + login pages
+
+Landing-page palette (forest green / ivory / brass) applied over the locked design without editing `design.css` (an approved difference from the locked design).
+- **Edit colours in ONE file:** `web/src/styles/ilmchain-palette.css` (design tokens + `--ic-*` vars). Every themed role updates.
+- Generated, never hand-edit: `theme-ilmchain.css` (common, from design.css) + `theme-ilmchain-<role>.css`, built by `node web/scripts/theme/build-ilmchain-theme.cjs` (re-run after re-copying design CSS).
+- Role layout import order: `design.css`, `design-<role>.css`, `theme-ilmchain.css`, `theme-ilmchain-<role>.css`, `ilmchain-palette.css`.
+- Login pages: `app/(auth)/layout.tsx` imports `theme-ilmchain-login.css` (no colour values; maps the design-navy school accent #162B4D to `--navy`) + `ilmchain-palette.css`. Background is `web/public/assets/login-bg-ilmchain.svg` (forest/ivory/brass with the Ilmchain mark watermark).
+- To theme a new role: add it to `ROLES` in the generator, run it, add the imports. Super Admin has no override file → imports only `design.css`, `theme-ilmchain.css`, `ilmchain-palette.css`. Chart colours (`charts.ts` `SER`) are recoloured by CSS in the theme, so shared `charts.ts` stays unchanged.
+
+## Form-error rules (shared kit, learned in Teacher QA)
+- Use `FormError` / `markInvalidFields` from `design/kit.tsx` (design `formError()`: `.show` replay, `.invalid` marks on empty required fields, scroll into view).
+- Foot buttons that are `type="button"` must call `form.requestSubmit()`; forms need `noValidate`. `DesignDrawer` autofocuses first input after 220ms.
+- Parent exception: voucher "Record payment" not ported (design form lists all school challans = data leak). QA script: `formcheck.cjs`.
+
+## Known open items
+- No `favicon.ico` in `web/` → console 404 on every page (seen in smoke).
+- SA `smoke.cjs` step "cmdk quick search" times out after the 375px mobile step; manual check at 1440 + 375 works (opens `?open=sch-2` drawer) — harness timing, not app.
+- App `students` module shows "Students & Admissions" where the design shows "Parent Portal" (awaiting user decision).
+- CSV exports are zipped (`downloadCSV` compression policy); design downloads plain CSV.
+- Frontend still uses mock auth/data (`authService.ts`, `*Store.tsx`); backend APIs are not wired — not deploy-ready.

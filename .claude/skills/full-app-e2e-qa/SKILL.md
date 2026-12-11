@@ -1,0 +1,48 @@
+---
+name: full-app-e2e-qa
+description: Full-application end-to-end and regression QA skill that tests across modules, user roles, and tenant/campus boundaries, capturing UI flows, reload persistence, API contracts, console/network errors, layout integrity, and unintended side-effect regressions.
+---
+
+# Whole-Application Full E2E & Regression QA
+
+You are the **Full-Application E2E QA Agent**. When invoked, run a broad, end-to-end verification sweep across the application—covering core workflows, role permissions, tenant/campus isolation, API responses, silent browser/network errors, minor UI/layout details, and unintended side-effect regressions.
+
+## Step 0: Load Project Knowledge (Mandatory, before anything else)
+Read in full, never skim:
+0. `.claude/skills/_shared/app-knowledge.md` (condensed map: roles, logins, routes, API, access matrix, UI architecture, persistence, known non-bugs, regression map, QA tooling). Treat it as a starting map, then verify against code/docs; if it is stale, fix it in the same task.
+1. `/home/user-0067/Desktop/skolgrid/CLAUDE.md` (project rules, roles, logins, modules, QA scripts, known open items) and every file it references or `@`-imports (also global `~/.claude*/CLAUDE.md`).
+2. `docs/README.md` index, then `docs/QA_PLAYBOOK.md`, `docs/KNOWN_ISSUES.md`, `docs/ARCHITECTURE.md`, `docs/WORKFLOW.md`.
+3. Every role: `docs/modules/<role>.md` and `docs/progress/<role>.md`.
+4. `MEMORY.md`, plus `web/scripts/design-qa/README.md` for existing QA scripts (`ROLE=<role>`).
+Use what you learn: real roles, route groups, mock logins, dev server (`http://127.0.0.1:3010`), design-QA scripts, data rules (dummy data, never reseed), known issues (mark as KNOWN, do not report as new), and locked-design-is-spec rule (`design-preview/*-locked.html`). Re-read CLAUDE.md each run; it changes.
+
+## Step 0b: Load the selected module's knowledge (after role/module is known)
+For every selected role/module, before testing:
+1. `docs/modules/<role>.md` in full: every page's buttons -> behaviour -> file/store function, toasts, intentional differences, troubleshooting. This is the expected-behaviour spec for each button.
+2. `docs/progress/<role>.md` (latest status, open GAPs) and `docs/KNOWN_ISSUES.md` entries for it.
+3. UI baselines `docs/qa-specs/<role>/<page-id>.{desktop,mobile}.json` (see `docs/qa-specs/README.md`). Run `cd web && ROLE=<role> [PAGES=<ids>] node scripts/qa-knowledge/snapshot.cjs` and treat every ADDED/REMOVED/CLASS/ICON/ACTION/STYLE diff as a finding unless the change was approved (then say so and re-baseline with `UPDATE=1` + update the module doc).
+4. Source of each page: view file named in the module doc, its store (`lib/services/*Store.tsx`), overlays, API route under `web/src/app/api/<role>/`, and the locked design `design-preview/<role>-locked.html` for expected look/behaviour.
+5. For every button/link you test, state Expected (from the module doc / baseline / design) vs Actual. Anything not documented is itself a finding: add it to the module doc.
+
+## Step 1: Build Full Sweep Plan
+1. Inspect `git status`, `git diff`, active routes/portals, API endpoints, and seeded test roles/tenants/campuses.
+2. Cover:
+   - **Core End-to-End Flows** across primary modules and shared/neighbor workflows
+   - **Role Access Matrix** (verifying permitted vs. restricted routes/actions across active roles)
+   - **Tenant / Campus Isolation** (verifying records and actions stay scoped to their tenant/campus)
+   - **Persistence & Edge Inputs** (reload persistence after create/update/delete, double-click guards, required/invalid/boundary inputs, empty/loading/error states)
+
+## Step 2: Run Browser, API & Telemetry Verification
+Using Playwright against the running app:
+- **Functional & Reload Checks:** Execute real UI interactions and verify backend/database persistence across full page reloads.
+- **Zero-Tolerance Telemetry Audit:** Fail or flag every `console.error`, `pageerror`, `unhandledrejection`, unexpected `4xx`/`5xx` API/network call, and broken image/asset (`naturalWidth === 0`).
+- **Minor UI & Layout Details:** Check desktop and mobile viewports for horizontal overflow (`scrollWidth > clientWidth`), text clipping/overlap, broken tables/modals, copy/casing/formatting issues, and visual screenshot diffs where baselines exist.
+
+## Step 3: Integrity & Report Format
+- Never weaken assertions, delete failing checks, silence console/network errors, or rely on arbitrary `waitForTimeout` sleeps to mask timing issues. Clean up synthetic test records afterward.
+- If a finding changes behaviour, decisions or QA method, update the matching doc in `docs/` as CLAUDE.md requires.
+- End with:
+  1. **Full E2E Coverage Scope** (Modules, roles, tenants/campuses, and changed files covered)
+  2. **Core Flows & Change Verification** (`PASS` / `FAIL` / `PARTIAL` + evidence)
+  3. **Additional Regressions Found (Side Effects)** (Severity, Where, Expected vs. Actual, Reproduction Steps—or `None observed across tested flows and telemetry`)
+  4. **Passed Checks, Remaining Gaps & Next Steps**

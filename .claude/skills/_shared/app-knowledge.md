@@ -1,0 +1,95 @@
+# Ilmchain App Knowledge for QA Skills (shared reference)
+
+Used by `role-module-qa` and `full-app-e2e-qa`. Condensed map of the app so QA starts informed.
+Source of truth stays in `CLAUDE.md` and `docs/*`; if this file disagrees with code or docs, trust code, then docs, and fix this file.
+Last verified: 2026-12-12.
+
+## 1. Product
+Multi-tenant, multi-campus, multi-session school SaaS. Public name Ilmchain (old name SkolGrid; `sg-*` DOM ids and `data-*` hooks stay).
+App in `web/` (Next.js 15 App Router, React 19, TS). Dev server `cd web && npm run dev` -> `http://127.0.0.1:3010`.
+Demo tenant "Beaconwood Academy", slug `beacons`, session 2026-27. Frozen demo date `DEMO_TODAY = 2026-12-08` (`lib/services/authService.ts`): overdue/trial logic uses it, not the real clock.
+Frontend uses MOCK auth + data (`authService.ts`, `*Store.tsx`, localStorage). Backend APIs + Supabase migrations exist but UI is not wired. So "reload persistence" only holds for localStorage-backed state; many writes are session-only (see KNOWN_ISSUES). Do not report session-only loss as a new bug.
+
+## 2. Roles, logins, home routes
+| Role key | Role | Login URL | Email / password | Home |
+|---|---|---|---|---|
+| superadmin | Super Admin | `/login` | `owner@ilmchain.com` / `Ilmchain@2026` | `/super-admin` |
+| group | Executive Principal | `/beacons/login` | `principal@beacons.edu` / `Beacons@2026` | `/executive` |
+| admin | School Admin | `/beacons/login` | `admin.c1@beacons.edu` (campus 2: `admin.c2@beacons.edu`) / `Beacons@2026` | `/admin` |
+| accountant | Accountant | `/beacons/login` | `accounts.c1@beacons.edu` / `Beacons@2026` | `/accountant` |
+| teacher | Teacher | `/beacons/login` | `sarah.ahmed@beacons.edu` / `Beacons@2026` | `/teacher` |
+| parent | Parent | `/beacons/login` | `imran.malik@family.pk` / `Beacons@2026` | `/parent` |
+Other tenants (isolation tests): `it@northfield.edu.pk` / `Northfield@2026` (sch-2), `ops@cedarhill.ae` / `CedarHill@2026` (sch-3).
+Login routes: `/login` (SA), `/[schoolSlug]/login`, `/[schoolSlug]/[campusSlug]/login` (e.g. `/beacons/campus-1/login`). `/` redirects to `/login`.
+Login checks, in order: format, trial expired, force-signout lockout, user belongs to school, role enabled for school, campus slug matches user's `campus_id`. Error strings are asserted by QA: keep verbatim.
+Session in localStorage `ilmchain_auth_session_v1`. Auto sign-out on expired trial or Locked+force_signout; toast "Signed out securely."
+`middleware.ts` (only active when Supabase env set): role must match portal prefix, else redirect to own home; inactive -> `/login`; `must_change_password` -> `<home>/settings?forcePasswordChange=1`.
+
+## 3. Routes per role (`web/src/app/(portal)/<group>/`)
+Every role also has a `[...slug]` catch-all (placeholder/redirect). Settings = Account Settings.
+- **Super Admin** `/super-admin`: (overview), `revenue`, `schools`, `plans`, `features`, `billing`, `deleted`, `guides`, `settings`
+- **Executive** `/executive`: (overview), `campuses`, `staff`, `finance`, `ops`, `complaints` (app-only), `notices`, `guides`, `settings`
+- **Admin** `/admin`: (overview), `setup`, `students`, `siblings`, `attendance` (app-only), `online`, `test-schedule`, `test-reports`, `ptm`, `reports`, `expenses`, `complaints`, `guides`, `settings`
+- **Accountant** `/accountant`: (overview), `class-fees`, `challans`, `collections`, `defaulters`, `guides`, `settings`
+- **Teacher** `/teacher`: (overview), `attendance`, `diary`, `online`, `tests`, `exams` (design "marks"), `students` (app-only), `feedback`, `ptm`, `guides`, `settings`
+- **Parent** `/parent`: (overview), `fees`, `diary`, `online`, `tests`, `report-card`, `complaints`, `ptm`, `guides`, `settings`. Legacy `/parent/exams` -> `/parent/tests`, `/parent/feedback` -> `/parent/complaints`, `/parent/attendance` -> `/parent`.
+Other pages: `/design-system`, `/` .
+
+## 4. API routes (`web/src/app/api/*`, guarded by `lib/supabase/apiGuard.ts` `requireApiAuth`)
+`auth/{me,password,signout}`, `super-admin/{plans,schools,schools/[id]}`, `executive/{campuses,issues,notices,overview,staff}`, `admin/{classes,discount-rules,expenses-assets,students,whatsapp-config}`, `accountant/{activities,challans,payments}`, `teacher/{attendance,diary,exam-marks,online-classes,tests}`, `parent/{children,feedback}`, `notify`, `skolbuddy`, `storage/upload`.
+Expected guard codes: unauthenticated 401; inactive/role not allowed/`must_change_password`/deleted/expired trial/force-signout 403; Supabase not configured -> mock reads allowed if `allowMockRead`, else 503; `Locked` school blocks writes when `requireWritable`. Frontend does not call these yet, so API contract checks = direct calls (role matrix, 401/403/validation 400), not UI traffic.
+
+## 5. Access matrix expectations (what QA must verify)
+- Each role reaches only its own prefix; other prefixes redirect to own home (with Supabase) or must not expose other roles' data.
+- Tenant: a school user never sees another school's data; super admin has no `school_id`.
+- Campus: campus admin/accountant/teacher scoped to own campus; Executive sees all campuses of own school; parent sees only own children and own family vouchers.
+- Billing states: Trial (expired = force sign-out), Active, Locked (blur/readonly, writes blocked; `lockoutMode=force_signout` signs out), Deleted.
+- Roles enabled per school (`enabledRoles`): admin + teacher always; group/accountant/parent optional.
+
+## 6. Shared UI architecture (what to expect in the DOM)
+One shell `components/design/DesignShell.tsx` (+ `ShellFrame.tsx`), role-config driven (`components/<role>/<role>ShellConfig.tsx`). Shared kit `design/kit.tsx`, charts `lib/design/charts.ts`, toasts `lib/design/toasts.ts`, quick search `design/QuickSearch.tsx` (Ctrl/Cmd+K `#cmdk`). Icons verbatim design icon set (no lucide in ported roles).
+Regions to inspect: `#content`, `#sidebar`, `.topbar`, `#bnav` (mobile bottom nav), `#ticker` (school roles). Body classes `side-open`, `side-collapsed`, `has-savebar`.
+All modals open as right-side drawer (`DesignModal` -> `DesignDrawer`; classes `d-head/d-body/d-foot`). Esc closes drawers/menus. Drawer autofocuses first input after 220 ms.
+Forms: `noValidate`, error via `FormError` / `markInvalidFields` (`.show` replay, `.invalid` on empty required fields, scroll into view); `type="button"` foot buttons call `form.requestSubmit()`; overlay stays open on invalid input.
+Toasts: design DOM, tones ok/info/warn/err, optional actions (Undo/View). Button label post-processing: `&` -> `And` only inside table-header/title selectors; Cancel/Close get `x` icon; plural fix.
+Theme: Ilmchain forest green / ivory / brass via `styles/ilmchain-palette.css`; per-role CSS `design-<role>.css`; generated `theme-ilmchain*.css`. No raw hex in `src/components` (`npm run lint:tokens`).
+Hard content rules: NO "SMS" wording anywhere (email + WhatsApp only); no preview role switcher; no "Switch role" quick-search entries; brand text "Ilmchain".
+Data rule: app data is dummy. Never reseed or change data to make a check pass; classify data-dependent diffs as DATA.
+CSV exports are zipped (policy), so a `.zip` download is expected, not a bug. Toast text on export e.g. "<Attendance|Daily Diary|Online Classes|Test Schedule|Exam Marks|Feedback|Parent Meetings> CSV downloaded."
+
+## 7. Intentional differences / do NOT report as bugs
+- Parent voucher "Record payment" not ported (cross-family data leak in design).
+- Executive app-only Complaints page; Admin app-only Attendance; Teacher app-only Students; Accountant `[...slug]` placeholder; SA Change Password card (`forcePasswordChange`).
+- Term options "Term 1/2/3" vs design "First/Mid/Final Term" (admin overlays).
+- Students module label "Students & Admissions" vs design "Parent Portal" (awaiting user decision).
+- Only expected console error: `favicon.ico` 404. Any other `console.error` / `pageerror` = finding.
+- Data-dependent states the app cannot show (no Notice rows, no live/ended online class at demo time, 0 PTMs for parent/teacher/admin until created, teacher completed-test per-student stats show "—").
+- Harness flakes (re-run once before reporting): SA cmdk quick search after 375px step; Account Settings / logout `waitForURL` on first compile; parallel QA runs time out; `ERR_NETWORK_CHANGED` chunk loads.
+- Design bugs the app must not copy: teacher CSV buttons call undefined `downloadCSV` in the design; admin Edit-fee stopPropagation; parent voucher payment leak.
+
+## 8. State and persistence map (for reload tests)
+Persisted in localStorage: `ilmchain_auth_session_v1`, `ilmchain_schools_state_v1`, `ilmchain_sa_extra_schools_v1`, `ilmchain_sa_deleted_v1`, `ilmchain_sa_plans_v1`, `ilmchain_sa_rules_v1`, `ilmchain_bg_color_v1`, `ilmchain_video_guides_v2`, `ilmchain_ad_discount_rules_v1` (SHARED by admin and accountant), `ilmchain_ad_students_v1`, `ilmchain_ad_staff_v1`, `ilmchain_ex_*_v1` (executive).
+Session-only (lost on reload, expected): admin/teacher PTMs, expenses and other writes not in the list above. When unsure, check `docs/modules/<role>.md` and `docs/ARCHITECTURE.md` section 5 before calling it a bug.
+Stores: `superAdminStore` (all portal routes), `shellStore` (root), `adminStore`, `accountantStore` (exports `INITIAL_PAYMENTS`), `executiveStore`, `teacherStore`, `parentStore`. Fee logic: challan `dueDate < DEMO_TODAY` = Overdue.
+
+## 9. Regression map: shared file changed -> re-test
+- `design/kit.tsx`, `ShellFrame.tsx`, `DesignShell.tsx`, `toasts.ts`, `charts.ts`: ALL six roles (pages, drawers, smoke).
+- `accountant/AccountantOverlays.tsx` (`ReceiptDoc`, `VoucherDoc` reused by Parent) or `accountantStore.tsx`: accountant + parent fees.
+- `styles/design*.css` re-copied: rerun `node web/scripts/theme/build-ilmchain-theme.cjs`, then all roles.
+- `ilmchain-palette.css`: colour only, visual spot check.
+- `lib/config/navigation.ts`, `PortalShell.tsx`: sidebar/bnav on all roles.
+- `authService.ts`/`middleware.ts`/`apiGuard.ts`: login matrix, role redirects, tenant/campus isolation.
+- `notificationService.ts`: no SMS channel, email + WhatsApp only.
+
+## 10. Existing QA tooling (`web/scripts/design-qa/`, details in its README + `docs/QA_PLAYBOOK.md`)
+Run from a scratch dir, e.g. `/tmp/skolgrid-qa/<role>`, with `ROLE=<superadmin|group|admin|accountant|teacher|parent>`. Chrome `/usr/bin/google-chrome` + `playwright-core`.
+`capture.cjs` (design reference), `inventory.cjs` (design behaviour inventory), `strict.cjs` (page tag/class/text/icon diff), `overlaydiff2.cjs` (drawers/modals), `anim.cjs`, `smoke.cjs` -> `smoke-<role>.cjs` (click-through + console errors; counts SA 28, group ~70, admin ~104, accountant 95, teacher 109, parent 78), `formcheck.cjs` (form-error parity), `roles.cjs` (role config).
+Also: `npm run typecheck`, `npm run lint:tokens`, `NODE_ENV=production npx next build` (stop dev server first, restart after; build kills dev server on same `.next`).
+Diff classification: every non-zero diff line is DATA (allowed) or GAP (fix). Never say "match" without diff output. Only stop processes you started. Design side: `design-preview/<role>-locked.html?autologin=1`.
+Evidence goes under `/tmp/skolgrid-qa/<role>/` (diffs, logs, screenshots).
+
+## 11. Where to read more (by question)
+- How does X work: `docs/ARCHITECTURE.md`. How is work done: `docs/WORKFLOW.md`. How to verify: `docs/QA_PLAYBOOK.md`. Open items/traps: `docs/KNOWN_ISSUES.md`.
+- Per page buttons -> behaviour -> file/store function, toasts, gaps: `docs/modules/<super-admin|executive-principal|school-admin|accountant|teacher|parent>.md`. History: `docs/progress/<role>.md`.
+- Product/security spec: `SKOLGRID_BIBLE.md`. Locked UI spec: `design-preview/<role>-locked.html`. DB: `supabase/migrations/*.sql`.
+- Old BUG matrices (historical, not current method): `skills/qa-and-regression.md`.
