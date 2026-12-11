@@ -25,8 +25,8 @@ import {
 } from "@/lib/services/authService";
 import { useToast } from "@/components/ui/ToastProvider";
 
-const SESSION_STORAGE_KEY = "skolgrid_auth_session_v1";
-const SCHOOLS_STORAGE_KEY = "skolgrid_schools_state_v1";
+const SESSION_STORAGE_KEY = "ilmchain_auth_session_v1";
+const SCHOOLS_STORAGE_KEY = "ilmchain_schools_state_v1";
 
 interface AuthContextValue {
   hydrated: boolean;

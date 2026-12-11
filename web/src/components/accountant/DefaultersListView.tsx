@@ -1,249 +1,213 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
-import { AlertCircle, BellRing, Clock } from "lucide-react";
-import {
-  challanBalance,
-  useAccountant,
-} from "@/lib/services/accountantStore";
-import {
-  downloadCSV,
-  exportPrintPDF,
-  formatDate,
-  formatPKR,
-} from "@/lib/utils/format";
-import { Badge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
-import { DataTable, type Column } from "@/components/ui/DataTable";
-import { ExportButtons } from "@/components/ui/ExportButtons";
-import { StatCard } from "@/components/ui/StatCard";
-import { useToast } from "@/components/ui/ToastProvider";
+/** Accountant Defaulters List — exact port of design P['ac-defaulters'] (accountant-locked.html). */
 
-interface DefaulterRow {
-  studentId: string;
-  studentName: string;
-  className: string;
-  guardianName: string;
-  guardianPhone: string;
-  challanId: string;
-  dueDate: string;
-  daysOverdue: number;
-  balancePKR: number;
-}
-
-type AgingBucket = "all" | "1-30" | "31-60" | "60+";
+import React, { useState } from "react";
+import { Icon } from "@/components/design/Icon";
+import { daysBetween, fdate, monthLabel } from "@/lib/design/charts";
+import { designToast } from "@/lib/design/toasts";
+import { AcHead, AdExportBtn, AdStat, StatClick, defaulterGroups, money, pf, runExport, sgCSV, sgPDF } from "@/components/accountant/acKit";
+import { cBal, cStatus, isOverdue, useAcUi, useAcView } from "@/components/accountant/acUi";
 
 export function DefaultersListView() {
-  const { challans, getStudent, remindedIds, markReminded, recordPayment } =
-    useAccountant();
-  const { toast } = useToast();
-  const [bucket, setBucket] = useState<AgingBucket>("all");
-
-  const allDefaulters = useMemo<DefaulterRow[]>(() => {
-    const today = new Date("2026-12-08T00:00:00").getTime();
-    return challans
-      .filter((c) => challanBalance(c) > 0)
-      .map((c) => {
-        const st = getStudent(c.student_id);
-        const dueMs = new Date(`${c.dueDate}T00:00:00`).getTime();
-        const diff = Math.max(1, Math.round((today - dueMs) / 86400000));
-        return {
-          studentId: c.student_id,
-          studentName: st?.name ?? c.student_id,
-          className: st?.className ?? "—",
-          guardianName: st?.guardianName ?? "—",
-          guardianPhone: st?.guardianPhone ?? "—",
-          challanId: c.id,
-          dueDate: c.dueDate,
-          daysOverdue: diff,
-          balancePKR: challanBalance(c),
-        };
-      });
-  }, [challans, getStudent]);
-
-  const filtered = useMemo(() => {
-    return allDefaulters.filter((d) => {
-      if (bucket === "1-30") return d.daysOverdue <= 30;
-      if (bucket === "31-60") return d.daysOverdue > 30 && d.daysOverdue <= 60;
-      if (bucket === "60+") return d.daysOverdue > 60;
-      return true;
-    });
-  }, [allDefaulters, bucket]);
-
-  const totalDue = filtered.reduce((a, d) => a + d.balancePKR, 0);
-
-  const handleCSV = () => {
-    downloadCSV("skolgrid-defaulters.csv", [
-      ["Student", "Class", "Guardian", "Phone", "Challan", "Due Date", "Balance (PKR)"],
-      ...filtered.map((d) => [
-        d.studentName,
-        d.className,
-        d.guardianName,
-        d.guardianPhone,
-        d.challanId,
-        d.dueDate,
-        d.balancePKR,
-      ]),
-    ]);
-    toast("Defaulters CSV exported.", "ok");
+  const v = useAcView();
+  const { ui, setUi, open, guard, log, acLog } = useAcUi();
+  const [q, setQ] = useState("");
+  const allGroups = defaulterGroups(v, ui);
+  const fAge = ui.defAge;
+  const groups = allGroups.filter((g) => fAge === "all" || (fAge === "1-30" ? g.days >= 1 && g.days <= 30 : fAge === "31-60" ? g.days >= 31 && g.days <= 60 : g.days >= 61));
+  const overdue = v.challans.filter((c) => isOverdue(c));
+  const bucket = (lo: number, hi: number) =>
+    overdue
+      .filter((c) => {
+        const d = daysBetween(c.dueDate, v.today);
+        return d >= lo && d <= hi;
+      })
+      .reduce((a, c) => a + cBal(c), 0);
+  const remind = (sid: string) => {
+    if (!guard()) return;
+    const s = v.stu(sid);
+    if (!s) return;
+    v.markReminded(s.id);
+    acLog("remind", `Reminder sent to ${s.guardianName}`, `${s.name} · ${s.className} · WhatsApp and email`);
+    designToast(`Reminder sent to ${s.guardianName} by WhatsApp and email.`, "ok");
   };
-
-  const handlePDF = () => {
-    exportPrintPDF(
-      "Fee Defaulters & Aging List",
-      `Campus 1 — DHA · ${filtered.length} pending accounts · ${formatPKR(totalDue)}`,
-      ["Student", "Class", "Guardian", "Challan", "Due Date", "Balance"],
-      filtered.map((d) => [
-        d.studentName,
-        d.className,
-        d.guardianName,
-        d.challanId,
-        formatDate(d.dueDate),
-        formatPKR(d.balancePKR),
-      ])
+  const remindAll = () => {
+    if (!guard()) return;
+    const g = defaulterGroups(v, ui);
+    g.forEach((x) => v.markReminded(x.s.id));
+    acLog("remind", `${g.length} payment reminders sent to defaulters`, "WhatsApp and email to every overdue guardian");
+    designToast(`${g.length} payment reminders sent to guardians.`, "ok");
+  };
+  const csv = () =>
+    sgCSV(
+      `ilmchain-defaulters-${v.today}.csv`,
+      [["Student ID", "Student", "Class", "Guardian", "Phone", "Pending Challans", "Oldest Due", "Days Overdue", "Outstanding (PKR)"], ...allGroups.map((g) => [g.s.id, g.s.name, g.s.className, g.s.guardianName, g.s.guardianPhone, g.list.length, g.oldest.dueDate, g.days, g.bal])],
+      pf(`Defaulters list exported (${allGroups.length} students).`)
     );
-  };
-
-  const columns: Column<DefaulterRow>[] = [
-    {
-      key: "stu",
-      header: "Student",
-      render: (d) => (
-        <div>
-          <div className="font-semibold text-ink">{d.studentName}</div>
-          <div className="text-[11.5px] text-ink-muted">{d.className}</div>
-        </div>
-      ),
-    },
-    {
-      key: "guardian",
-      header: "Guardian",
-      render: (d) => (
-        <div>
-          <div className="text-[13px] font-medium text-ink">{d.guardianName}</div>
-          <div className="font-mono text-[11px] text-ink-muted">{d.guardianPhone}</div>
-        </div>
-      ),
-    },
-    {
-      key: "ch",
-      header: "Challan",
-      render: (d) => <span className="font-mono text-[12px] text-ink-2">{d.challanId}</span>,
-    },
-    {
-      key: "due",
-      header: "Due Date",
-      render: (d) => <span className="text-[12.5px] text-ink-2">{formatDate(d.dueDate)}</span>,
-    },
-    {
-      key: "bal",
-      header: "Outstanding (PKR)",
-      render: (d) => <span className="font-bold text-rose-700">{formatPKR(d.balancePKR)}</span>,
-    },
-    {
-      key: "act",
-      header: "Follow Up",
-      render: (d) => (
-        <div className="inline-flex items-center gap-1.5">
-          <Button
-            size="sm"
-            variant="secondary"
-            onClick={() => {
-              markReminded(d.studentId);
-              toast(`Reminder sent to ${d.guardianName}.`, "ok");
-            }}
-          >
-            <BellRing className="h-3.5 w-3.5" />
-            {remindedIds[d.studentId] ? "Reminded" : "Remind"}
-          </Button>
-          <Button
-            size="sm"
-            onClick={() => {
-              recordPayment({
-                challan_id: d.challanId,
-                amount: d.balancePKR,
-                method: "Cash",
-                date: "2026-12-08",
-              });
-              toast(`Collected ${formatPKR(d.balancePKR)} from ${d.studentName}.`, "ok");
-            }}
-          >
-            Collect
-          </Button>
-        </div>
-      ),
-    },
-  ];
+  const pdf = () =>
+    sgPDF(v, "Fee Defaulters Report", `${allGroups.length} students · Total ${money(allGroups.reduce((a, g) => a + g.bal, 0))}`, ["Student", "Class", "Guardian", "Phone", "Oldest Due", "Days Overdue", "Outstanding"], allGroups.map((g) => [g.s.name, g.s.className, g.s.guardianName, g.s.guardianPhone, fdate(g.oldest.dueDate), `${g.days}d`, money(g.bal)]));
+  const ql = q.trim().toLowerCase();
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="font-display text-[22px] font-bold tracking-tight text-ink sm:text-[24px]">
-            Defaulters List
-          </h1>
-          <p className="mt-1 text-[13.5px] text-ink-2">
-            Clickable aging buckets to follow up on unpaid and overdue fee
-            challans.
-          </p>
-        </div>
-        <ExportButtons onCSV={handleCSV} onPDF={handlePDF} />
+    <>
+      <AcHead
+        v={v}
+        title="Defaulters List"
+        sub="Students with pending or overdue balances. Send reminders, export lists, or collect payment directly."
+        actions={
+          <>
+            <AdExportBtn onClick={() => runExport("defaulters", v, ui, log)} />
+            <button type="button" className="btn" onClick={csv}>
+              <Icon name="download" size={14} />
+              CSV
+            </button>
+            <button type="button" className="btn" onClick={pdf}>
+              <Icon name="file" size={14} />
+              PDF
+            </button>
+            {groups.length ? (
+              <button type="button" className="btn btn-primary" onClick={remindAll}>
+                <Icon name="bell" size={14} />
+                Remind All ({groups.length})
+              </button>
+            ) : null}
+          </>
+        }
+      />
+      <div className="stats mb">
+        <StatClick onClick={() => setUi({ defAge: "all", defMode: "overdue" })}>
+          <AdStat label="Total overdue" value={money(overdue.reduce((a, c) => a + cBal(c), 0))} sub={pf(`${new Set(overdue.map((c) => c.student_id)).size} students`)} />
+        </StatClick>
+        <StatClick onClick={() => setUi({ defAge: "1-30", defMode: "overdue" })}>
+          <AdStat label="1–30 days" value={money(bucket(1, 30))} sub="Recently overdue · click to filter" />
+        </StatClick>
+        <StatClick onClick={() => setUi({ defAge: "31-60", defMode: "overdue" })}>
+          <AdStat label="31–60 days" value={money(bucket(31, 60))} sub="Follow up by phone · click to filter" />
+        </StatClick>
+        <StatClick onClick={() => setUi({ defAge: "61+", defMode: "overdue" })}>
+          <AdStat label="61+ days" value={money(bucket(61, 9999))} sub="Escalate to principal · click to filter" />
+        </StatClick>
       </div>
-
-      {/* Clickable Aging KPI Cards */}
-      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard
-          label="All Pending / Overdue"
-          value={formatPKR(
-            allDefaulters.reduce((a, d) => a + d.balancePKR, 0)
-          )}
-          subtitle={`${allDefaulters.length} accounts`}
-          icon={<AlertCircle className="h-4 w-4" />}
-          tone="red"
-          onClick={() => setBucket("all")}
-        />
-        <StatCard
-          label="1–30 Days"
-          value={`${allDefaulters.filter((d) => d.daysOverdue <= 30).length}`}
-          subtitle="Recent due balances"
-          icon={<Clock className="h-4 w-4" />}
-          tone="amber"
-          onClick={() => setBucket("1-30")}
-        />
-        <StatCard
-          label="31–60 Days"
-          value={`${allDefaulters.filter((d) => d.daysOverdue > 30 && d.daysOverdue <= 60).length}`}
-          subtitle="Escalated follow-up"
-          icon={<Clock className="h-4 w-4" />}
-          tone="blue"
-          onClick={() => setBucket("31-60")}
-        />
-        <StatCard
-          label="60+ Days"
-          value={`${allDefaulters.filter((d) => d.daysOverdue > 60).length}`}
-          subtitle="Critical aging"
-          icon={<AlertCircle className="h-4 w-4" />}
-          tone="navy"
-          onClick={() => setBucket("60+")}
-        />
-      </section>
-
-      <section className="rounded-2xl border border-line bg-surface p-5 shadow-sg-xs">
-        <div className="mb-3 flex items-center justify-between">
-          <Badge tone="navy">
-            Active Filter: {bucket === "all" ? "All Pending" : `${bucket} Days`}
-          </Badge>
-          <span className="text-[12.5px] font-semibold text-ink-2">
-            Total Shown: {formatPKR(totalDue)}
+      <div className="card">
+        <div className="toolbar" style={{ flexWrap: "wrap", gap: 8 }}>
+          <div className="seg" role="tablist">
+            {[
+              ["overdue", "Overdue only"],
+              ["all", "All pending"],
+            ].map(([k, l]) => (
+              <button type="button" role="tab" key={k} aria-selected={ui.defMode === k} className={ui.defMode === k ? "on" : ""} onClick={() => setUi({ defMode: k! })}>
+                {l}
+              </button>
+            ))}
+          </div>
+          <select name="cls" value={ui.defCls} onChange={(e) => setUi({ defCls: e.target.value })} aria-label="Filter by class">
+            <option value="all">All classes</option>
+            {v.classLabels.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+          <div className="search">
+            <Icon name="search" size={15} />
+            <input type="search" placeholder="Search student or guardian…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search defaulters" />
+          </div>
+          {fAge !== "all" || ui.defCls !== "all" ? (
+            <button type="button" className="btn btn-sm btn-ghost" onClick={() => setUi({ defAge: "all", defCls: "all" })}>
+              <Icon name="x" size={13} />
+              Reset
+            </button>
+          ) : null}
+          <span className="grow" />
+          <span className="sm muted">
+            {pf(`${groups.length} students`)} · <strong>{money(groups.reduce((a, g) => a + g.bal, 0))}</strong>
           </span>
         </div>
-        <DataTable
-          columns={columns}
-          data={filtered}
-          rowKey={(d) => d.challanId}
-          emptyText="No defaulters in this aging bucket."
-        />
-      </section>
-    </div>
+        <div className="table-wrap">
+          <table className="table">
+            <thead>
+              <tr>
+                <th>Student</th>
+                <th>Guardian</th>
+                <th>Pending Challans</th>
+                <th>Oldest Due</th>
+                <th>Outstanding</th>
+                <th>Last Reminder</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {groups.length ? (
+                groups.map((g) => {
+                  const last = v.payments.filter((p) => p.student_id === g.s.id).sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id))[0];
+                  const chips = g.list.map((c) => `${monthLabel(c.month)} · ${cStatus(c)}`);
+                  const rem = v.remindedIds[g.s.id];
+                  // Design list-q: hides rows whose text does not contain the query.
+                  const txt = `${g.s.name} ${g.s.className} · ${g.s.id} ${g.s.guardianName} ${g.s.guardianPhone} ${chips.join(" ")} ${fdate(g.oldest.dueDate)} ${money(g.bal)} ${rem || "Not sent"}`.toLowerCase();
+                  return (
+                    <tr key={g.s.id} hidden={!!ql && !txt.includes(ql)}>
+                      <td>
+                        <div className="cell-title nw">{g.s.name}</div>
+                        <div className="cell-sub nw">
+                          {g.s.className} · {g.s.id}
+                        </div>
+                      </td>
+                      <td>
+                        <div className="nw">{g.s.guardianName}</div>
+                        <div className="cell-sub nw">{g.s.guardianPhone}</div>
+                      </td>
+                      <td>
+                        {chips.map((t, i) => (
+                          <span className="chip" key={i} style={{ margin: "1px 4px 1px 0" }}>
+                            {t}
+                          </span>
+                        ))}
+                      </td>
+                      <td className="nw">
+                        {fdate(g.oldest.dueDate)}
+                        {g.days > 0 ? <span className="overdue-tag">{g.days} days overdue</span> : <span className="cell-sub">Not yet due</span>}
+                      </td>
+                      <td className="r nw strong">{money(g.bal)}</td>
+                      <td className="nw sec">
+                        {rem ? (
+                          <>
+                            <Icon name="tick" size={14} style={{ display: "inline", verticalAlign: -2, color: "var(--green-tx)" }} /> {rem}
+                          </>
+                        ) : (
+                          <span className="muted">Not sent</span>
+                        )}
+                      </td>
+                      <td className="r nw">
+                        <button type="button" className="btn btn-sm" onClick={() => remind(g.s.id)}>
+                          <Icon name="bell" size={14} />
+                          Remind
+                        </button>{" "}
+                        <button type="button" className="btn btn-sm" onClick={() => open({ kind: "pay", id: g.oldest.id })}>
+                          <Icon name="wallet" size={14} />
+                          Collect
+                        </button>{" "}
+                        {last ? (
+                          <button className="btn btn-sm btn-ghost" onClick={() => open({ kind: "receipt", id: last.id })}>
+                            <Icon name="receipt" size={14} />
+                            Last receipt
+                          </button>
+                        ) : null}
+                      </td>
+                    </tr>
+                  );
+                })
+              ) : (
+                <tr>
+                  <td colSpan={7}>
+                    <div className="empty-row">No defaulters for this filter. All balances are clear.</div>
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </>
   );
 }

@@ -1,262 +1,192 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
-import { Eye, Plus, Search } from "lucide-react";
-import { useTeacher, type TeacherTest } from "@/lib/services/teacherStore";
-import { formatDate } from "@/lib/utils/format";
-import { Badge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
-import { DataTable, type Column } from "@/components/ui/DataTable";
-import { Drawer } from "@/components/ui/Drawer";
-import { useToast } from "@/components/ui/ToastProvider";
+/** Exact port of design P['t-tests'] (teacher-locked.html ~9988) + A['t-ts-*'] handlers. */
+
+import React from "react";
+import { Icon } from "@/components/design/Icon";
+import { fdate } from "@/lib/design/charts";
+import { useTcUi, useTcView, dow } from "@/components/teacher/tcUi";
+import { DT, Segx, StatClick, TcBadge, TcExportBtn, TcHead, TcStat, WEEKDAY, dlCSV, exportDef, fshort, t12, tblEmpty, tcCSV, tcPDF } from "@/components/teacher/tcKit";
 
 export function TeacherTestsView() {
-  const { tests, addTest } = useTeacher();
-  const { toast } = useToast();
+  const { ui, setUi, open } = useTcUi();
+  const v = useTcView();
+  const mine = v.myClasses;
+  const base = v.tests.filter((t) => mine.includes(t.cls)).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+  const fCls = ui.tTsCls || "all", fQ = (ui.tTsQ || "").trim().toLowerCase();
+  const classScoped = base.filter((t) => fCls === "all" || t.cls === fCls);
+  const subs = [...new Set(classScoped.map((t) => t.subject).filter(Boolean))].sort();
+  const activeSub = ui.tTsSub !== "all" && !subs.includes(ui.tTsSub) ? "all" : ui.tTsSub || "all";
+  const filteredAll = classScoped.filter((t) => (activeSub === "all" || t.subject === activeSub) && (!fQ || `${t.title} ${t.subject} ${t.kind} ${t.cls}`.toLowerCase().includes(fQ)));
+  const up = filteredAll.filter((t) => !t.done), done = filteredAll.filter((t) => t.done);
+  const list = ui.tTs === "upcoming" ? up : ui.tTs === "completed" ? done.slice().reverse() : filteredAll;
+  const hasFilter = fCls !== "all" || activeSub !== "all" || !!fQ;
+  const avgOf = (a: number[]) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);
 
-  const [query, setQuery] = useState("");
-  const [createOpen, setCreateOpen] = useState(false);
-  const [selectedTest, setSelectedTest] = useState<TeacherTest | null>(null);
-
-  const [date, setDate] = useState("2026-12-16");
-  const [className, setClassName] = useState("Class One-A");
-  const [subject, setSubject] = useState("Mathematics");
-  const [title, setTitle] = useState("");
-  const [totalMarks, setTotalMarks] = useState(25);
-
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return tests;
-    return tests.filter(
-      (t) =>
-        t.title.toLowerCase().includes(q) ||
-        t.subject.toLowerCase().includes(q) ||
-        t.className.toLowerCase().includes(q)
-    );
-  }, [query, tests]);
-
-  const handleCreate = () => {
-    if (!title.trim()) {
-      toast("Test Title is required.", "error");
-      return;
-    }
-    addTest({
-      date,
-      className,
-      subject: subject.trim() || "General",
-      title: title.trim(),
-      totalMarks,
-    });
-    setTitle("");
-    setCreateOpen(false);
-    toast("Class test scheduled.", "ok");
+  /** Design t-ts-csv / t-ts-pdf list (filters use the raw ui sub value). */
+  const exportList = () => {
+    const fSub = ui.tTsSub || "all";
+    const all = v.tests.filter((t) => mine.includes(t.cls) && (fCls === "all" || t.cls === fCls) && (fSub === "all" || t.subject === fSub) && (!fQ || `${t.title} ${t.subject} ${t.kind} ${t.cls}`.toLowerCase().includes(fQ)));
+    return ui.tTs === "upcoming" ? all.filter((t) => !t.done) : ui.tTs === "completed" ? all.filter((t) => t.done) : all;
+  };
+  const csv = () => {
+    const rows: Array<Array<string | number>> = [["Date", "Class", "Subject", "Type", "Title", "Time", "Marks", "Status"]];
+    exportList().forEach((t) => rows.push([t.date, t.cls, t.subject, t.kind, t.title, t12(t.time), t.marks, t.done ? `Completed (${Math.round(t.avg)}%)` : "Scheduled"]));
+    tcCSV(`teacher-tests-${v.today}.csv`, rows, "Test Schedule CSV downloaded.");
+  };
+  const pdf = () => {
+    const l = exportList(), fSub = ui.tTsSub || "all";
+    tcPDF(v, "Teacher Test Schedule", `${l.length} tests · ${fCls === "all" ? "All Classes" : fCls}${fSub !== "all" ? " · " + fSub : ""}`, ["Date", "Class", "Subject", "Type", "Title", "Time", "Marks", "Status"], l.map((t) => [fdate(t.date), t.cls, t.subject, t.kind, t.title, t12(t.time), t.marks, t.done ? `Avg ${Math.round(t.avg)}%` : "Scheduled"]));
+  };
+  const exp = () => {
+    const o = exportDef("tests", v, ui).opts[0]!;
+    dlCSV(o.file, o.rows());
   };
 
-  const columns: Column<TeacherTest>[] = [
-    {
-      key: "date",
-      header: "Date",
-      render: (t) => <span className="font-semibold text-ink">{formatDate(t.date)}</span>,
-    },
-    {
-      key: "cls",
-      header: "Class",
-      render: (t) => <Badge tone="navy">{t.className}</Badge>,
-    },
-    {
-      key: "subj",
-      header: "Subject",
-      render: (t) => <Badge tone="blue">{t.subject}</Badge>,
-    },
-    {
-      key: "title",
-      header: "Test Title",
-      render: (t) => <span className="font-semibold text-ink">{t.title}</span>,
-    },
-    {
-      key: "marks",
-      header: "Total Marks",
-      render: (t) => <span className="font-mono font-semibold text-ink">{t.totalMarks}</span>,
-    },
-    {
-      key: "status",
-      header: "Status",
-      render: (t) => (
-        <Badge tone={t.status === "Completed" ? "green" : "amber"}>
-          {t.status}
-        </Badge>
-      ),
-    },
-    {
-      key: "view",
-      header: "Details",
-      render: (t) => (
-        <Button size="sm" variant="secondary" onClick={() => setSelectedTest(t)}>
-          <Eye className="h-3.5 w-3.5" />
-          Open
-        </Button>
-      ),
-    },
-  ];
-
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="font-display text-[22px] font-bold tracking-tight text-ink sm:text-[24px]">
-            Test Schedule
-          </h1>
-          <p className="mt-1 text-[13.5px] text-ink-2">
-            Schedule upcoming class tests and inspect completed quiz summaries.
-          </p>
-        </div>
-        <Button id="sg-t-create-test-btn" onClick={() => setCreateOpen(true)}>
-          <Plus className="h-4 w-4" />
-          Create Test
-        </Button>
-      </div>
-
-      <div className="rounded-2xl border border-line bg-surface p-4 shadow-sg-xs">
-        <div className="relative max-w-xs">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search tests or subjects…"
-            className="h-9 w-full rounded-lg border border-line-2 bg-fill-2 pl-9 pr-3 text-[13px] text-ink focus:border-brand focus:bg-surface focus:outline-none"
-          />
-        </div>
-      </div>
-
-      <section className="rounded-2xl border border-line bg-surface p-5 shadow-sg-xs">
-        <DataTable columns={columns} data={filtered} rowKey={(t) => t.id} />
-      </section>
-
-      {/* Create Test Drawer */}
-      <Drawer
-        open={createOpen}
-        onClose={() => setCreateOpen(false)}
-        title="Create Class Test"
-        subtitle="Announce a new test for your assigned class."
-        footer={
+    <>
+      <TcHead
+        v={v}
+        title="Test Schedule"
+        sub={`Tests and quizzes for ${mine.join(" and ")}. Clashes with other tests are flagged when you save.`}
+        actions={
           <>
-            <Button variant="secondary" onClick={() => setCreateOpen(false)}>
-              Cancel
-            </Button>
-            <Button onClick={handleCreate}>Schedule Test</Button>
+            <TcExportBtn onClick={exp} />
+            <button type="button" className="btn btn-sm" onClick={csv}>
+              <Icon name="download" size={14} />
+              CSV
+            </button>
+            <button type="button" className="btn btn-sm" onClick={pdf}>
+              <Icon name="file" size={14} />
+              PDF
+            </button>
+            <button type="button" className="btn btn-primary" onClick={() => open({ kind: "add-test" })}>
+              <Icon name="plus" size={14} />
+              Schedule Test
+            </button>
           </>
         }
-      >
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div>
-            <label className="mb-1.5 block text-[12.5px] font-semibold text-ink-2">
-              Date
-            </label>
-            <input
-              type="date"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-              className="sg-modal-input"
-            />
-          </div>
-          <div>
-            <label className="mb-1.5 block text-[12.5px] font-semibold text-ink-2">
-              Class
-            </label>
-            <select
-              value={className}
-              onChange={(e) => setClassName(e.target.value)}
-              className="sg-modal-input"
-            >
-              <option value="Class One-A">Class One-A</option>
-              <option value="Nursery-A">Nursery-A</option>
-            </select>
-          </div>
-          <div>
-            <label className="mb-1.5 block text-[12.5px] font-semibold text-ink-2">
-              Subject
-            </label>
-            <input
-              type="text"
-              value={subject}
-              onChange={(e) => setSubject(e.target.value)}
-              className="sg-modal-input"
-            />
-          </div>
-          <div>
-            <label className="mb-1.5 block text-[12.5px] font-semibold text-ink-2">
-              Total Marks
-            </label>
-            <input
-              type="number"
-              min={5}
-              value={totalMarks}
-              onChange={(e) => setTotalMarks(Number(e.target.value))}
-              className="sg-modal-input font-mono"
-            />
-          </div>
-          <div className="sm:col-span-2">
-            <label className="mb-1.5 block text-[12.5px] font-semibold text-ink-2">
-              Test Title
-            </label>
-            <input
-              type="text"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              className="sg-modal-input"
-              placeholder="e.g. Spellings & Vocabulary Quiz"
-            />
-          </div>
+      />
+      <div className="stats mb">
+        <StatClick title="Filter upcoming tests" onClick={() => setUi({ tTs: "upcoming" })}>
+          <TcStat label="Upcoming Tests" value={up.length} sub={up.length ? `Next: ${up[0]!.subject} · ${fshort(up[0]!.date)}` : "Nothing scheduled"} />
+        </StatClick>
+        <StatClick title="Filter completed tests" onClick={() => setUi({ tTs: "completed" })}>
+          <TcStat label="Tests Completed" value={done.length} sub="Marked and published" />
+        </StatClick>
+        <StatClick title="Show all tests" onClick={() => setUi({ tTs: "all" })}>
+          <TcStat label="Average Test Score" value={done.length ? `${Math.round(avgOf(done.map((t) => t.avg)))}%` : "—"} sub="Across completed tests" />
+        </StatClick>
+      </div>
+      <div className="card mb">
+        <div className="t-att-tb2">
+          <Segx
+            opts={[
+              ["upcoming", `Upcoming (${up.length})`],
+              ["completed", `Completed (${done.length})`],
+              ["all", `All (${filteredAll.length})`],
+            ]}
+            cur={ui.tTs}
+            onPick={(x) => setUi({ tTs: x })}
+          />
+          <span className="sm muted">
+            <strong>{list.length}</strong> {list.length === 1 ? "test" : "tests"}
+          </span>
         </div>
-      </Drawer>
-
-      {/* Completed / Scheduled Test Details Drawer (BUG-022 Lock: NO School Admin 'Open Test Report' link) */}
-      <Drawer
-        open={Boolean(selectedTest)}
-        onClose={() => setSelectedTest(null)}
-        title={selectedTest?.title ?? "Test Details"}
-        subtitle={
-          selectedTest
-            ? `${selectedTest.className} · ${selectedTest.subject} · ${formatDate(selectedTest.date)}`
-            : undefined
-        }
-        footer={
-          <Button variant="secondary" onClick={() => setSelectedTest(null)}>
-            Close
-          </Button>
-        }
-      >
-        {selectedTest ? (
-          <div className="space-y-4">
-            <div className="flex flex-wrap gap-2">
-              <Badge tone="navy">{selectedTest.className}</Badge>
-              <Badge tone="blue">{selectedTest.subject}</Badge>
-              <Badge
-                tone={selectedTest.status === "Completed" ? "green" : "amber"}
-              >
-                {selectedTest.status}
-              </Badge>
-            </div>
-            <div className="rounded-xl border border-line bg-fill-2 p-4 text-[13.5px]">
-              <div className="flex justify-between py-1">
-                <span className="text-ink-2">Total Marks</span>
-                <span className="font-mono font-bold text-ink">
-                  {selectedTest.totalMarks}
-                </span>
-              </div>
-              {selectedTest.avgScore !== undefined ? (
-                <div className="flex justify-between py-1">
-                  <span className="text-ink-2">Class Average</span>
-                  <span className="font-mono font-bold text-emerald-700">
-                    {selectedTest.avgScore} / {selectedTest.totalMarks}
-                  </span>
-                </div>
-              ) : null}
-            </div>
+        <div className="t-att-tb1">
+          <select name="cls" aria-label="Filter by class" value={fCls} onChange={(e) => setUi({ tTsCls: e.target.value, tTsSub: "all" })}>
+            {[["all", "All Classes"], ...mine.map((c) => [c, c])].map(([val, l]) => (
+              <option key={val} value={val}>
+                {l}
+              </option>
+            ))}
+          </select>
+          <select name="sub" aria-label="Filter by subject" value={activeSub} onChange={(e) => setUi({ tTsSub: e.target.value })}>
+            {[["all", "All Subjects"], ...subs.map((c) => [c, c])].map(([val, l]) => (
+              <option key={val} value={val}>
+                {l}
+              </option>
+            ))}
+          </select>
+          <div className="search">
+            <Icon name="search" size={15} />
+            <input type="search" placeholder="Search test title or subject…" value={ui.tTsQ || ""} aria-label="Search tests" onChange={(e) => setUi({ tTsQ: e.target.value })} />
           </div>
-        ) : null}
-      </Drawer>
-    </div>
+          {hasFilter ? (
+            <button type="button" className="btn btn-sm btn-ghost" onClick={() => setUi({ tTsCls: "all", tTsSub: "all", tTsQ: "" })}>
+              <Icon name="x" size={13} />
+              Reset
+            </button>
+          ) : null}
+          <span className="grow" />
+          <span className="sm muted">Click any row to view or edit</span>
+        </div>
+        <div className="table-wrap">
+          <table className="table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Test</th>
+                <th>Class</th>
+                <th>Time</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {list.length
+                ? list.map((t) => (
+                    <tr key={t.id} className="clickable" onClick={() => open({ kind: "test", id: t.id })}>
+                      <td className="nw">
+                        <DT d={t.date} today={v.today} />
+                      </td>
+                      <td>
+                        <div className="cell-title">
+                          {t.subject} · {t.kind}
+                        </div>
+                        <div className="cell-sub">{t.title}</div>
+                      </td>
+                      <td className="nw">{t.cls}</td>
+                      <td className="nw">
+                        {WEEKDAY[dow(t.date)]!.slice(0, 3)} · {t12(t.time)}
+                        <div className="cell-sub">
+                          {t.dur} min · {t.marks} marks
+                        </div>
+                      </td>
+                      <td className="nw">
+                        {t.done ? (
+                          <>
+                            <div>
+                              <TcBadge t="Completed" kind="green" />
+                            </div>
+                            <div className="cell-sub">Avg {Math.round(t.avg)}%</div>
+                          </>
+                        ) : (
+                          <div>
+                            <TcBadge t="Scheduled" kind="blue" />
+                          </div>
+                        )}
+                      </td>
+                      <td>
+                        <button
+                          type="button"
+                          className="btn btn-sm"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            open({ kind: "test", id: t.id });
+                          }}
+                        >
+                          <Icon name={t.done ? "eye" : "edit"} size={13} />
+                          {t.done ? "View" : "Edit"}
+                        </button>
+                      </td>
+                    </tr>
+                  ))
+                : tblEmpty(6, "No tests match this filter.")}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </>
   );
 }

@@ -3,22 +3,26 @@
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Calendar, Menu, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { Menu, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import {
   MOBILE_BOTTOM_NAV_IDS,
   ROLE_NAV_ITEMS,
+  SCHOOL_TICKER_EVENTS,
   type NavItem,
 } from "@/lib/config/navigation";
-import { ROLE_HOME_ROUTE, ROLE_LABELS } from "@/lib/services/authService";
+import { ROLE_HOME_ROUTE } from "@/lib/services/authService";
 import { DEFAULT_SESSION } from "@/lib/services/mockData";
 import { useAuth } from "@/components/auth/AuthProvider";
+import { useSuperAdmin } from "@/lib/services/superAdminStore";
 import { BillingBannerAndGate } from "@/components/auth/LockoutGate";
 import { BellMenu } from "@/components/layout/BellMenu";
+import { EventsTicker } from "@/components/layout/EventsTicker";
 import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
 import { ProfileDrawer } from "@/components/layout/ProfileDrawer";
 import { ProfileMenu } from "@/components/layout/ProfileMenu";
 import { Sidebar } from "@/components/layout/Sidebar";
-import { SkolGridAssistant } from "@/components/shared/SkolGridAssistant";
+import { IlmchainAssistant } from "@/components/shared/IlmchainAssistant";
+import { BRAND_MARK_SVG, BRAND_NAME } from "@/lib/design/markup";
 import type { Role } from "@/lib/types/domain";
 
 const PATH_PREFIX_TO_ROLE: Array<{ prefix: string; role: Role }> = [
@@ -33,7 +37,10 @@ const PATH_PREFIX_TO_ROLE: Array<{ prefix: string; role: Role }> = [
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { hydrated, session, pendingRedirect, activeSchool, signOut } = useAuth();
+  const { hydrated, session, pendingRedirect, activeSchool, schools, signOut } =
+    useAuth();
+  const { deletedSchools } = useSuperAdmin();
+  const deletedCount = deletedSchools.length;
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [profileDrawerOpen, setProfileDrawerOpen] = useState(false);
@@ -71,7 +78,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     if (session.user.role === "superadmin" || !activeSchool) return baseItems;
     return baseItems.filter((item) => {
       if (!item.featureKey) return true;
-      return activeSchool.features[item.featureKey] !== false;
+      if (activeSchool.features[item.featureKey] === false) return false;
+      // Campus-level override set from Super Admin → Feature Toggles.
+      const campus = session.user.campus_id
+        ? activeSchool.campuses.find((c) => c.id === session.user.campus_id)
+        : undefined;
+      return campus?.features[item.featureKey] !== false;
     });
   }, [activeSchool, session]);
 
@@ -99,23 +111,28 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   const isSuperAdmin = session.user.role === "superadmin";
-  const accentColor = isSuperAdmin
-    ? "#162B4D"
-    : activeSchool?.accentColor || "#162B4D";
   const scopeTitle = isSuperAdmin
-    ? "SkolGrid SaaS"
+    ? "Ilmchain Platform"
     : activeSchool?.name ?? "School Portal";
-  const scopeSubtitle = isSuperAdmin
-    ? "Platform Control"
-    : !session.user.campus_id
+  const campusName = !session.user.campus_id
     ? "All Campuses"
     : activeSchool?.campuses.find((c) => c.id === session.user.campus_id)
         ?.name ?? "Assigned Campus";
+  const scopeSubtitle = isSuperAdmin
+    ? `${schools.length} tenant schools`
+    : session.user.campus_id
+    ? `${campusName} · Session ${DEFAULT_SESSION.name}`
+    : `${activeSchool?.campuses.length ?? 0} Campuses · Session ${DEFAULT_SESSION.name}`;
+  const scopeMeta = isSuperAdmin
+    ? "ilmchain.com"
+    : activeSchool
+    ? `ilmchain.com/${activeSchool.slug}`
+    : undefined;
 
   return (
-    <div className="min-h-screen bg-canvas text-ink">
+    <div className="min-h-screen sg-app-bg text-ink">
       {/* Fixed Topbar (60px) */}
-      <header className="fixed inset-x-0 top-0 z-40 flex h-[var(--header)] items-center justify-between gap-2 border-b border-line bg-surface/95 px-3 backdrop-blur-md sm:px-4">
+      <header className="fixed inset-x-0 top-0 z-40 flex h-[var(--header)] items-center justify-between gap-2 border-b border-line bg-[var(--shell-topbar-bg)] pl-[14px] pr-[20px] backdrop-blur-md">
         <div className="flex min-w-0 items-center gap-2.5">
           {/* Desktop Collapse Button */}
           <button
@@ -123,7 +140,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             id="sg-sidebar-collapse-btn"
             aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
             onClick={() => setSidebarCollapsed((c) => !c)}
-            className="hidden h-9 w-9 place-items-center rounded-lg border border-line bg-surface text-ink-2 transition hover:border-line-2 hover:bg-fill-2 hover:text-ink lg:grid"
+            className="hidden h-[34px] w-[34px] place-items-center rounded-[8px] border border-transparent text-[var(--text-2)] transition hover:bg-fill hover:text-ink lg:grid"
           >
             {sidebarCollapsed ? (
               <PanelLeftOpen className="h-[17px] w-[17px]" />
@@ -138,7 +155,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             id="sg-mobile-menu-btn"
             aria-label="Open navigation menu"
             onClick={() => setMobileMenuOpen(true)}
-            className="grid h-9 w-9 place-items-center rounded-lg border border-line bg-surface text-ink-2 transition hover:border-line-2 hover:bg-fill-2 hover:text-ink lg:hidden"
+            className="grid h-[34px] w-[34px] place-items-center rounded-[8px] border border-transparent text-[var(--text-2)] transition hover:bg-fill hover:text-ink lg:hidden"
           >
             <Menu className="h-[17px] w-[17px]" />
           </button>
@@ -149,52 +166,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             className="flex min-w-0 items-center gap-2.5"
           >
             <span
-              className="grid h-8 w-8 shrink-0 place-items-center rounded-lg shadow-sg-xs"
-              style={{ backgroundColor: accentColor }}
+              className="grid h-[30px] w-[30px] shrink-0 place-items-center rounded-[8px] bg-[var(--shell-sidebar-bg)]"
               aria-hidden="true"
-            >
-              <svg width="15" height="15" viewBox="0 0 14 14" fill="none">
-                <rect x="1" y="1" width="5" height="5" rx="1" fill="#FBBF24" />
-                <rect
-                  x="8"
-                  y="1"
-                  width="5"
-                  height="5"
-                  rx="1"
-                  fill="#fff"
-                  opacity=".55"
-                />
-                <rect
-                  x="1"
-                  y="8"
-                  width="5"
-                  height="5"
-                  rx="1"
-                  fill="#fff"
-                  opacity=".55"
-                />
-                <rect x="8" y="8" width="5" height="5" rx="1" fill="#fff" />
-              </svg>
-            </span>
+              dangerouslySetInnerHTML={{ __html: BRAND_MARK_SVG }}
+            />
             <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <span className="truncate font-display text-[15px] font-extrabold tracking-tight text-ink">
-                  SkolGrid
-                </span>
-                <span className="hidden rounded-full bg-navy-soft px-2 py-0.5 text-[11px] font-semibold text-navy sm:inline-flex">
-                  {ROLE_LABELS[session.user.role]}
-                </span>
-              </div>
+              <span className="truncate font-display text-[15px] font-extrabold tracking-tight text-ink">
+                {BRAND_NAME}
+              </span>
             </div>
           </Link>
         </div>
 
         {/* Topbar Right Controls */}
-        <div className="flex items-center gap-2">
-          <div className="hidden items-center gap-1.5 rounded-lg border border-line bg-fill-2 px-2.5 py-1.5 text-[12px] font-medium text-ink-2 xl:inline-flex">
-            <Calendar className="h-3.5 w-3.5 text-ink-muted" />
-            <span>Session {DEFAULT_SESSION.name}</span>
-          </div>
+        <div className="flex items-center gap-[6px]">
           <BellMenu />
           <ProfileMenu onOpenProfile={() => setProfileDrawerOpen(true)} />
         </div>
@@ -208,18 +193,26 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         onCloseMobile={() => setMobileMenuOpen(false)}
         scopeTitle={scopeTitle}
         scopeSubtitle={scopeSubtitle}
-        accentColor={accentColor}
+        scopeMeta={scopeMeta}
+        isPlatform={isSuperAdmin}
+        logoUrl={isSuperAdmin ? undefined : activeSchool?.logoUrl}
+        navCounts={
+          isSuperAdmin
+            ? { "sa-deleted": deletedCount }
+            : undefined
+        }
       />
 
       {/* Main Content Area */}
       <div
-        className={`min-h-screen pt-[var(--header)] pb-[74px] transition-[padding] duration-200 md:pb-8 ${
+        className={`min-h-screen pt-[var(--header)] pb-[var(--shell-bottom-nav)] transition-[padding] duration-200 md:pb-8 ${
           sidebarCollapsed
             ? "lg:pl-[var(--side-c)]"
             : "lg:pl-[var(--side)]"
         }`}
       >
-        <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
+        {!isSuperAdmin ? <EventsTicker events={SCHOOL_TICKER_EVENTS} /> : null}
+        <div className="mx-auto max-w-[var(--shell-content-max)] px-[16px] pb-[24px] pt-[20px] sm:px-[24px] sm:pb-[32px] sm:pt-[24px] lg:px-[36px] lg:pb-[48px] lg:pt-[28px]">
           <BillingBannerAndGate
             school={isSuperAdmin ? null : activeSchool}
             onSignOut={() => signOut()}
@@ -241,8 +234,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         onOpenMore={() => setMobileMenuOpen(true)}
       />
 
-      {/* Role-Scoped SkolGrid AI Assistant */}
-      <SkolGridAssistant />
+      {/* Role-Scoped Ilmchain AI Assistant */}
+      <IlmchainAssistant />
     </div>
   );
 }

@@ -1,232 +1,261 @@
 "use client";
 
-import React, { useMemo } from "react";
-import Link from "next/link";
+/** Accountant Overview — exact port of design P['ac-overview'] (accountant-locked.html). */
+
+import React from "react";
 import { useRouter } from "next/navigation";
-import {
-  AlertCircle,
-  CheckCircle2,
-  FileText,
-  Layers,
-  Wallet,
-} from "lucide-react";
-import {
-  challanBalance,
-  challanTotal,
-  useAccountant,
-} from "@/lib/services/accountantStore";
-import { DEFAULT_SESSION } from "@/lib/services/mockData";
-import { formatDate, formatPKR, getGreeting } from "@/lib/utils/format";
-import { useAuth } from "@/components/auth/AuthProvider";
-import { Badge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
-import { DataTable, type Column } from "@/components/ui/DataTable";
-import { StatCard } from "@/components/ui/StatCard";
-import type { FeePayment } from "@/lib/types/domain";
+import { Icon } from "@/components/design/Icon";
+import { Chart, Tween } from "@/components/design/kit";
+import { colChart, daysBetween, fdate, monthLabel, SER, tipAttr } from "@/lib/design/charts";
+import { AcHead, AdExportBtn, AdStat, StatClick, WEEKDAY, fshort, greet, kTick, money, pf, runExport } from "@/components/accountant/acKit";
+import { cBal, clsIc, cTotal, isOverdue, nextMonth, useAcUi, useAcView } from "@/components/accountant/acUi";
+
+const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const dow = (iso: string) => new Date(`${iso}T00:00:00`).getDay();
 
 export function AccountantOverview() {
   const router = useRouter();
-  const { session, activeSchool } = useAuth();
-  const { challans, payments, students, getStudent } = useAccountant();
-
-  const metrics = useMemo(() => {
-    const decChallans = challans.filter((c) => c.month === "2026-12");
-    const billed = decChallans.reduce((a, c) => a + challanTotal(c), 0);
-    const collected = decChallans.reduce(
-      (a, c) => a + Math.min(c.paid, challanTotal(c)),
-      0
-    );
-    const outstanding = decChallans.reduce((a, c) => a + challanBalance(c), 0);
-    const overdueCount = challans.filter((c) => c.status === "Overdue").length;
-    const rate = billed > 0 ? Math.round((collected / billed) * 100) : 0;
-    return { billed, collected, outstanding, overdueCount, rate };
-  }, [challans]);
-
-  const classBars = useMemo(() => {
-    const classes = Array.from(new Set(students.map((s) => s.className)));
-    return classes.map((cls) => {
-      const clsStudentIds = new Set(
-        students.filter((s) => s.className === cls).map((s) => s.id)
-      );
-      const clsChallans = challans.filter(
-        (c) => c.month === "2026-12" && clsStudentIds.has(c.student_id)
-      );
-      const billed = clsChallans.reduce((a, c) => a + challanTotal(c), 0);
-      const got = clsChallans.reduce(
-        (a, c) => a + Math.min(c.paid, challanTotal(c)),
-        0
-      );
-      const pct = billed > 0 ? Math.round((got / billed) * 100) : 0;
-      return { cls, billed, got, pct };
-    });
-  }, [challans, students]);
-
-  const payColumns: Column<FeePayment>[] = [
-    {
-      key: "id",
-      header: "Receipt",
-      render: (p) => <span className="font-mono text-[12px] font-semibold text-ink">{p.id}</span>,
-    },
-    {
-      key: "stu",
-      header: "Student",
-      render: (p) => {
-        const st = getStudent(p.student_id);
-        return (
-          <div>
-            <div className="font-semibold text-ink">{st?.name ?? p.student_id}</div>
-            <div className="text-[11.5px] text-ink-muted">{st?.className}</div>
-          </div>
-        );
-      },
-    },
-    {
-      key: "date",
-      header: "Date",
-      render: (p) => <span className="text-[12.5px] text-ink-2">{formatDate(p.date)}</span>,
-    },
-    {
-      key: "method",
-      header: "Method",
-      render: (p) => <Badge tone="blue">{p.method}</Badge>,
-    },
-    {
-      key: "amt",
-      header: "Amount (PKR)",
-      render: (p) => (
-        <span className="font-bold text-emerald-700">{formatPKR(p.amount)}</span>
-      ),
-    },
-  ];
+  const v = useAcView();
+  const { ui, setUi, open, log } = useAcUi();
+  const { today, sess } = v;
+  const m = v.curMonth;
+  const pays = v.payments.filter((p) => p.date.startsWith(m)), todayP = v.payments.filter((p) => p.date === today);
+  const mc = v.challans.filter((c) => c.month === m), billed = mc.reduce((a, c) => a + cTotal(c), 0), got = mc.reduce((a, c) => a + Math.min(c.paid, cTotal(c)), 0);
+  const outAll = v.challans.reduce((a, c) => a + cBal(c), 0), od = v.challans.filter((c) => isOverdue(c)), defs = new Set(od.map((c) => c.student_id));
+  const months = [...new Set(v.challans.map((c) => c.month))].sort();
+  const mb = months.map((x) => v.challans.filter((c) => c.month === x).reduce((a, c) => a + cTotal(c), 0));
+  const mg = months.map((x) => v.challans.filter((c) => c.month === x).reduce((a, c) => a + Math.min(c.paid, cTotal(c)), 0));
+  const nx = nextMonth(months[months.length - 1] || m), nxGen = v.challans.filter((c) => c.month === nx).length;
+  const partial = v.challans.filter((c) => c.paid > 0 && cBal(c) > 0).length, noV = v.students.filter((s) => !mc.some((c) => c.student_id === s.id)).length;
+  const att: Array<[string, string, string, string, string]> = [];
+  if (defs.size) att.push(["/accountant/defaulters", "alert", "t-red", `${defs.size} student${defs.size > 1 ? "s" : ""} overdue`, `${money(od.reduce((a, c) => a + cBal(c), 0))} past the due date · send reminders`]);
+  if (partial) att.push(["/accountant/collections", "clock", "t-amber", `${partial} partly paid voucher${partial > 1 ? "s" : ""}`, "Balances still to collect"]);
+  if (noV) att.push(["/accountant/class-fees", "file", "t-amber", `${noV} student${noV > 1 ? "s" : ""} without a ${monthLabel(m)} voucher`, "Open Class Fees to generate them"]);
+  if (!nxGen) att.push(["/accountant/class-fees", "calendar", "t-blue", `${monthLabel(nx)} vouchers not generated yet`, `Generate by ${fdate(nx + "-01")} so families can pay on time`]);
+  const wk = Math.floor(daysBetween(sess.startDate, today) / 7) + 1, totWk = Math.ceil(daysBetween(sess.startDate, sess.endDate) / 7);
+  const recentPays = v.payments.slice().sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5);
+  const go = (p: string) => router.push(p);
+  const openClass = (c: string) => {
+    setUi({ acCls: c, acMonth: m, acSt: "all", acView: "sheet" });
+    go("/accountant/class-fees");
+  };
+  const chart = colChart({
+    labels: months.map((x) => monthLabel(x)),
+    series: [
+      { name: "Billed", color: SER.b, data: mb },
+      { name: "Collected", color: SER.a, data: mg },
+    ],
+    fmt: money,
+    tickFmt: kTick,
+    tips: (i) =>
+      tipAttr(monthLabel(months[i]!), [
+        [SER.b, "Billed", money(mb[i]!)],
+        [SER.a, "Collected", money(mg[i]!)],
+        ["", "Collection rate", (mb[i] ? Math.round((mg[i]! / mb[i]!) * 100) : 0) + "%"],
+      ]),
+    valueLabels: (i, j) => (j === 1 && mb[i] ? Math.round((mg[i]! / mb[i]!) * 100) + "%" : ""),
+    aria: "Billed and collected by month",
+  });
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <div className="mb-1.5 flex flex-wrap items-center gap-2">
-            <Badge tone="navy">{activeSchool?.name ?? "Beaconwood Academy"}</Badge>
-            <Badge tone="blue">Campus 1 — DHA</Badge>
-            <Badge tone="gray">Session {DEFAULT_SESSION.name}</Badge>
-          </div>
-          <h1 className="font-display text-[22px] font-bold tracking-tight text-ink sm:text-[24px]">
-            {getGreeting()}, {session?.user.name ?? "Accountant"}
-          </h1>
-          <p className="mt-1 text-[13.5px] text-ink-2">
-            Monthly PKR fee billing, collections, concession tracking, and
-            overdue defaulters.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <Link href="/accountant/class-fees">
-            <Button variant="secondary">
-              <Layers className="h-4 w-4" />
-              Class Fees
-            </Button>
-          </Link>
-          <Link href="/accountant/challans">
-            <Button id="sg-ac-open-challans-btn">
-              <FileText className="h-4 w-4" />
-              Fees &amp; Challans
-            </Button>
-          </Link>
-        </div>
+    <>
+      <AcHead
+        v={v}
+        title={`${greet()}, ${v.person}`}
+        sub={`Collections, fee vouchers, and dues at ${v.campusName}, at a glance.`}
+        extra={
+          <span className="greet-date">
+            <Icon name="calendar" size={13} />
+            {WEEKDAY[dow(today)]}, {fdate(today)} · Week {wk} of {totWk} · {sess.term}
+          </span>
+        }
+        actions={
+          <>
+            <AdExportBtn onClick={() => runExport("acfeed", v, ui, log)} />
+            <button type="button" className="btn" onClick={() => open({ kind: "bulk" })}>
+              <Icon name="file" size={14} />
+              Bulk Challans
+            </button>
+            <button type="button" className="btn btn-primary" onClick={() => open({ kind: "pay" })}>
+              <Icon name="wallet" size={14} />
+              Record Payment
+            </button>
+          </>
+        }
+      />
+      <div className="stats mb">
+        <StatClick title="Open Collections & Receipts" onClick={() => go("/accountant/collections")}>
+          <AdStat label="Collected this month" value={money(pays.reduce((a, p) => a + p.amount, 0))} sub={`${pays.length} payment${pays.length === 1 ? "" : "s"} · ${money(todayP.reduce((a, p) => a + p.amount, 0))} today`} />
+        </StatClick>
+        <StatClick title="Open Fees & Challans" onClick={() => go("/accountant/challans")}>
+          <AdStat label="Outstanding balance" value={money(outAll)} sub={pf(`${v.challans.filter((c) => cBal(c) > 0).length} open vouchers`)} />
+        </StatClick>
+        <StatClick title="Open Class Fees" onClick={() => go("/accountant/class-fees")}>
+          <AdStat label={`${MON[+m.slice(5) - 1]} collection rate`} value={billed ? Math.round((got / billed) * 100) + "%" : "—"} sub={`${money(got)} of ${money(billed)} billed`} />
+        </StatClick>
+        <StatClick title="Open Defaulters List" onClick={() => go("/accountant/defaulters")}>
+          <AdStat label="Overdue students" value={<Tween k="ac-od" val={defs.size} />} sub={defs.size ? `${od.length} overdue voucher${od.length > 1 ? "s" : ""}` : "Nobody is overdue"} />
+        </StatClick>
       </div>
-
-      {/* 4 Clickable KPIs */}
-      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard
-          label="December Billed"
-          value={formatPKR(metrics.billed)}
-          subtitle="Active monthly challans"
-          icon={<Wallet className="h-4 w-4" />}
-          tone="navy"
-          onClick={() => router.push("/accountant/challans")}
-        />
-        <StatCard
-          label="Collected (Dec)"
-          value={formatPKR(metrics.collected)}
-          subtitle={`${metrics.rate}% collection rate`}
-          icon={<CheckCircle2 className="h-4 w-4" />}
-          tone="green"
-          onClick={() => router.push("/accountant/collections")}
-        />
-        <StatCard
-          label="Outstanding Balance"
-          value={formatPKR(metrics.outstanding)}
-          subtitle="Pending December dues"
-          icon={<FileText className="h-4 w-4" />}
-          tone="amber"
-          onClick={() => router.push("/accountant/challans")}
-        />
-        <StatCard
-          label="Overdue Defaulters"
-          value={`${metrics.overdueCount}`}
-          subtitle="Past due date unpaid"
-          icon={<AlertCircle className="h-4 w-4" />}
-          tone="red"
-          onClick={() => router.push("/accountant/defaulters")}
-        />
-      </section>
-
-      {/* Class Progress + Recent Payments */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <section className="rounded-2xl border border-line bg-surface p-5 shadow-sg-xs">
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="font-display text-[16px] font-bold text-ink">
-              Collection By Class
-            </h2>
-            <Link
-              href="/accountant/class-fees"
-              className="text-[12.5px] font-semibold text-brand hover:underline"
-            >
-              Drill Down
-            </Link>
-          </div>
-          <div className="space-y-4">
-            {classBars.map((row) => (
-              <div key={row.cls}>
-                <div className="mb-1.5 flex items-center justify-between text-[13px]">
-                  <span className="font-semibold text-ink">{row.cls}</span>
-                  <span className="font-mono text-[12px] font-semibold text-ink-2">
-                    {formatPKR(row.got)} / {formatPKR(row.billed)} ({row.pct}%)
-                  </span>
-                </div>
-                <div className="h-2.5 w-full overflow-hidden rounded-full bg-fill">
-                  <div
-                    className="h-full rounded-full bg-emerald-600 transition-all"
-                    style={{ width: `${row.pct}%` }}
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        <section className="rounded-2xl border border-line bg-surface p-5 shadow-sg-xs lg:col-span-2">
-          <div className="mb-4 flex items-center justify-between">
+      <div className="grid-2 mb">
+        <div className="card">
+          <div className="card-head">
             <div>
-              <h2 className="font-display text-[16px] font-bold text-ink">
-                Recent Fee Payments
-              </h2>
-              <p className="text-[12.5px] text-ink-2">
-                Latest verified receipts recorded at Campus 1 — DHA.
-              </p>
+              <h3>
+                <span className="h-ic t-blue">
+                  <Icon name="chart" size={15} />
+                </span>
+                Billed vs. collected
+              </h3>
+              <p>By voucher month · PKR</p>
             </div>
-            <Link
-              href="/accountant/collections"
-              className="text-[12.5px] font-semibold text-brand hover:underline"
-            >
-              All Receipts
-            </Link>
+            <div className="ch-legend">
+              <span>
+                <i style={{ background: SER.b }} />
+                Billed
+              </span>
+              <span>
+                <i style={{ background: SER.a }} />
+                Collected
+              </span>
+            </div>
           </div>
-          <DataTable
-            columns={payColumns}
-            data={payments.slice(0, 5)}
-            rowKey={(p) => p.id}
-          />
-        </section>
+          <div className="card-body">
+            <Chart svg={chart} />
+          </div>
+        </div>
+        <div className="card">
+          <div className="card-head">
+            <div>
+              <h3>
+                <span className="h-ic t-navy">
+                  <Icon name="grid" size={15} />
+                </span>
+                {monthLabel(m)} by class
+              </h3>
+              <p>Click any class to open its fee sheet</p>
+            </div>
+          </div>
+          <div className="card-body cap-rows">
+            {v.classLabels.map((c) => {
+              const f = v.clsFee(c, m);
+              return (
+                <button className="ac-cls" key={c} onClick={() => openClass(c)}>
+                  <div className="cap-top">
+                    <span className="cls-ic">{clsIc(c)}</span>
+                    <b>{c}</b>
+                    <span className="cap-n">
+                      <strong>{Math.round(f.rate)}%</strong> collected
+                    </span>
+                  </div>
+                  <div className="cap-bar">
+                    <span style={{ width: `${f.rate}%`, background: SER.a }} />
+                  </div>
+                  <div className="cap-sub">
+                    {pf(`${money(f.got)} of ${money(f.billed)} · ${money(f.bal)} due · ${f.issued}/${f.kids.length} vouchers${f.overdue ? ` · ${f.overdue} overdue` : ""}`)}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
       </div>
-    </div>
+      <div className="grid-2">
+        <div className="card">
+          <div className="card-head">
+            <div>
+              <h3>
+                <span className="h-ic t-amber">
+                  <Icon name="flag" size={15} />
+                </span>
+                Needs attention today
+              </h3>
+              <p>{att.length ? pf(`${att.length} billing item${att.length === 1 ? "" : "s"} to review`) : "All accounts are up to date"}</p>
+            </div>
+          </div>
+          {att.length ? (
+            <div className="att-list">
+              {att.map(([pg, ic, tone, t, d]) => (
+                <div className="att-it" key={t}>
+                  <span className={`h-ic ${tone}`}>
+                    <Icon name={ic} size={15} />
+                  </span>
+                  <div className="att-t">
+                    <b>{t}</b>
+                    <span>{d}</span>
+                  </div>
+                  <button type="button" className="btn btn-sm" onClick={() => go(pg)}>
+                    Open
+                  </button>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="empty-row">
+              <Icon name="check-circle" size={18} />
+              <div className="mt-s">All caught up.</div>
+            </div>
+          )}
+        </div>
+        <div className="card">
+          <div className="card-head">
+            <div>
+              <h3>
+                <span className="h-ic t-green">
+                  <Icon name="receipt" size={15} />
+                </span>
+                Recent payments
+              </h3>
+              <p>Latest {recentPays.length} fee receipts recorded</p>
+            </div>
+            <button type="button" className="btn btn-sm" onClick={() => go("/accountant/collections")}>
+              View All
+            </button>
+          </div>
+          <div className="table-wrap">
+            <table className="table compact">
+              <thead>
+                <tr>
+                  <th>Receipt</th>
+                  <th>Student</th>
+                  <th>Method</th>
+                  <th>Amount</th>
+                </tr>
+              </thead>
+              <tbody>
+                {recentPays.length ? (
+                  recentPays.map((p) => {
+                    const s = v.stu(p.student_id);
+                    return (
+                      <tr className="click" key={p.id} onClick={() => open({ kind: "receipt", id: p.id })}>
+                        <td className="mono strong">{p.id}</td>
+                        <td>
+                          <div className="strong">{s ? s.name : p.student_id}</div>
+                          <div className="sm muted">
+                            {s ? s.className : ""} · {fshort(p.date)}
+                          </div>
+                        </td>
+                        <td>
+                          <span className="chip">{p.method}</span>
+                        </td>
+                        <td className="strong num" style={{ color: "var(--emerald)" }}>
+                          {money(p.amount)}
+                        </td>
+                      </tr>
+                    );
+                  })
+                ) : (
+                  <tr>
+                    <td colSpan={4}>
+                      <div className="empty-row">No payments recorded yet.</div>
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </>
   );
 }

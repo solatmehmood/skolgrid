@@ -1,6 +1,6 @@
 import React from "react";
-import { HowToUseView } from "@/components/shared/HowToUseView";
+import { ParentGuidesView } from "@/components/parent/ParentGuidesView";
 
 export default function ParentGuidesPage() {
-  return <HowToUseView />;
+  return <ParentGuidesView />;
 }

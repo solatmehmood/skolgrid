@@ -1,193 +1,408 @@
 "use client";
 
-import React, { useMemo } from "react";
-import Link from "next/link";
+/** Exact port of design P['gp-overview'] (executive-principal-locked.html, final definition). */
+
+import React, { useState } from "react";
 import { useRouter } from "next/navigation";
-import {
-  Activity,
-  GraduationCap,
-  MapPin,
-  MessageSquare,
-  Wallet,
-} from "lucide-react";
-import {
-  useExecutive,
-  type CampusFinanceSummary,
-} from "@/lib/services/executiveStore";
-import { DEFAULT_SESSION } from "@/lib/services/mockData";
-import { formatPKR, getGreeting } from "@/lib/utils/format";
 import { useAuth } from "@/components/auth/AuthProvider";
-import { Badge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
-import { DataTable, type Column } from "@/components/ui/DataTable";
-import { StatCard } from "@/components/ui/StatCard";
+import { useExecutive, useGpCampuses } from "@/lib/services/executiveStore";
+import { DEMO_TODAY } from "@/lib/services/authService";
+import { DEFAULT_SESSION } from "@/lib/services/mockData";
+import { Icon } from "@/components/design/Icon";
+import { Chart, Tween } from "@/components/design/kit";
+import { SER, colChart, daysBetween, fdate, tipAttr, tipHTML, usd } from "@/lib/design/charts";
+import { avatarTone, initials } from "@/lib/design/markup";
+import { designToast } from "@/lib/design/toasts";
+import { CTONE, campusScore, cvRate, cvSpend, cvToday } from "@/lib/services/executiveCampus";
+import { ExportBtn, GpStat, WEEKDAY, greet, kTick } from "@/components/executive/gpKit";
+import { ExportCampusesModal } from "@/components/executive/ExecutiveOverlays";
+
+/** Short campus label for charts (design c.name.replace(/ Campus$/, '')). */
+export const shortName = (n: string) => n.replace(/ Campus$/, "").replace(/^Campus \d+ — /, "");
 
 export function ExecutiveOverview() {
   const router = useRouter();
   const { session, activeSchool } = useAuth();
-  const { campusStats, issues, notices } = useExecutive();
+  const { setUi, sessionName, setSessionName, staff } = useExecutive();
+  const { C, V, sfeat } = useGpCampuses();
+  const [exportOpen, setExportOpen] = useState(false);
+  const school = activeSchool?.name ?? "Beaconwood Academy";
+  const principal = session?.user.name ?? "";
 
-  const totals = useMemo(() => {
-    const students = campusStats.reduce((a, c) => a + c.studentsCount, 0);
-    const billed = campusStats.reduce((a, c) => a + c.billedPKR, 0);
-    const collected = campusStats.reduce((a, c) => a + c.collectedPKR, 0);
-    const avgAtt =
-      campusStats.reduce((a, c) => a + c.attendancePct, 0) /
-      Math.max(1, campusStats.length);
-    const openIssues = issues.filter((i) => i.status !== "Resolved").length;
-    const collectionPct = billed > 0 ? Math.round((collected / billed) * 100) : 0;
-    return { students, billed, collected, avgAtt, openIssues, collectionPct };
-  }, [campusStats, issues]);
+  const sum = (f: (v: (typeof V)[number]) => number) => V.reduce((a, v) => a + f(v), 0);
+  const stu = sum((v) => v.students), secs = sum((v) => v.sections), staffTotal = sum((v) => v.staff);
+  const pres = sum((v) => v.att.present), mk = sum((v) => v.att.marked), un = sum((v) => v.att.secUn);
+  const billed = sum((v) => v.fees.billed), got = sum((v) => v.fees.collected);
+  const openCf = sum((v) => v.complaints.filter((x) => x.status !== "Resolved").length);
+  const totSpend = sum((v) => cvSpend(v, "OpEx")) + sum((v) => cvSpend(v, "CapEx"));
+  const monthPrefix = DEMO_TODAY.slice(0, 7);
+  const monthSpend = (t: "OpEx" | "CapEx") => sum((v) => v.expenses.filter((x) => x.type === t && x.date.startsWith(monthPrefix)).reduce((a, x) => a + x.amount, 0));
+  const curOp = monthSpend("OpEx"), curCap = monthSpend("CapEx"), curSpend = curOp + curCap;
+  const go = (href: string) => router.push(href);
+  const inspect = (id: string) => {
+    setUi({ gpCampus: id, gpCampusOpen: true, gpCampusSub: null, gpStuCls: "all" });
+    router.push("/executive/campuses");
+  };
 
-  const campusColumns: Column<CampusFinanceSummary>[] = [
-    {
-      key: "campus",
-      header: "Campus",
-      render: (c) => (
-        <div>
-          <div className="font-semibold text-ink">{c.campusName}</div>
-          <div className="text-[11.5px] text-ink-muted">Head: {c.headName}</div>
-        </div>
-      ),
-    },
-    {
-      key: "students",
-      header: "Students",
-      render: (c) => (
-        <span className="font-semibold text-ink">
-          {c.studentsCount.toLocaleString("en-PK")}
-        </span>
-      ),
-    },
-    {
-      key: "attendance",
-      header: "Attendance",
-      render: (c) => (
-        <Badge tone={c.attendancePct >= 93 ? "green" : "amber"}>
-          {c.attendancePct.toFixed(1)}%
-        </Badge>
-      ),
-    },
-    {
-      key: "collected",
-      header: "Collected (PKR)",
-      render: (c) => (
-        <span className="font-semibold text-ink">
-          {formatPKR(c.collectedPKR)}
-        </span>
-      ),
-    },
-    {
-      key: "rate",
-      header: "Collection Rate",
-      render: (c) => {
-        const pct = Math.round((c.collectedPKR / c.billedPKR) * 100);
-        return (
-          <Badge tone={pct >= 90 ? "green" : "blue"}>{pct}% Collected</Badge>
-        );
-      },
-    },
-    {
-      key: "action",
-      header: "Inspect",
-      render: (c) => (
-        <Link href={`/executive/campuses?campus=${c.campus_id}`}>
-          <Button size="sm" variant="secondary">
-            Open Campus
-          </Button>
-        </Link>
-      ),
-    },
-  ];
+  const short = C.map((c) => shortName(c.name));
+  const op = V.map((v) => cvSpend(v, "OpEx")), cx = V.map((v) => cvSpend(v, "CapEx"));
+
+  const perfList = C.map((c, idx) => {
+    const v = V[idx]!;
+    const s = campusScore(v);
+    const gaps: string[] = [], strengths: string[] = [];
+    if (s.att < 90) gaps.push(`Attendance ${s.att}%`);
+    if (s.fee < 80) gaps.push(`Fee collection ${s.fee}%`);
+    if (s.acad < 75) gaps.push(`Academic avg ${s.acad}%`);
+    if (s.open >= 2) gaps.push(`${s.open} open issues`);
+    if (s.att >= 92) strengths.push(`Attendance ${s.att}%`);
+    if (s.fee >= 85) strengths.push(`Collection ${s.fee}%`);
+    if (s.acad >= 78) strengths.push(`Academics ${s.acad}%`);
+    return { c, idx, ...s, gaps, strengths };
+  }).sort((a, b) => b.score - a.score);
+
+  const ss = DEFAULT_SESSION;
+  const wk = Math.floor(daysBetween(ss.startDate, DEMO_TODAY) / 7) + 1, totWk = Math.ceil(daysBetween(ss.startDate, ss.endDate) / 7);
+  const dow = new Date(`${DEMO_TODAY}T00:00:00Z`).getUTCDay();
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-wrap items-start justify-between gap-4">
+    <>
+      <div className="page-head">
         <div>
-          <div className="mb-1.5 flex flex-wrap items-center gap-2">
-            <Badge tone="navy">{activeSchool?.name ?? "Beaconwood Academy"}</Badge>
-            <Badge tone="blue">All {campusStats.length} Campuses</Badge>
-            <Badge tone="gray">Session {DEFAULT_SESSION.name}</Badge>
+          <div className="crumbs">
+            {school}
+            <span>/</span>All Campuses<span>/</span>Executive Principal
           </div>
-          <h1 className="font-display text-[22px] font-bold tracking-tight text-ink sm:text-[24px]">
-            {getGreeting()}, {session?.user.name ?? "Executive Principal"}
+          <h1>
+            {greet()}, {principal}
           </h1>
-          <p className="mt-1 text-[13.5px] text-ink-2">
-            Multi-campus network oversight across attendance, PKR fee
-            collections, staff, and parent escalations.
-          </p>
+          <p>Everything happening across all {C.length} {school} campuses, at a glance.</p>
+          <span className="greet-date">
+            <Icon name="calendar" size={13} />
+            {WEEKDAY[dow]}, {fdate(DEMO_TODAY)} · Week {wk} of {totWk} · {ss.term}
+          </span>
         </div>
-
-        <Link href="/executive/campuses">
-          <Button id="sg-ex-open-campuses-btn">
-            <MapPin className="h-4 w-4" />
-            Campus Selector
-          </Button>
-        </Link>
+        <div className="page-actions" style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+          <ExportBtn onClick={() => setExportOpen(true)} />
+          <select
+            className="input"
+            style={{ width: "auto", height: 34, fontWeight: 600 }}
+            value={sessionName}
+            onChange={(e) => {
+              setSessionName(e.target.value);
+              designToast("Academic session switched.", "info", `Now viewing Session ${e.target.value} across ${school}.`);
+            }}
+            aria-label="Switch academic session"
+          >
+            <option value="2026–27">Session 2026–27 (Active)</option>
+            <option value="2025–26">Session 2025–26 (Archive)</option>
+            <option value="2027–28">Session 2027–28 (Upcoming)</option>
+          </select>
+        </div>
       </div>
 
-      {/* 4 Clickable Network KPIs */}
-      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard
-          label="Total Network Students"
-          value={totals.students.toLocaleString("en-PK")}
-          subtitle={`Across ${campusStats.length} active campuses`}
-          icon={<GraduationCap className="h-4 w-4" />}
-          tone="navy"
-          onClick={() => router.push("/executive/campuses")}
-        />
-        <StatCard
-          label="Network Attendance"
-          value={`${totals.avgAtt.toFixed(1)}%`}
-          subtitle="Today's combined campus average"
-          icon={<Activity className="h-4 w-4" />}
-          tone="green"
-          onClick={() => router.push("/executive/ops")}
-        />
-        <StatCard
-          label="Monthly Collected (PKR)"
-          value={formatPKR(totals.collected)}
-          subtitle={`${totals.collectionPct}% of ${formatPKR(totals.billed)}`}
-          icon={<Wallet className="h-4 w-4" />}
-          tone="blue"
-          onClick={() => router.push("/executive/finance")}
-        />
-        <StatCard
-          label="Open Issues & Feedback"
-          value={`${totals.openIssues}`}
-          subtitle={`${notices.length} active network notices`}
-          icon={<MessageSquare className="h-4 w-4" />}
-          tone="amber"
-          onClick={() => router.push("/executive/complaints")}
-        />
-      </section>
+      <div className="stats">
+        <button type="button" className="sg-stat-click" onClick={() => go("/executive/campuses")} title="Open Campus Selector">
+          <GpStat label="Total campuses" value={<Tween k="gp-camp" val={C.length} />} sub={`${C.filter((c) => c.status === "Active").length} active · ${secs} sections`} />
+        </button>
+        <button type="button" className="sg-stat-click" onClick={() => go("/executive/campuses")} title="View students by campus">
+          <GpStat label="Total students" value={<Tween k="gp-stu" val={stu} />} sub={`Across ${C.length} campuses · ${secs} sections`} />
+        </button>
+        <button type="button" className="sg-stat-click" onClick={() => go("/executive/staff")} title="Open Staff Directory">
+          <GpStat label="Total staff" value={<Tween k="gp-staff" val={staffTotal} />} sub="Admins, Accountants & Teachers" />
+        </button>
+        {sfeat("fees") ? (
+          <button type="button" className="sg-stat-click" onClick={() => go("/executive/finance")} title="Open Fees & Expenses">
+            <GpStat label="Dec 2026 fee revenue" value={usd(got)} sub={`${billed ? Math.round((got / billed) * 100) : 0}% of ${usd(billed)} billed this month`} />
+          </button>
+        ) : null}
+        {sfeat("expenses") ? (
+          <button type="button" className="sg-stat-click" onClick={() => go("/executive/finance")} title="Open Current Month Expenses">
+            <GpStat label="Dec 2026 expenses" value={usd(curSpend)} sub={`OpEx ${usd(curOp)} · CapEx ${usd(curCap)} · Session ${usd(totSpend)}`} />
+          </button>
+        ) : null}
+        {sfeat("fees") ? (
+          <button type="button" className="sg-stat-click" onClick={() => go("/executive/finance")} title="View Dec 2026 Net Surplus">
+            <GpStat label="Dec 2026 net surplus" value={usd(got - curSpend)} sub="Dec revenue minus Dec expenses" />
+          </button>
+        ) : null}
+        {sfeat("attendance") ? (
+          <button type="button" className="sg-stat-click" onClick={() => go("/executive/ops")} title="Open Attendance & Issues">
+            <GpStat label="Attendance today" value={mk ? Math.round((pres / mk) * 1000) / 10 + "%" : "—"} sub={`${pres} of ${mk} present · ${un} unmarked`} />
+          </button>
+        ) : null}
+        {sfeat("complaints") ? (
+          <button type="button" className="sg-stat-click" onClick={() => go("/executive/ops")} title="Open Attendance & Issues">
+            <GpStat label="Open issues" value={<Tween k="gp-cf" val={openCf} />} sub={`Complaints & feedback across ${C.length} campuses`} />
+          </button>
+        ) : null}
+      </div>
 
-      {/* Campus Comparison Table */}
-      <section className="rounded-2xl border border-line bg-surface p-5 shadow-sg-xs">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="font-display text-[16px] font-bold text-ink">
-              Campus Performance Comparison
-            </h2>
-            <p className="text-[12.5px] text-ink-2">
-              Strict campus-isolated metrics aggregated for Executive Principal
-              review.
-            </p>
-          </div>
-          <Link
-            href="/executive/finance"
-            className="text-[12.5px] font-semibold text-brand hover:underline"
-          >
-            Full Finance Summary
-          </Link>
+      {sfeat("fees") || sfeat("attendance") || sfeat("expenses") ? (
+        <div className="grid-3 mb gp-charts">
+          {sfeat("fees") ? (
+            <div className="card">
+              <div className="card-head">
+                <div>
+                  <h3>
+                    <span className="h-ic t-green">
+                      <Icon name="wallet" size={15} />
+                    </span>
+                    Dec 2026 Fee Revenue By Campus
+                  </h3>
+                  <p>Billed vs. collected in PKR</p>
+                </div>
+                <div className="ch-legend">
+                  <span>
+                    <i style={{ background: SER.b }} />
+                    Billed
+                  </span>
+                  <span>
+                    <i style={{ background: SER.a }} />
+                    Collected
+                  </span>
+                </div>
+              </div>
+              <div className="card-body">
+                <Chart
+                  svg={colChart({
+                    labels: short,
+                    series: [
+                      { name: "Billed", color: SER.b, data: V.map((v) => v.fees.billed) },
+                      { name: "Collected", color: SER.a, data: V.map((v) => v.fees.collected) },
+                    ],
+                    fmt: usd,
+                    tickFmt: kTick,
+                    tips: (i) => tipAttr(C[i]!.name, [[SER.b, "Billed", usd(V[i]!.fees.billed)], [SER.a, "Collected", usd(V[i]!.fees.collected)], ["", "Collection rate", cvRate(V[i]!) + "%"]]),
+                    aria: "December fee billed and collected by campus",
+                  })}
+                />
+              </div>
+            </div>
+          ) : null}
+          {sfeat("attendance") ? (
+            <div className="card">
+              <div className="card-head">
+                <div>
+                  <h3>
+                    <span className="h-ic t-blue">
+                      <Icon name="check" size={15} />
+                    </span>
+                    Term Attendance By Campus
+                  </h3>
+                  <p>Since 01 Oct · marker = 90% target</p>
+                </div>
+              </div>
+              <div className="card-body">
+                <div className="gp-bars">
+                  {C.map((c, i) => {
+                    const p = V[i]!.att.term, t = cvToday(V[i]!);
+                    return (
+                      <div
+                        key={c.id}
+                        className="gp-bar-row"
+                        data-tip={tipHTML(c.name, [["", "Term attendance", p != null ? p + "%" : "—"], ["", "Today", t != null ? t + "%" : "Not marked"]])}
+                      >
+                        <span className="gb-l">{short[i]}</span>
+                        <span className="gb-track">
+                          <span className={`gb-fill ${p != null && p < 90 ? "warn" : ""}`} style={{ width: `${p || 0}%` }} />
+                          <i className="gb-target" style={{ left: "90%" }} />
+                        </span>
+                        <b className="gb-v">{p != null ? p + "%" : "—"}</b>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          ) : null}
+          {sfeat("expenses") ? (
+            <div className="card">
+              <div className="card-head">
+                <div>
+                  <h3>
+                    <span className="h-ic t-amber">
+                      <Icon name="receipt" size={15} />
+                    </span>
+                    Expenses By Campus (OpEx And CapEx)
+                  </h3>
+                  <p>Session spending in PKR</p>
+                </div>
+                <div className="ch-legend">
+                  <span>
+                    <i style={{ background: SER.a }} />
+                    OpEx
+                  </span>
+                  <span>
+                    <i style={{ background: SER.b }} />
+                    CapEx
+                  </span>
+                </div>
+              </div>
+              <div className="card-body">
+                <Chart
+                  svg={colChart({
+                    labels: short,
+                    series: [
+                      { name: "OpEx", color: SER.a, data: op },
+                      { name: "CapEx", color: SER.b, data: cx },
+                    ],
+                    stacked: true,
+                    fmt: usd,
+                    tickFmt: kTick,
+                    tips: (i) => tipAttr(C[i]!.name, [[SER.a, "OpEx", usd(op[i]!)], [SER.b, "CapEx", usd(cx[i]!)], ["", "Total", usd(op[i]! + cx[i]!)]]),
+                    aria: "Spending by campus, operating and capital stacked",
+                  })}
+                />
+              </div>
+            </div>
+          ) : null}
         </div>
-        <DataTable
-          columns={campusColumns}
-          data={campusStats}
-          rowKey={(c) => c.campus_id}
-        />
-      </section>
-    </div>
+      ) : null}
+
+      <div className="card mb">
+        <div className="card-head" style={{ flexWrap: "wrap", gap: 10 }}>
+          <div>
+            <h3>
+              <span className="h-ic t-green">
+                <Icon name="award" size={15} />
+              </span>
+              Campus Performance Ranking
+            </h3>
+            <p>Composite score based on attendance, fee collection, academics, and open issues</p>
+          </div>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            {perfList[0] ? (
+              <span className="pill st-Active" style={{ height: 24, fontSize: "11.5px" }}>
+                Top: {perfList[0].c.name} ({perfList[0].score}/100)
+              </span>
+            ) : null}
+            {perfList.length > 1 ? (
+              <span className={`pill ${perfList[perfList.length - 1]!.standingCls}`} style={{ height: 24, fontSize: "11.5px" }}>
+                Lagging: {perfList[perfList.length - 1]!.c.name} ({perfList[perfList.length - 1]!.score}/100)
+              </span>
+            ) : null}
+          </div>
+        </div>
+        <div className="table-wrap">
+          <table className="table">
+            <thead>
+              <tr>
+                <th>Rank</th>
+                <th>Campus</th>
+                <th>Performance Score</th>
+                <th>Strengths / Gaps</th>
+                <th>Standing</th>
+                <th className="r">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {perfList.map((p, rank) => (
+                <tr key={p.c.id}>
+                  <td>
+                    <span className="strong mono">#{rank + 1}</span>
+                  </td>
+                  <td>
+                    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                      <span className={`cp-code sm ${CTONE[p.idx % 5]}`}>{p.c.code}</span>
+                      <div>
+                        <div className="strong">{p.c.name}</div>
+                        <div className="sm muted">{p.c.head}</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td style={{ minWidth: 150 }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                      <div style={{ flex: 1, height: 8, borderRadius: 999, background: "var(--fill)", overflow: "hidden" }}>
+                        <div style={{ height: "100%", width: `${p.score}%`, background: p.barColor, borderRadius: 999 }} />
+                      </div>
+                      <span className="strong num">{p.score}/100</span>
+                    </div>
+                  </td>
+                  <td>
+                    {p.gaps.length ? (
+                      <span style={{ color: "var(--red-tx)", fontSize: "12.5px" }}>Lacks: {p.gaps.join(" · ")}</span>
+                    ) : (
+                      <span style={{ color: "var(--green-tx)", fontSize: "12.5px" }}>Strong: {p.strengths.join(" · ") || "All metrics on target"}</span>
+                    )}
+                  </td>
+                  <td>
+                    <span className={`pill ${p.standingCls}`} style={{ height: 23, fontSize: "11.5px" }}>
+                      {p.standingLbl}
+                    </span>
+                  </td>
+                  <td className="r">
+                    <button type="button" className="btn btn-sm" onClick={() => inspect(p.c.id)}>
+                      Inspect
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div className="card mb">
+        <div className="card-head">
+          <div>
+            <h3>
+              <span className="h-ic t-navy">
+                <Icon name="layers" size={15} />
+              </span>
+              How {school} Is Organised
+            </h3>
+            <p>Leadership and campus structure · each campus runs its own day-to-day</p>
+          </div>
+        </div>
+        <div className="org-body">
+          <div className="org-node top">
+            <span className="avatar" data-tone={avatarTone(initials(principal))}>
+              {initials(principal)}
+            </span>
+            <span className="o-t">
+              <b>{principal}</b>
+              <span>Executive Principal · All {C.length} Campuses</span>
+            </span>
+          </div>
+          <div className={`org-row ${C.length > 5 ? "many" : ""}`} style={{ ["--n" as string]: C.length }}>
+            {C.map((c, i) => (
+              <div className="org-col" key={c.id}>
+                <button
+                  className="org-node"
+                  title={`Open ${c.name} staff`}
+                  onClick={() => {
+                    setUi({ gsCampus: c.id });
+                    router.push("/executive/staff");
+                  }}
+                >
+                  <span className={`cp-code sm ${CTONE[i % 5]}`}>{c.code}</span>
+                  <span className="o-t">
+                    <b>{c.name}</b>
+                    <span>School Admin · {c.head}</span>
+                  </span>
+                </button>
+                <div className="org-leaf">
+                  <span>
+                    <Icon name="wallet" size={11} />
+                    <b>{staff.filter((s) => s.campus_id === c.id && s.role === "Accountant").length}</b> Accountant
+                  </span>
+                  <span>
+                    <Icon name="book" size={11} />
+                    <b>{V[i]!.teachers}</b> Teachers
+                  </span>
+                  <span>
+                    <Icon name="users" size={11} />
+                    <b>{V[i]!.students}</b> Families
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <ExportCampusesModal open={exportOpen} onClose={() => setExportOpen(false)} />
+    </>
   );
 }

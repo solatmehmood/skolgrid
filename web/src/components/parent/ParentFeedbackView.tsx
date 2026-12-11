@@ -8,6 +8,7 @@ import { Badge, type BadgeTone } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Drawer } from "@/components/ui/Drawer";
 import { useToast } from "@/components/ui/ToastProvider";
+import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 
 const STATUS_TONE: Record<ParentMessage["status"], BadgeTone> = {
   Open: "amber",
@@ -41,18 +42,19 @@ export function ParentFeedbackView() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
+    <div className="space-y-[18px]">
+      <div className="flex flex-wrap items-end justify-between gap-4 pb-[4px]">
         <div>
-          <h1 className="font-display text-[22px] font-bold tracking-tight text-ink sm:text-[24px]">
+          <Breadcrumbs items={["Beaconwood Academy", "DHA Campus", "Parent Portal"]} />
+          <h1 className="font-display text-[26px] font-bold leading-[1.2] tracking-[-0.02em] text-ink">
             Feedback &amp; Requests
           </h1>
-          <p className="mt-1 text-[13.5px] text-ink-2">
+          <p className="mt-[6px] max-w-[760px] text-[14px] leading-[21px] text-[var(--text-2)]">
             Send a question, suggestion, or request directly to the school
             office.
           </p>
         </div>
-        <Button id="sg-p-send-msg-btn" onClick={() => setDrawerOpen(true)}>
+        <Button variant="primary" id="sg-p-send-msg-btn" onClick={() => setDrawerOpen(true)}>
           <Plus className="h-4 w-4" />
           Send Message
         </Button>
@@ -62,7 +64,7 @@ export function ParentFeedbackView() {
         {messages.map((m) => (
           <article
             key={m.id}
-            className="rounded-2xl border border-line bg-surface p-5 shadow-sg-xs"
+            className="rounded-[var(--card-radius)] border border-line bg-surface px-[20px] py-[18px] shadow-sg-xs"
           >
             <div className="mb-2 flex flex-wrap items-center gap-2">
               <Badge tone="blue">{m.type}</Badge>
@@ -96,7 +98,7 @@ export function ParentFeedbackView() {
             <Button variant="secondary" onClick={() => setDrawerOpen(false)}>
               Cancel
             </Button>
-            <Button id="sg-p-save-msg-btn" onClick={handleSend}>
+            <Button variant="primary" id="sg-p-save-msg-btn" onClick={handleSend}>
               Send Message
             </Button>
           </>
@@ -106,7 +108,7 @@ export function ParentFeedbackView() {
           <div>
             <label
               htmlFor="sg-pm-type"
-              className="mb-1.5 block text-[12.5px] font-semibold text-ink-2"
+              className="mb-1.5 block text-[13px] font-medium text-[var(--btn-text)]"
             >
               Message Type
             </label>
@@ -124,7 +126,7 @@ export function ParentFeedbackView() {
           <div>
             <label
               htmlFor="sg-pm-subj"
-              className="mb-1.5 block text-[12.5px] font-semibold text-ink-2"
+              className="mb-1.5 block text-[13px] font-medium text-[var(--btn-text)]"
             >
               Subject
             </label>
@@ -140,7 +142,7 @@ export function ParentFeedbackView() {
           <div>
             <label
               htmlFor="sg-pm-msg"
-              className="mb-1.5 block text-[12.5px] font-semibold text-ink-2"
+              className="mb-1.5 block text-[13px] font-medium text-[var(--btn-text)]"
             >
               Message
             </label>
@@ -150,7 +152,7 @@ export function ParentFeedbackView() {
               value={message}
               onChange={(e) => setMessage(e.target.value)}
               placeholder="Write your note for the school office…"
-              className="w-full rounded-[10px] border border-[#DDE3EC] bg-[#FBFCFE] p-3 text-[13.5px] text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15"
+              className="w-full rounded-[10px] border border-[var(--input-border)] bg-[var(--input-bg)] p-3 text-[13.5px] text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15"
             />
           </div>
         </div>

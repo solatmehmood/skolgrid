@@ -1,63 +1,121 @@
 "use client";
 
+/** Exact port of design P['p-online'] (parent-locked.html ~10293) + A['p-oc-*' / 'p-oc-view']. */
+
 import React from "react";
-import { ExternalLink, Video } from "lucide-react";
-import { useParent } from "@/lib/services/parentStore";
-import { formatDate } from "@/lib/utils/format";
-import { ChildSwitcher } from "@/components/parent/ChildSwitcher";
-import { Badge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
+import { Icon } from "@/components/design/Icon";
+import { OC_ATT_K, usePcUi, usePcView } from "@/components/parent/pcUi";
+import { ChildBar, OcBadge, PcBadge, PcHead, PcStat, PSel, Segx, StatClick, fshort, t12, tblEmpty } from "@/components/parent/pcKit";
 
 export function ParentOnlineView() {
-  const { activeChild, onlineList } = useParent();
+  const { ui, setUi, open } = usePcUi();
+  const v = usePcView();
+  const k = v.child, first = k.name.split(" ")[0];
+  const L = v.online.filter((o) => o.cls === k.className && !o.cancelled).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
+  const subs = [...new Set(L.map((o) => o.subject).filter(Boolean))].sort();
+  const subSel = ui.pOcSub !== "all" && !subs.includes(ui.pOcSub) ? "all" : ui.pOcSub;
+  const past = L.filter((o) => v.ocStatus(o) === "Ended"), att = past.map((o) => v.ocAtt(o)), ok = att.filter((a) => a.st !== "Absent").length;
+  const live = L.find((o) => v.ocStatus(o) === "Live");
+  const upCnt = L.filter((o) => v.ocStatus(o) !== "Ended").length;
+  const list = L.filter((o) => {
+    const st = v.ocStatus(o), a = st === "Scheduled" ? null : v.ocAtt(o);
+    const stOk = ui.pOcSt === "all" || (ui.pOcSt === "upcoming" ? st !== "Ended" : ui.pOcSt === "missed" ? st === "Ended" && !!a && a.st === "Absent" : st === "Ended");
+    return stOk && (subSel === "all" || o.subject === subSel);
+  });
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="font-display text-[22px] font-bold tracking-tight text-ink sm:text-[24px]">
-            Online Classes
-          </h1>
-          <p className="mt-1 text-[13.5px] text-ink-2">
-            Live class links for <strong>{activeChild.name}</strong> (
-            {activeChild.className}).
-          </p>
+    <>
+      <PcHead v={v} title="Online Classes" sub={`${k.name} · ${k.className}`} />
+      <ChildBar v={v} page="p-online" />
+      {live ? (
+        <div className="card oc-live-card mb">
+          <span className="oc-st live">
+            <i />
+            Live
+          </span>
+          <div className="grow">
+            <b>{live.subject} is live now</b>
+            <div className="sm muted">
+              {live.teacher} · {live.platform}
+            </div>
+          </div>
+          <a className="btn btn-primary btn-sm" href={live.link} target="_blank" rel="noopener noreferrer">
+            <Icon name="video" size={14} />
+            Join Class
+          </a>
         </div>
-        <ChildSwitcher />
+      ) : null}
+      <div className="stats mb">
+        <StatClick onClick={() => setUi({ pOcSt: "ended" })}>
+          <PcStat label="Attended" value={`${ok}/${past.length}`} sub="Past classes" />
+        </StatClick>
+        <StatClick onClick={() => setUi({ pOcSt: "missed" })}>
+          <PcStat label="Missed" value={past.length - ok} sub={past.length - ok ? "Click to view" : "None missed"} />
+        </StatClick>
+        <StatClick onClick={() => setUi({ pOcSt: "upcoming" })}>
+          <PcStat label="Upcoming" value={upCnt} sub="Scheduled classes" />
+        </StatClick>
       </div>
-
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        {onlineList.map((session) => (
-          <article
-            key={session.id}
-            className="flex flex-col rounded-2xl border border-line bg-surface p-5 shadow-sg-xs"
-          >
-            <div className="mb-2.5 flex items-center justify-between">
-              <Badge tone={session.status === "Upcoming" ? "blue" : "green"}>
-                {session.status}
-              </Badge>
-              <span className="text-[12px] font-semibold text-ink-muted">
-                {formatDate(session.date)} · {session.time}
-              </span>
-            </div>
-            <h2 className="flex items-center gap-2 font-display text-[16px] font-bold text-ink">
-              <Video className="h-4 w-4 text-brand" />
-              {session.subject}
-            </h2>
-            <p className="mt-1 flex-1 text-[13px] text-ink-2">
-              Teacher: {session.teacher}
-            </p>
-            <div className="mt-4 border-t border-line pt-4">
-              <a href={session.joinUrl} target="_blank" rel="noreferrer">
-                <Button className="w-full">
-                  <span>Join Online Class</span>
-                  <ExternalLink className="h-4 w-4" />
-                </Button>
-              </a>
-            </div>
-          </article>
-        ))}
+      <div className="card mb">
+        <div className="t-att-tb1">
+          <Segx opts={[["all", "All"], ["upcoming", "Upcoming"], ["ended", "Past"]]} cur={ui.pOcSt} onPick={(x) => setUi({ pOcSt: x })} />
+          <PSel name="sub" label="Filter by subject" opts={[["all", "All Subjects"], ...subs.map((x): [string, string] => [x, x])]} value={subSel} onChange={(x) => setUi({ pOcSub: x })} />
+          <span className="grow" />
+          <span className="sm muted">
+            {list.length} {list.length === 1 ? "class" : "classes"}
+          </span>
+        </div>
+        <div className="table-wrap">
+          <table className="table">
+            <thead>
+              <tr>
+                <th>Date And Time</th>
+                <th>Subject</th>
+                <th>Status</th>
+                <th>{first}’s Attendance</th>
+              </tr>
+            </thead>
+            <tbody>
+              {list.length
+                ? list.map((o) => {
+                    const st = v.ocStatus(o), a = st === "Scheduled" ? null : v.ocAtt(o);
+                    return (
+                      <tr key={o.id} className="click" title="Click for details" onClick={() => open({ kind: "oc-view", id: o.id })}>
+                        <td className="nw">
+                          <div className="strong">{o.date === v.today ? "Today" : fshort(o.date)}</div>
+                          <div className="cell-sub">
+                            {t12(o.start)} · {o.dur} min
+                          </div>
+                        </td>
+                        <td>
+                          <div className="strong">{o.subject}</div>
+                          <div className="cell-sub">
+                            {o.teacher} · {o.platform}
+                          </div>
+                        </td>
+                        <td className="nw">
+                          <OcBadge st={st} />
+                        </td>
+                        <td className="nw">
+                          {st === "Live" ? (
+                            <a className="btn btn-sm btn-primary" href={o.link} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}>
+                              <Icon name="video" size={13} />
+                              Join Now
+                            </a>
+                          ) : a ? (
+                            <PcBadge t={a.st} kind={OC_ATT_K[a.st] || "gray"} />
+                          ) : (
+                            <span className="sm muted">Upcoming</span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })
+                : tblEmpty(4, "No online classes here.")}
+            </tbody>
+          </table>
+        </div>
       </div>
-    </div>
+    </>
   );
 }

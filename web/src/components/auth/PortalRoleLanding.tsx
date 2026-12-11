@@ -163,7 +163,7 @@ export function PortalRoleLanding({ expectedRole }: PortalRoleLandingProps) {
       header: "Tenant & Campus Scope",
       render: (u) => {
         if (!u.school_id) {
-          return <span className="font-medium text-ink">SkolGrid Platform</span>;
+          return <span className="font-medium text-ink">Ilmchain Platform</span>;
         }
         const sch = schools.find((s) => s.id === u.school_id);
         const cmp = sch?.campuses.find((c) => c.id === u.campus_id);
@@ -204,15 +204,15 @@ export function PortalRoleLanding({ expectedRole }: PortalRoleLandingProps) {
   return (
     <div>
       {/* Top Portal Header */}
-      <header className="mb-6 flex flex-wrap items-start justify-between gap-4 rounded-2xl border border-line bg-surface p-5 shadow-sg-xs">
+      <header className="mb-6 flex flex-wrap items-start justify-between gap-4 rounded-[var(--card-radius)] border border-line bg-surface px-[20px] py-[18px] shadow-sg-xs">
         <div className="flex min-w-0 items-start gap-3.5">
           <div
             aria-hidden="true"
             className="grid h-12 w-12 shrink-0 place-items-center rounded-xl font-display text-[16px] font-extrabold text-white shadow-sg-xs"
             style={{
               backgroundColor: isSuperAdmin
-                ? "#162B4D"
-                : activeSchool?.accentColor || "#162B4D",
+                ? "var(--navy)"
+                : activeSchool?.accentColor || "var(--navy)",
             }}
           >
             {getInitials(session.user.name)}
@@ -227,12 +227,12 @@ export function PortalRoleLanding({ expectedRole }: PortalRoleLandingProps) {
                 </Badge>
               ) : null}
             </div>
-            <h1 className="font-display text-[22px] font-bold tracking-tight text-ink sm:text-[24px]">
+            <h1 className="font-display text-[26px] font-bold tracking-[-0.02em] text-ink">
               {getGreeting()}, {session.user.name}
             </h1>
             <p className="mt-0.5 text-[13px] text-ink-2">
               {isSuperAdmin
-                ? "SkolGrid Platform Governance · Authenticated Super Admin Session"
+                ? "Ilmchain Platform Governance · Authenticated Super Admin Session"
                 : `${activeSchool?.name ?? "School"} · ${assignedCampusName} · Return Route ${session.loginOriginPath}`}
             </p>
           </div>
@@ -321,7 +321,7 @@ export function PortalRoleLanding({ expectedRole }: PortalRoleLandingProps) {
           <section className="mb-6 rounded-xl border border-line bg-surface p-5 shadow-sg-xs">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3.5">
               <div>
-                <h2 className="font-display text-[16px] font-bold text-ink">
+                <h2 className="font-display text-[15px] font-semibold tracking-[-0.15px] text-[var(--heading)]">
                   Billing Lockout &amp; Branded Login Sync
                 </h2>
                 <p className="mt-0.5 text-[12.5px] text-ink-2">
@@ -494,8 +494,8 @@ export function PortalRoleLanding({ expectedRole }: PortalRoleLandingProps) {
               </p>
             </div>
             <Link
-              href="/"
-              className="inline-flex h-8 items-center rounded-lg border border-line bg-fill-2 px-3 text-[12.5px] font-semibold text-ink-2 hover:bg-fill hover:text-ink"
+              href="/design-system"
+              className="inline-flex h-8 items-center rounded-lg border border-line bg-fill-2 px-3 text-[13px] font-medium text-[var(--btn-text)] hover:bg-fill hover:text-ink"
             >
               M0 / M1 Index
             </Link>
@@ -547,7 +547,7 @@ export function PortalRoleLanding({ expectedRole }: PortalRoleLandingProps) {
       >
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <label className="flex flex-col gap-1.5">
-            <span className="text-[12.5px] font-semibold text-ink">
+            <span className="text-[13px] font-medium text-[var(--btn-text)]">
               Full Name
             </span>
             <input
@@ -559,7 +559,7 @@ export function PortalRoleLanding({ expectedRole }: PortalRoleLandingProps) {
             />
           </label>
           <label className="flex flex-col gap-1.5">
-            <span className="text-[12.5px] font-semibold text-ink">
+            <span className="text-[13px] font-medium text-[var(--btn-text)]">
               Phone Number
             </span>
             <input
@@ -571,7 +571,7 @@ export function PortalRoleLanding({ expectedRole }: PortalRoleLandingProps) {
             />
           </label>
           <label className="flex flex-col gap-1.5">
-            <span className="text-[12.5px] font-semibold text-ink-2">
+            <span className="text-[13px] font-medium text-[var(--btn-text)]">
               Email Address (Locked)
             </span>
             <input
@@ -582,7 +582,7 @@ export function PortalRoleLanding({ expectedRole }: PortalRoleLandingProps) {
             />
           </label>
           <label className="flex flex-col gap-1.5">
-            <span className="text-[12.5px] font-semibold text-ink-2">
+            <span className="text-[13px] font-medium text-[var(--btn-text)]">
               Assigned Role (Immutable)
             </span>
             <input
@@ -593,14 +593,14 @@ export function PortalRoleLanding({ expectedRole }: PortalRoleLandingProps) {
             />
           </label>
           <label className="flex flex-col gap-1.5">
-            <span className="text-[12.5px] font-semibold text-ink-2">
+            <span className="text-[13px] font-medium text-[var(--btn-text)]">
               School Tenant (Immutable)
             </span>
             <input
               type="text"
               value={
                 isSuperAdmin
-                  ? "SkolGrid Platform"
+                  ? "Ilmchain Platform"
                   : `${activeSchool?.name ?? ""} (${session.user.school_id})`
               }
               disabled
@@ -608,7 +608,7 @@ export function PortalRoleLanding({ expectedRole }: PortalRoleLandingProps) {
             />
           </label>
           <label className="flex flex-col gap-1.5">
-            <span className="text-[12.5px] font-semibold text-ink-2">
+            <span className="text-[13px] font-medium text-[var(--btn-text)]">
               Campus Boundary (Immutable)
             </span>
             <input

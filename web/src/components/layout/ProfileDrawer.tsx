@@ -115,8 +115,8 @@ export function ProfileDrawer({ open, onClose }: ProfileDrawerProps) {
               style={{
                 backgroundColor:
                   session.user.role === "superadmin"
-                    ? "#162B4D"
-                    : activeSchool?.accentColor || "#162B4D",
+                    ? "var(--navy)"
+                    : activeSchool?.accentColor || "var(--navy)",
               }}
             >
               {getInitials(name || session.user.name)}
@@ -158,7 +158,7 @@ export function ProfileDrawer({ open, onClose }: ProfileDrawerProps) {
           <div>
             <label
               htmlFor="sg-drawer-name"
-              className="mb-1.5 block text-[12.5px] font-semibold text-ink-2"
+              className="mb-1.5 block text-[13px] font-medium text-[var(--btn-text)]"
             >
               Full Name
             </label>
@@ -174,7 +174,7 @@ export function ProfileDrawer({ open, onClose }: ProfileDrawerProps) {
           <div>
             <label
               htmlFor="sg-drawer-phone"
-              className="mb-1.5 block text-[12.5px] font-semibold text-ink-2"
+              className="mb-1.5 block text-[13px] font-medium text-[var(--btn-text)]"
             >
               Contact Phone
             </label>
@@ -192,7 +192,7 @@ export function ProfileDrawer({ open, onClose }: ProfileDrawerProps) {
         <div>
           <label
             htmlFor="sg-drawer-email"
-            className="mb-1.5 block text-[12.5px] font-semibold text-ink-2"
+            className="mb-1.5 block text-[13px] font-medium text-[var(--btn-text)]"
           >
             Login Email (Read-Only)
           </label>
@@ -215,7 +215,7 @@ export function ProfileDrawer({ open, onClose }: ProfileDrawerProps) {
           <div className="flex flex-wrap gap-2">
             <Badge tone="navy">Role: {ROLE_LABELS[session.user.role]}</Badge>
             <Badge tone="blue">
-              School: {activeSchool?.name ?? "SkolGrid Platform"}
+              School: {activeSchool?.name ?? "Ilmchain Platform"}
             </Badge>
             <Badge tone="gray">Campus: {assignedCampus}</Badge>
           </div>

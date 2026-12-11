@@ -1,6 +1,6 @@
 import React from "react";
-import { AccountSettingsView } from "@/components/shared/AccountSettingsView";
+import { SuperAdminAccountView } from "@/components/super-admin/SuperAdminAccountView";
 
 export default function SuperAdminSettingsPage() {
-  return <AccountSettingsView />;
+  return <SuperAdminAccountView />;
 }

@@ -186,9 +186,10 @@ interface TeacherContextValue {
     test: Omit<TeacherTest, "id" | "school_id" | "campus_id" | "status">
   ) => void;
   setExamMark: (studentId: string, score: number) => void;
+  /** Returns the new row id (design toast "<id> submitted. Status: Open."). */
   addFeedback: (
     item: Omit<TeacherFeedbackItem, "id" | "school_id" | "campus_id" | "status">
-  ) => void;
+  ) => string;
 }
 
 const TeacherContext = createContext<TeacherContextValue | null>(null);
@@ -285,16 +286,18 @@ export function TeacherProvider({ children }: { children: React.ReactNode }) {
     (
       item: Omit<TeacherFeedbackItem, "id" | "school_id" | "campus_id" | "status">
     ) => {
+      const id = `tf-${Date.now()}`;
       setFeedback((prev) => [
         {
           ...item,
-          id: `tf-${Date.now()}`,
+          id,
           school_id: "sch-1",
           campus_id: "cmp-1",
           status: "Open",
         },
         ...prev,
       ]);
+      return id;
     },
     []
   );

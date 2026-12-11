@@ -1,31 +1,41 @@
 import type { FeatureKey, Role } from "@/lib/types/domain";
 
+// Icon names follow the design-preview sidebar glyph set (design-preview/*-locked.html NAV[role].icon).
 export type NavIconName =
-  | "layout-dashboard"
-  | "trending-up"
-  | "building-2"
-  | "credit-card"
+  | "home"
+  | "chart"
+  | "grid"
+  | "box"
+  | "toggle"
   | "sliders"
-  | "shield-alert"
-  | "trash-2"
-  | "play-circle"
+  | "trash"
+  | "help"
   | "settings"
-  | "map-pin"
+  | "building"
   | "users"
   | "wallet"
-  | "activity"
-  | "megaphone"
-  | "message-square"
-  | "graduation-cap"
-  | "calendar-check"
+  | "alert"
+  | "mail"
+  | "message"
+  | "link"
   | "video"
-  | "clipboard-list"
-  | "file-bar-chart"
-  | "receipt"
-  | "book-open"
+  | "clip"
+  | "calendar"
+  | "file"
+  | "briefcase"
+  | "inbox"
+  | "check"
+  | "book"
   | "award"
-  | "alert-circle"
-  | "layers";
+  | "card"
+  | "graduation";
+
+export type NavBadgeTone = "neutral" | "red" | "amber";
+
+export interface NavBadge {
+  text: string;
+  tone: NavBadgeTone;
+}
 
 export interface NavItem {
   id: string;
@@ -34,78 +44,89 @@ export interface NavItem {
   href: string;
   icon: NavIconName;
   featureKey?: FeatureKey;
-  section?: "main" | "system";
+  /** Sidebar section heading (design-preview .nav-grp). */
+  group?: string;
+  /** Optional sidebar count pill (design-preview .nav-count). */
+  badge?: NavBadge;
 }
 
+// Labels, order, icons and groups mirror design-preview/*-locked.html.
+// Pages that exist only in the web app (Account Settings, Admin Attendance,
+// Teacher My Students, Parent Attendance, Executive Complaints) are kept and
+// placed next to their closest design neighbour.
 export const ROLE_NAV_ITEMS: Record<Role, NavItem[]> = {
   superadmin: [
-    { id: "sa-overview", label: "Overview", shortLabel: "Overview", href: "/super-admin", icon: "layout-dashboard", section: "main" },
-    { id: "sa-revenue", label: "Revenue & Growth", shortLabel: "Revenue", href: "/super-admin/revenue", icon: "trending-up", section: "main" },
-    { id: "sa-schools", label: "Schools & Billing", shortLabel: "Schools", href: "/super-admin/schools", icon: "building-2", section: "main" },
-    { id: "sa-plans", label: "Plans & Pricing", shortLabel: "Plans", href: "/super-admin/plans", icon: "credit-card", section: "main" },
-    { id: "sa-features", label: "Feature Toggles", shortLabel: "Features", href: "/super-admin/features", icon: "sliders", section: "main" },
-    { id: "sa-billing", label: "Billing & Lockout", shortLabel: "Lockout", href: "/super-admin/billing", icon: "shield-alert", section: "main" },
-    { id: "sa-deleted", label: "Deleted Schools", shortLabel: "Deleted", href: "/super-admin/deleted", icon: "trash-2", section: "main" },
-    { id: "sa-guides", label: "How To Use", shortLabel: "Guides", href: "/super-admin/guides", icon: "play-circle", section: "system" },
-    { id: "sa-settings", label: "Account Settings", shortLabel: "Settings", href: "/super-admin/settings", icon: "settings", section: "system" },
+    { id: "sa-overview", label: "Overview", shortLabel: "Overview", href: "/super-admin", icon: "home", group: "Super Admin" },
+    { id: "sa-revenue", label: "Revenue And Growth", shortLabel: "Revenue", href: "/super-admin/revenue", icon: "chart", group: "Super Admin" },
+    { id: "sa-schools", label: "Schools And Billing", shortLabel: "Schools", href: "/super-admin/schools", icon: "grid", group: "Super Admin" },
+    { id: "sa-plans", label: "Plans And Pricing", shortLabel: "Plans", href: "/super-admin/plans", icon: "box", group: "Super Admin" },
+    { id: "sa-features", label: "Feature Toggles", shortLabel: "Features", href: "/super-admin/features", icon: "toggle", group: "Super Admin" },
+    { id: "sa-billing", label: "Billing And Lockout Rules", shortLabel: "Lockout", href: "/super-admin/billing", icon: "sliders", group: "Super Admin" },
+    { id: "sa-deleted", label: "Deleted Schools", shortLabel: "Deleted", href: "/super-admin/deleted", icon: "trash", group: "Super Admin" },
+    { id: "sa-guides", label: "How To Use", shortLabel: "Guides", href: "/super-admin/guides", icon: "help", group: "Super Admin" },
+    { id: "sa-settings", label: "Account Settings", shortLabel: "Settings", href: "/super-admin/settings", icon: "settings", group: "Super Admin" },
   ],
   group: [
-    { id: "gp-overview", label: "Overview", shortLabel: "Overview", href: "/executive", icon: "layout-dashboard", section: "main" },
-    { id: "gp-campus", label: "Campus Selector", shortLabel: "Campuses", href: "/executive/campuses", icon: "map-pin", featureKey: "campuses", section: "main" },
-    { id: "gp-staff", label: "Staff Directory", shortLabel: "Staff", href: "/executive/staff", icon: "users", section: "main" },
-    { id: "gp-finance", label: "Finance Summary", shortLabel: "Finance", href: "/executive/finance", icon: "wallet", featureKey: "fees", section: "main" },
-    { id: "gp-ops", label: "Operations & Attendance", shortLabel: "Ops", href: "/executive/ops", icon: "activity", featureKey: "attendance", section: "main" },
-    { id: "gp-notices", label: "Notices & PTM", shortLabel: "Notices", href: "/executive/notices", icon: "megaphone", featureKey: "ptm", section: "main" },
-    { id: "gp-complaints", label: "Complaints & Feedback", shortLabel: "Issues", href: "/executive/complaints", icon: "message-square", featureKey: "complaints", section: "main" },
-    { id: "gp-guides", label: "How To Use", shortLabel: "Guides", href: "/executive/guides", icon: "play-circle", featureKey: "guides", section: "system" },
-    { id: "gp-settings", label: "Account Settings", shortLabel: "Settings", href: "/executive/settings", icon: "settings", section: "system" },
+    { id: "gp-overview", label: "Overview", shortLabel: "Overview", href: "/executive", icon: "home", group: "Executive Principal" },
+    { id: "gp-campus", label: "Campus Selector", shortLabel: "Campuses", href: "/executive/campuses", icon: "building", featureKey: "campuses", group: "Executive Principal" },
+    { id: "gp-staff", label: "Staff Directory", shortLabel: "Staff", href: "/executive/staff", icon: "users", group: "Executive Principal" },
+    { id: "gp-finance", label: "Fees And Expenses", shortLabel: "Finance", href: "/executive/finance", icon: "wallet", featureKey: "fees", group: "Executive Principal" },
+    { id: "gp-ops", label: "Attendance And Issues", shortLabel: "Issues", href: "/executive/ops", icon: "alert", featureKey: "attendance", group: "Executive Principal" },
+    { id: "gp-complaints", label: "Complaints And Feedback", shortLabel: "Feedback", href: "/executive/complaints", icon: "message", featureKey: "complaints", group: "Executive Principal" },
+    { id: "gp-notices", label: "Announcements", shortLabel: "Notices", href: "/executive/notices", icon: "mail", featureKey: "ptm", group: "Executive Principal" },
+    { id: "gp-guides", label: "How To Use", shortLabel: "Guides", href: "/executive/guides", icon: "help", featureKey: "guides", group: "Executive Principal" },
+    { id: "gp-settings", label: "Account Settings", shortLabel: "Settings", href: "/executive/settings", icon: "settings", group: "Executive Principal" },
   ],
   admin: [
-    { id: "ad-overview", label: "Overview", shortLabel: "Overview", href: "/admin", icon: "layout-dashboard", section: "main" },
-    { id: "ad-setup", label: "School Setup", shortLabel: "Setup", href: "/admin/setup", icon: "layers", section: "main" },
-    { id: "ad-students", label: "Students & Admissions", shortLabel: "Students", href: "/admin/students", icon: "graduation-cap", featureKey: "students", section: "main" },
-    { id: "ad-attendance", label: "Attendance", shortLabel: "Attendance", href: "/admin/attendance", icon: "calendar-check", featureKey: "attendance", section: "main" },
-    { id: "ad-online", label: "Online Classes", shortLabel: "Online", href: "/admin/online", icon: "video", featureKey: "online", section: "main" },
-    { id: "ad-tests", label: "Test Schedule", shortLabel: "Tests", href: "/admin/test-schedule", icon: "clipboard-list", featureKey: "testsched", section: "main" },
-    { id: "ad-test-reports", label: "Test Reports", shortLabel: "Reports", href: "/admin/test-reports", icon: "file-bar-chart", featureKey: "testreports", section: "main" },
-    { id: "ad-reports", label: "Operational Reports", shortLabel: "Ops", href: "/admin/reports", icon: "activity", section: "main" },
-    { id: "ad-expenses", label: "Expenses & Assets", shortLabel: "Expenses", href: "/admin/expenses", icon: "receipt", featureKey: "expenses", section: "main" },
-    { id: "ad-complaints", label: "Complaints & Feedback", shortLabel: "Issues", href: "/admin/complaints", icon: "message-square", featureKey: "complaints", section: "main" },
-    { id: "ad-guides", label: "How To Use", shortLabel: "Guides", href: "/admin/guides", icon: "play-circle", featureKey: "guides", section: "system" },
-    { id: "ad-settings", label: "Account Settings", shortLabel: "Settings", href: "/admin/settings", icon: "settings", section: "system" },
+    { id: "ad-overview", label: "Overview And Session", shortLabel: "Overview", href: "/admin", icon: "home", group: "School" },
+    { id: "ad-setup", label: "School Setup", shortLabel: "Setup", href: "/admin/setup", icon: "building", group: "School" },
+    { id: "ad-students", label: "Students And Admissions", shortLabel: "Students", href: "/admin/students", icon: "users", featureKey: "students", group: "School" },
+    { id: "ad-siblings", label: "Sibling Links", shortLabel: "Siblings", href: "/admin/siblings", icon: "link", featureKey: "siblings", group: "School" },
+    { id: "ad-attendance", label: "Attendance", shortLabel: "Attendance", href: "/admin/attendance", icon: "check", featureKey: "attendance", group: "School" },
+    { id: "ad-online", label: "Online Classes", shortLabel: "Online", href: "/admin/online", icon: "video", featureKey: "online", group: "Academics", badge: { text: "2 live", tone: "red" } },
+    { id: "ad-tests", label: "Test Schedule", shortLabel: "Tests", href: "/admin/test-schedule", icon: "clip", featureKey: "testsched", group: "Academics" },
+    { id: "ad-test-reports", label: "Test Reports", shortLabel: "Reports", href: "/admin/test-reports", icon: "chart", featureKey: "testreports", group: "Academics" },
+    { id: "ad-ptm", label: "Parent Meetings (PTM)", shortLabel: "PTM", href: "/admin/ptm", icon: "calendar", featureKey: "ptm", group: "Academics" },
+    { id: "ad-reports", label: "School Reports", shortLabel: "Ops", href: "/admin/reports", icon: "file", group: "Operations" },
+    { id: "ad-expenses", label: "Expenses And Assets", shortLabel: "Expenses", href: "/admin/expenses", icon: "briefcase", featureKey: "expenses", group: "Operations" },
+    { id: "ad-complaints", label: "Complaints And Feedback", shortLabel: "Issues", href: "/admin/complaints", icon: "inbox", featureKey: "complaints", group: "Operations", badge: { text: "1", tone: "red" } },
+    { id: "ad-guides", label: "How To Use", shortLabel: "Guides", href: "/admin/guides", icon: "help", featureKey: "guides", group: "Help" },
+    { id: "ad-settings", label: "Account Settings", shortLabel: "Settings", href: "/admin/settings", icon: "settings", group: "Help" },
   ],
   accountant: [
-    { id: "ac-overview", label: "Overview", shortLabel: "Overview", href: "/accountant", icon: "layout-dashboard", section: "main" },
-    { id: "ac-class-fees", label: "Class Fees", shortLabel: "Class Fees", href: "/accountant/class-fees", icon: "layers", featureKey: "fees", section: "main" },
-    { id: "ac-challans", label: "Fees & Challans", shortLabel: "Challans", href: "/accountant/challans", icon: "receipt", featureKey: "fees", section: "main" },
-    { id: "ac-collections", label: "Collections", shortLabel: "Collected", href: "/accountant/collections", icon: "wallet", featureKey: "fees", section: "main" },
-    { id: "ac-defaulters", label: "Defaulters List", shortLabel: "Defaulters", href: "/accountant/defaulters", icon: "alert-circle", featureKey: "fees", section: "main" },
-    { id: "ac-guides", label: "How To Use", shortLabel: "Guides", href: "/accountant/guides", icon: "play-circle", featureKey: "guides", section: "system" },
-    { id: "ac-settings", label: "Account Settings", shortLabel: "Settings", href: "/accountant/settings", icon: "settings", section: "system" },
+    { id: "ac-overview", label: "Overview", shortLabel: "Overview", href: "/accountant", icon: "home", group: "Accountant" },
+    { id: "ac-class-fees", label: "Class Fees", shortLabel: "Class Fees", href: "/accountant/class-fees", icon: "grid", featureKey: "fees", group: "Accountant" },
+    { id: "ac-challans", label: "Fees And Challans", shortLabel: "Challans", href: "/accountant/challans", icon: "file", featureKey: "fees", group: "Accountant" },
+    { id: "ac-collections", label: "Collections And Receipts", shortLabel: "Collected", href: "/accountant/collections", icon: "card", featureKey: "fees", group: "Accountant" },
+    { id: "ac-defaulters", label: "Defaulters List", shortLabel: "Defaulters", href: "/accountant/defaulters", icon: "alert", featureKey: "fees", group: "Accountant", badge: { text: "3", tone: "red" } },
+    { id: "ac-guides", label: "How To Use", shortLabel: "Guides", href: "/accountant/guides", icon: "help", featureKey: "guides", group: "Accountant" },
+    { id: "ac-settings", label: "Account Settings", shortLabel: "Settings", href: "/accountant/settings", icon: "settings", group: "Accountant" },
   ],
   teacher: [
-    { id: "t-overview", label: "Overview", shortLabel: "Overview", href: "/teacher", icon: "layout-dashboard", section: "main" },
-    { id: "t-attendance", label: "Mark Attendance", shortLabel: "Attendance", href: "/teacher/attendance", icon: "calendar-check", featureKey: "attendance", section: "main" },
-    { id: "t-diary", label: "Daily Diary", shortLabel: "Diary", href: "/teacher/diary", icon: "book-open", featureKey: "diary", section: "main" },
-    { id: "t-online", label: "Online Classes", shortLabel: "Online", href: "/teacher/online", icon: "video", featureKey: "online", section: "main" },
-    { id: "t-tests", label: "Test Schedule", shortLabel: "Tests", href: "/teacher/tests", icon: "clipboard-list", featureKey: "testsched", section: "main" },
-    { id: "t-exams", label: "Exam Marks", shortLabel: "Exams", href: "/teacher/exams", icon: "award", featureKey: "exams", section: "main" },
-    { id: "t-students", label: "My Students", shortLabel: "Students", href: "/teacher/students", icon: "graduation-cap", featureKey: "students", section: "main" },
-    { id: "t-feedback", label: "Feedback To School", shortLabel: "Feedback", href: "/teacher/feedback", icon: "message-square", featureKey: "complaints", section: "main" },
-    { id: "t-guides", label: "How To Use", shortLabel: "Guides", href: "/teacher/guides", icon: "play-circle", featureKey: "guides", section: "system" },
-    { id: "t-settings", label: "Account Settings", shortLabel: "Settings", href: "/teacher/settings", icon: "settings", section: "system" },
+    { id: "t-overview", label: "Overview", shortLabel: "Overview", href: "/teacher", icon: "home", group: "Teacher" },
+    { id: "t-attendance", label: "Daily Attendance", shortLabel: "Attendance", href: "/teacher/attendance", icon: "check", featureKey: "attendance", group: "Teacher", badge: { text: "Due", tone: "amber" } },
+    { id: "t-diary", label: "Daily Diary And Notices", shortLabel: "Diary", href: "/teacher/diary", icon: "book", featureKey: "diary", group: "Teacher" },
+    { id: "t-online", label: "Online Classes", shortLabel: "Online", href: "/teacher/online", icon: "video", featureKey: "online", group: "Teacher" },
+    { id: "t-tests", label: "Test Schedule", shortLabel: "Tests", href: "/teacher/tests", icon: "clip", featureKey: "testsched", group: "Teacher" },
+    { id: "t-exams", label: "Exam Marks", shortLabel: "Exams", href: "/teacher/exams", icon: "award", featureKey: "exams", group: "Teacher" },
+    { id: "t-students", label: "My Students", shortLabel: "Students", href: "/teacher/students", icon: "graduation", featureKey: "students", group: "Teacher" },
+    { id: "t-feedback", label: "Feedback To School", shortLabel: "Feedback", href: "/teacher/feedback", icon: "message", featureKey: "complaints", group: "Teacher" },
+    { id: "t-ptm", label: "Parent Meetings", shortLabel: "Meetings", href: "/teacher/ptm", icon: "calendar", featureKey: "ptm", group: "Teacher" },
+    { id: "t-guides", label: "How To Use", shortLabel: "Guides", href: "/teacher/guides", icon: "help", featureKey: "guides", group: "Teacher" },
+    { id: "t-settings", label: "Account Settings", shortLabel: "Settings", href: "/teacher/settings", icon: "settings", group: "Teacher" },
   ],
   parent: [
-    { id: "p-overview", label: "Overview", shortLabel: "Overview", href: "/parent", icon: "layout-dashboard", section: "main" },
-    { id: "p-attendance", label: "Attendance", shortLabel: "Attendance", href: "/parent/attendance", icon: "calendar-check", featureKey: "attendance", section: "main" },
-    { id: "p-diary", label: "Daily Diary", shortLabel: "Diary", href: "/parent/diary", icon: "book-open", featureKey: "diary", section: "main" },
-    { id: "p-online", label: "Online Classes", shortLabel: "Online", href: "/parent/online", icon: "video", featureKey: "online", section: "main" },
-    { id: "p-exams", label: "Tests & Exams", shortLabel: "Exams", href: "/parent/exams", icon: "clipboard-list", featureKey: "exams", section: "main" },
-    { id: "p-fees", label: "Fees & Challans", shortLabel: "Fees", href: "/parent/fees", icon: "receipt", featureKey: "fees", section: "main" },
-    { id: "p-report", label: "Report Card", shortLabel: "Report", href: "/parent/report-card", icon: "award", featureKey: "exams", section: "main" },
-    { id: "p-feedback", label: "Feedback & Requests", shortLabel: "Feedback", href: "/parent/feedback", icon: "message-square", featureKey: "complaints", section: "main" },
-    { id: "p-guides", label: "How To Use", shortLabel: "Guides", href: "/parent/guides", icon: "play-circle", featureKey: "guides", section: "system" },
-    { id: "p-settings", label: "Account Settings", shortLabel: "Settings", href: "/parent/settings", icon: "settings", section: "system" },
+    // Design NAV.parent (parent-locked.html): same order; p-settings is the profile-menu route (not a design NAV item).
+    { id: "p-overview", label: "My Children", shortLabel: "Children", href: "/parent", icon: "home", group: "Parent / Student" },
+    { id: "p-fees", label: "Fees And Receipts", shortLabel: "Fees", href: "/parent/fees", icon: "card", featureKey: "fees", group: "Parent / Student" },
+    { id: "p-diary", label: "Daily Diary And Notices", shortLabel: "Diary", href: "/parent/diary", icon: "book", featureKey: "diary", group: "Parent / Student" },
+    { id: "p-online", label: "Online Classes", shortLabel: "Online", href: "/parent/online", icon: "video", featureKey: "online", group: "Parent / Student" },
+    { id: "p-tests", label: "Tests And Results", shortLabel: "Tests", href: "/parent/tests", icon: "clip", featureKey: "testsched", group: "Parent / Student" },
+    { id: "p-report", label: "Report Card", shortLabel: "Report", href: "/parent/report-card", icon: "award", featureKey: "exams", group: "Parent / Student" },
+    { id: "p-complaints", label: "Complaints And Feedback", shortLabel: "Feedback", href: "/parent/complaints", icon: "message", featureKey: "complaints", group: "Parent / Student" },
+    { id: "p-ptm", label: "Parent Meetings", shortLabel: "Meetings", href: "/parent/ptm", icon: "calendar", featureKey: "ptm", group: "Parent / Student" },
+    { id: "p-guides", label: "How To Use", shortLabel: "Guides", href: "/parent/guides", icon: "help", featureKey: "guides", group: "Parent / Student" },
+    { id: "p-settings", label: "Account Settings", shortLabel: "Settings", href: "/parent/settings", icon: "settings", group: "Parent / Student" },
   ],
 };
 
@@ -115,5 +136,25 @@ export const MOBILE_BOTTOM_NAV_IDS: Record<Role, [string, string, string]> = {
   admin: ["ad-overview", "ad-students", "ad-attendance"],
   accountant: ["ac-overview", "ac-class-fees", "ac-challans"],
   teacher: ["t-overview", "t-attendance", "t-diary"],
-  parent: ["p-overview", "p-attendance", "p-fees"],
+  parent: ["p-overview", "p-fees", "p-diary"],
 };
+
+export type TickerIcon = "award" | "users" | "book" | "sun" | "bell";
+
+export interface TickerEvent {
+  date: string;
+  title: string;
+  who: string;
+  icon: TickerIcon;
+}
+
+// School calendar strip shown under the topbar for school roles (design-preview .ticker).
+export const SCHOOL_TICKER_EVENTS: TickerEvent[] = [
+  { date: "Tue 08 Dec", title: "Science practical examinations", who: "Class One", icon: "award" },
+  { date: "Wed 09 Dec", title: "Computer Science practicals", who: "Class One", icon: "award" },
+  { date: "Sat 12 Dec", title: "Parent–Teacher Meeting", who: "All grades · 9:00 am – 12:30 pm", icon: "users" },
+  { date: "Fri 18 Dec", title: "Last day before winter break", who: "Early dismissal at 12:00 pm", icon: "book" },
+  { date: "Mon 21 Dec", title: "Winter break (until 01 Jan)", who: "School closed", icon: "sun" },
+  { date: "Notice", title: "Winter uniform from 07 December", who: "all classes", icon: "bell" },
+  { date: "Notice", title: "Parent–Teacher Meeting · Saturday 12 December", who: "all classes", icon: "bell" },
+];

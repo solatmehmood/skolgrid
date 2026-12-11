@@ -14,6 +14,7 @@ import { ROLE_LABELS } from "@/lib/services/authService";
 import { getInitials } from "@/lib/utils/format";
 import { compressImageFile, formatBytes } from "@/lib/utils/imageCompression";
 import { useAuth } from "@/components/auth/AuthProvider";
+import { ScopeBreadcrumbs } from "@/components/layout/ScopeBreadcrumbs";
 import { useShell } from "@/lib/services/shellStore";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -44,8 +45,8 @@ export function AccountSettingsView() {
 
   const isSuperAdmin = session.user.role === "superadmin";
   const accentColor = isSuperAdmin
-    ? "#162B4D"
-    : activeSchool?.accentColor || "#162B4D";
+    ? "var(--navy)"
+    : activeSchool?.accentColor || "var(--navy)";
   const assignedCampus = isSuperAdmin
     ? "Platform-Wide"
     : !session.user.campus_id
@@ -102,14 +103,15 @@ export function AccountSettingsView() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-[18px]">
       {/* Page Header */}
-      <div className="flex flex-wrap items-start justify-between gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-4 pb-[4px]">
         <div>
-          <h1 className="font-display text-[22px] font-bold tracking-tight text-ink sm:text-[24px]">
+          <ScopeBreadcrumbs />
+          <h1 className="font-display text-[26px] font-bold leading-[1.2] tracking-[-0.02em] text-ink">
             Account Settings
           </h1>
-          <p className="mt-1 text-[13.5px] text-ink-2">
+          <p className="mt-[6px] max-w-[760px] text-[14px] leading-[21px] text-[var(--text-2)]">
             Manage your profile details, canvas background theme, and session
             security.
           </p>
@@ -127,11 +129,11 @@ export function AccountSettingsView() {
       {/* Profile & Identity Section */}
       <form
         onSubmit={handleSaveProfile}
-        className="rounded-2xl border border-line bg-surface p-5 shadow-sg-xs"
+        className="rounded-[var(--card-radius)] border border-line bg-surface px-[20px] py-[18px] shadow-sg-xs"
       >
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="font-display text-[16px] font-bold text-ink">
+            <h2 className="font-display text-[15px] font-semibold tracking-[-0.15px] text-[var(--heading)]">
               Personal Profile
             </h2>
             <p className="text-[12.5px] text-ink-2">
@@ -139,7 +141,7 @@ export function AccountSettingsView() {
               policy.
             </p>
           </div>
-          <Button type="submit" id="sg-settings-save-profile-btn">
+          <Button variant="primary" type="submit" id="sg-settings-save-profile-btn">
             Save Changes
           </Button>
         </div>
@@ -194,7 +196,7 @@ export function AccountSettingsView() {
           <div>
             <label
               htmlFor="sg-settings-name"
-              className="mb-1.5 block text-[12.5px] font-semibold text-ink-2"
+              className="mb-1.5 block text-[13px] font-medium text-[var(--btn-text)]"
             >
               Full Name
             </label>
@@ -210,7 +212,7 @@ export function AccountSettingsView() {
           <div>
             <label
               htmlFor="sg-settings-phone"
-              className="mb-1.5 block text-[12.5px] font-semibold text-ink-2"
+              className="mb-1.5 block text-[13px] font-medium text-[var(--btn-text)]"
             >
               Contact Phone
             </label>
@@ -233,7 +235,7 @@ export function AccountSettingsView() {
           <div className="flex flex-wrap gap-2">
             <Badge tone="navy">Role: {ROLE_LABELS[session.user.role]}</Badge>
             <Badge tone="blue">
-              School: {activeSchool?.name ?? "SkolGrid Platform"}
+              School: {activeSchool?.name ?? "Ilmchain Platform"}
             </Badge>
             <Badge tone="gray">Campus: {assignedCampus}</Badge>
             <Badge tone="gray">Return Route: {session.loginOriginPath}</Badge>
@@ -242,10 +244,10 @@ export function AccountSettingsView() {
       </form>
 
       {/* Background-Only Theme Picker */}
-      <section className="rounded-2xl border border-line bg-surface p-5 shadow-sg-xs">
+      <section className="rounded-[var(--card-radius)] border border-line bg-surface px-[20px] py-[18px] shadow-sg-xs">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="flex items-center gap-2 font-display text-[16px] font-bold text-ink">
+            <h2 className="flex items-center gap-2 font-display text-[15px] font-semibold tracking-[-0.15px] text-[var(--heading)]">
               <Palette className="h-4 w-4 text-brand" />
               Background Theme (Canvas Only)
             </h2>
@@ -282,7 +284,7 @@ export function AccountSettingsView() {
                   style={{ backgroundColor: preset.hex }}
                 />
                 <div className="min-w-0">
-                  <div className="truncate text-[12.5px] font-semibold text-ink">
+                  <div className="truncate text-[13px] font-medium text-[var(--btn-text)]">
                     {preset.name}
                   </div>
                   <div className="font-mono text-[11px] text-ink-muted">
@@ -302,7 +304,7 @@ export function AccountSettingsView() {
               className="h-7 w-7 shrink-0 cursor-pointer rounded border-0 bg-transparent p-0"
             />
             <div className="min-w-0">
-              <div className="truncate text-[12.5px] font-semibold text-ink">
+              <div className="truncate text-[13px] font-medium text-[var(--btn-text)]">
                 Custom Color
               </div>
               <div className="font-mono text-[11px] text-ink-muted">
@@ -316,11 +318,11 @@ export function AccountSettingsView() {
       {/* Password & Security */}
       <form
         onSubmit={handleUpdatePassword}
-        className="rounded-2xl border border-line bg-surface p-5 shadow-sg-xs"
+        className="rounded-[var(--card-radius)] border border-line bg-surface px-[20px] py-[18px] shadow-sg-xs"
       >
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="flex items-center gap-2 font-display text-[16px] font-bold text-ink">
+            <h2 className="flex items-center gap-2 font-display text-[15px] font-semibold tracking-[-0.15px] text-[var(--heading)]">
               <KeyRound className="h-4 w-4 text-navy" />
               Password &amp; Session Security
             </h2>
@@ -337,7 +339,7 @@ export function AccountSettingsView() {
           <div>
             <label
               htmlFor="sg-pass-current"
-              className="mb-1.5 block text-[12.5px] font-semibold text-ink-2"
+              className="mb-1.5 block text-[13px] font-medium text-[var(--btn-text)]"
             >
               Current Password
             </label>
@@ -353,7 +355,7 @@ export function AccountSettingsView() {
           <div>
             <label
               htmlFor="sg-pass-new"
-              className="mb-1.5 block text-[12.5px] font-semibold text-ink-2"
+              className="mb-1.5 block text-[13px] font-medium text-[var(--btn-text)]"
             >
               New Password
             </label>
@@ -369,7 +371,7 @@ export function AccountSettingsView() {
           <div>
             <label
               htmlFor="sg-pass-confirm"
-              className="mb-1.5 block text-[12.5px] font-semibold text-ink-2"
+              className="mb-1.5 block text-[13px] font-medium text-[var(--btn-text)]"
             >
               Confirm New Password
             </label>

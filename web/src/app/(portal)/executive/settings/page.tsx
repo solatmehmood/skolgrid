@@ -1,6 +1,6 @@
 import React from "react";
-import { AccountSettingsView } from "@/components/shared/AccountSettingsView";
+import { ExecutiveAccountView } from "@/components/executive/ExecutiveAccountView";
 
 export default function ExecutiveSettingsPage() {
-  return <AccountSettingsView />;
+  return <ExecutiveAccountView />;
 }

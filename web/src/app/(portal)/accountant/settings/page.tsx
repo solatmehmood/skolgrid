@@ -1,6 +1,6 @@
 import React from "react";
-import { AccountSettingsView } from "@/components/shared/AccountSettingsView";
+import { AccountantAccountView } from "@/components/accountant/AccountantAccountView";
 
 export default function AccountantSettingsPage() {
-  return <AccountSettingsView />;
+  return <AccountantAccountView />;
 }

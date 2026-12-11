@@ -3,7 +3,7 @@
 import React, { createContext, useCallback, useContext, useState } from "react";
 import { CheckCircle2, AlertCircle, Info, AlertTriangle, X } from "lucide-react";
 
-export type ToastTone = "ok" | "error" | "warn" | "info";
+export type ToastTone = "ok" | "error" | "warn" | "info" | "locked";
 
 interface ToastItem {
   id: number;
@@ -12,8 +12,15 @@ interface ToastItem {
   tone: ToastTone;
 }
 
+export interface ToastAction {
+  label: string;
+  onClick: () => void;
+  /** Design BTN_IC icon for this action (e.g. "undo", "arrow"). */
+  icon?: string;
+}
+
 interface ToastContextValue {
-  toast: (title: string, tone?: ToastTone, detail?: string) => void;
+  toast: (title: string, tone?: ToastTone, detail?: string, action?: ToastAction) => void;
 }
 
 const ToastContext = createContext<ToastContextValue>({
@@ -26,6 +33,13 @@ export function useToast() {
 
 let toastSeq = 0;
 
+/** When set (by the Super Admin design shell), toasts render through the design's own toast DOM. */
+type ToastSink = (title: string, tone: ToastTone, detail?: string, action?: ToastAction) => void;
+let designToastSink: ToastSink | null = null;
+export function setDesignToastSink(sink: ToastSink | null) {
+  designToastSink = sink;
+}
+
 export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<ToastItem[]>([]);
 
@@ -34,7 +48,11 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const toast = useCallback(
-    (title: string, tone: ToastTone = "info", detail?: string) => {
+    (title: string, tone: ToastTone = "info", detail?: string, action?: ToastAction) => {
+      if (designToastSink) {
+        designToastSink(title, tone, detail, action);
+        return;
+      }
       const id = ++toastSeq;
       setItems((prev) => [...prev.slice(-3), { id, title, detail, tone }]);
       window.setTimeout(() => dismiss(id), 3600);
@@ -64,7 +82,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
           >
             <div className="mt-0.5">{iconFor(item.tone)}</div>
             <div className="min-w-0 flex-1">
-              <div className="text-[13px] font-semibold text-ink">{item.title}</div>
+              <div className="text-[13px] font-medium text-[var(--btn-text)]">{item.title}</div>
               {item.detail ? (
                 <div className="mt-0.5 text-[12px] text-ink-muted">{item.detail}</div>
               ) : null}

@@ -1,255 +1,204 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
-import { Eye } from "lucide-react";
-import {
-  useExecutive,
-  type ExecutiveIssue,
-  type IssueStatus,
-  type IssueType,
-} from "@/lib/services/executiveStore";
-import { formatDate } from "@/lib/utils/format";
-import { Badge, type BadgeTone } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
-import { DataTable, type Column } from "@/components/ui/DataTable";
-import { Drawer } from "@/components/ui/Drawer";
-import { useToast } from "@/components/ui/ToastProvider";
+/**
+ * App-only "Complaints And Feedback" page (user-approved 2026-12-10, not in the locked design).
+ * Built only from the design kit + gpKit in the design's page grammar (head, stats, card + table,
+ * drawer) while keeping the original app logic: type + campus filters, status/response update,
+ * toast "Updated issue status to …".
+ */
 
-const TYPE_TONE: Record<IssueType, BadgeTone> = {
-  Complaint: "red",
-  Suggestion: "blue",
-  Feedback: "green",
-};
+import React, { useEffect, useState } from "react";
+import { useExecutive, useGpCampuses, type ExecutiveIssue, type IssueStatus } from "@/lib/services/executiveStore";
+import { Icon } from "@/components/design/Icon";
+import { DesignDrawer } from "@/components/design/kit";
+import { fdate } from "@/lib/design/charts";
+import { designToast } from "@/lib/design/toasts";
+import { GpBadge, GpHead, GpStat, Segx, tblEmpty } from "@/components/executive/gpKit";
+import { useGuard } from "@/components/executive/ExecutiveOverlays";
 
-const STATUS_TONE: Record<IssueStatus, BadgeTone> = {
-  Open: "amber",
-  "In Review": "blue",
-  Resolved: "green",
-};
+const TYPE_KIND: Record<string, string> = { Complaint: "red", Suggestion: "blue", Feedback: "green" };
+const STATUS_KIND: Record<string, string> = { Open: "amber", "In Review": "blue", Resolved: "green" };
 
 export function ComplaintsFeedbackView() {
-  const { campusStats, issues, updateIssue } = useExecutive();
-  const { toast } = useToast();
-
-  const [typeFilter, setTypeFilter] = useState<IssueType | "All">("All");
-  const [campusFilter, setCampusFilter] = useState("All");
-  const [activeIssue, setActiveIssue] = useState<ExecutiveIssue | null>(null);
-  const [draftStatus, setDraftStatus] = useState<IssueStatus>("Open");
-  const [draftResponse, setDraftResponse] = useState("");
-
-  const filtered = useMemo(() => {
-    return issues.filter((i) => {
-      if (typeFilter !== "All" && i.type !== typeFilter) return false;
-      if (campusFilter !== "All" && i.campus_id !== campusFilter) return false;
-      return true;
-    });
-  }, [campusFilter, issues, typeFilter]);
-
-  const openIssueDrawer = (issue: ExecutiveIssue) => {
-    setActiveIssue(issue);
-    setDraftStatus(issue.status);
-    setDraftResponse(issue.response);
-  };
-
-  const handleSaveResponse = () => {
-    if (!activeIssue) return;
-    updateIssue(activeIssue.id, {
-      status: draftStatus,
-      response: draftResponse.trim(),
-    });
-    toast(`Updated issue status to ${draftStatus}.`, "ok");
-    setActiveIssue(null);
-  };
-
-  const columns: Column<ExecutiveIssue>[] = [
-    {
-      key: "type",
-      header: "Type",
-      render: (i) => <Badge tone={TYPE_TONE[i.type]}>{i.type}</Badge>,
-    },
-    {
-      key: "subject",
-      header: "Subject",
-      render: (i) => (
-        <div>
-          <div className="font-semibold text-ink">{i.subject}</div>
-          <div className="text-[11.5px] text-ink-muted">{i.campusName}</div>
-        </div>
-      ),
-    },
-    {
-      key: "reporter",
-      header: "Reporter",
-      render: (i) => (
-        <span className="text-[12.5px] text-ink-2">
-          {i.reporterName} · {i.reporterRole}
-        </span>
-      ),
-    },
-    {
-      key: "date",
-      header: "Date",
-      render: (i) => (
-        <span className="text-[12.5px] text-ink-2">{formatDate(i.date)}</span>
-      ),
-    },
-    {
-      key: "status",
-      header: "Status",
-      render: (i) => <Badge tone={STATUS_TONE[i.status]}>{i.status}</Badge>,
-    },
-    {
-      key: "action",
-      header: "Details",
-      render: (i) => (
-        <Button
-          size="sm"
-          variant="secondary"
-          onClick={() => openIssueDrawer(i)}
-        >
-          <Eye className="h-3.5 w-3.5" />
-          Open
-        </Button>
-      ),
-    },
-  ];
+  const { issues, ui, setUi } = useExecutive();
+  const { C } = useGpCampuses();
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const campusName = (id: string, fallback: string) => C.find((c) => c.id === id)?.name ?? fallback;
+  const filtered = issues.filter((i) => (ui.cfType === "all" || i.type === ui.cfType) && (ui.cfCamp === "all" || i.campus_id === ui.cfCamp));
+  const n = (st: IssueStatus) => issues.filter((i) => i.status === st).length;
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="font-display text-[22px] font-bold tracking-tight text-ink sm:text-[24px]">
-          Complaints &amp; Feedback
-        </h1>
-        <p className="mt-1 text-[13.5px] text-ink-2">
-          Review parent and staff complaints, suggestions, and feedback across
-          all campuses.
-        </p>
+    <>
+      <GpHead title="Complaints And Feedback" sub="Review parent and staff complaints, suggestions, and feedback across all campuses." />
+      <div className="stats">
+        <GpStat label="Open" value={n("Open")} sub="Awaiting a first response" />
+        <GpStat label="In review" value={n("In Review")} sub="Being handled by the campus" />
+        <GpStat label="Resolved" value={n("Resolved")} sub="Closed with a reply" />
       </div>
-
-      {/* Filter Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface p-4 shadow-sg-xs">
-        <div className="flex flex-wrap items-center gap-1.5">
-          {(["All", "Complaint", "Suggestion", "Feedback"] as const).map(
-            (t) => (
-              <button
-                key={t}
-                type="button"
-                onClick={() => setTypeFilter(t)}
-                className={`rounded-lg px-3 py-1.5 text-[12.5px] font-semibold transition ${
-                  typeFilter === t
-                    ? "bg-navy text-white"
-                    : "bg-fill-2 text-ink-2 hover:bg-fill"
-                }`}
-              >
-                {t}
-              </button>
-            )
-          )}
+      <div className="card">
+        <div className="card-head" style={{ flexWrap: "wrap", gap: 10 }}>
+          <div>
+            <h3>
+              <span className="h-ic t-red">
+                <Icon name="inbox" size={15} />
+              </span>
+              Complaints And Feedback ({filtered.length} of {issues.length})
+            </h3>
+            <p>From parents and staff at every campus</p>
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+            <Segx
+              opts={[
+                ["all", "All"],
+                ["Complaint", "Complaints"],
+                ["Suggestion", "Suggestions"],
+                ["Feedback", "Feedback"],
+              ]}
+              cur={ui.cfType}
+              onPick={(v) => setUi({ cfType: v })}
+            />
+            <select className="input" style={{ width: "auto", height: 34 }} value={ui.cfCamp} onChange={(e) => setUi({ cfCamp: e.target.value })} aria-label="Filter issues by campus">
+              <option value="all">All Campuses</option>
+              {C.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
+        <div className="table-wrap">
+          <table className="table">
+            <thead>
+              <tr>
+                <th>Type</th>
+                <th>Subject</th>
+                <th>Reporter</th>
+                <th>Date</th>
+                <th>Status</th>
+                <th className="r">Details</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filtered.length
+                ? filtered.map((i) => (
+                    <tr key={i.id} className="clickable" onClick={() => setActiveId(i.id)}>
+                      <td>
+                        <GpBadge t={i.type} kind={TYPE_KIND[i.type]} />
+                      </td>
+                      <td>
+                        <div className="strong">{i.subject}</div>
+                        <div className="sm muted">{campusName(i.campus_id, i.campusName)}</div>
+                      </td>
+                      <td className="sm">
+                        {i.reporterName} · {i.reporterRole}
+                      </td>
+                      <td className="nw">{fdate(i.date)}</td>
+                      <td>
+                        <GpBadge t={i.status} kind={STATUS_KIND[i.status]} />
+                      </td>
+                      <td className="r nw">
+                        <button
+                          type="button"
+                          className="btn btn-sm"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setActiveId(i.id);
+                          }}
+                        >
+                          <Icon name="eye" size={13} />
+                          Open
+                        </button>
+                      </td>
+                    </tr>
+                  ))
+                : tblEmpty(6, "No complaints or feedback match the selected filters.")}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <ComplaintDrawer issue={issues.find((x) => x.id === activeId) ?? null} campus={(id, f) => campusName(id, f)} onClose={() => setActiveId(null)} />
+    </>
+  );
+}
 
-        <select
-          aria-label="Filter Issues by Campus"
-          value={campusFilter}
-          onChange={(e) => setCampusFilter(e.target.value)}
-          className="h-9 rounded-lg border border-line-2 bg-fill-2 px-3 text-[12.5px] font-semibold text-ink focus:border-brand focus:bg-surface focus:outline-none"
-        >
-          <option value="All">All Campuses</option>
-          {campusStats.map((c) => (
-            <option key={c.campus_id} value={c.campus_id}>
-              {c.campusName}
-            </option>
-          ))}
+function ComplaintDrawer({ issue, campus, onClose }: { issue: ExecutiveIssue | null; campus: (id: string, fallback: string) => string; onClose: () => void }) {
+  const { updateIssue } = useExecutive();
+  const guard = useGuard();
+  const [st, setSt] = useState<IssueStatus>("Open");
+  const [resp, setResp] = useState("");
+  useEffect(() => {
+    if (!issue) return;
+    setSt(issue.status);
+    setResp(issue.response);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [issue?.id]);
+  if (!issue) return null;
+  const save = () => {
+    if (!guard()) return;
+    updateIssue(issue.id, { status: st, response: resp.trim() });
+    designToast(`Updated issue status to ${st}.`, "ok");
+    onClose();
+  };
+  return (
+    <DesignDrawer
+      open
+      onClose={onClose}
+      title="Issue Details"
+      sub={`${campus(issue.campus_id, issue.campusName)} · Submitted ${fdate(issue.date)}`}
+      foot={
+        <>
+          <button type="button" className="btn" onClick={onClose}>
+            <Icon name="x" size={15} />
+            Close
+          </button>
+          <button type="button" className="btn btn-primary" id="sg-save-issue-btn" onClick={save}>
+            <Icon name="save" size={15} />
+            Save Response
+          </button>
+        </>
+      }
+    >
+      <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 14 }}>
+        <GpBadge t={issue.type} kind={TYPE_KIND[issue.type]} />
+        <GpBadge t={issue.status} kind={STATUS_KIND[issue.status]} />
+      </div>
+      <div className="sg-boundary-grid" style={{ marginTop: 0, marginBottom: 16 }}>
+        <div className="sg-boundary-item">
+          <span>Reported By</span>
+          <b>{issue.reporterName}</b>
+        </div>
+        <div className="sg-boundary-item">
+          <span>Role</span>
+          <b>{issue.reporterRole}</b>
+        </div>
+      </div>
+      <div style={{ padding: "14px 16px", border: "1px solid var(--border)", borderRadius: 10, background: "var(--fill-2)", marginBottom: 16 }}>
+        <div className="strong" style={{ marginBottom: 6 }}>
+          {issue.subject}
+        </div>
+        <p style={{ margin: 0, fontSize: "13.5px", color: "var(--text)", lineHeight: 1.6 }}>{issue.detail}</p>
+      </div>
+      <div className="sg-field">
+        <label htmlFor="sg-issue-status">Status</label>
+        <select className="sg-input" id="sg-issue-status" value={st} onChange={(e) => setSt(e.target.value as IssueStatus)}>
+          <option value="Open">Open</option>
+          <option value="In Review">In Review</option>
+          <option value="Resolved">Resolved</option>
         </select>
       </div>
-
-      <section className="rounded-2xl border border-line bg-surface p-5 shadow-sg-xs">
-        <DataTable
-          columns={columns}
-          data={filtered}
-          rowKey={(i) => i.id}
-          emptyText="No complaints or feedback match the selected filters."
+      <div className="sg-field">
+        <label htmlFor="sg-issue-response">Response</label>
+        <textarea
+          className="sg-input"
+          id="sg-issue-response"
+          rows={4}
+          style={{ height: "auto", padding: "10px 12px", resize: "vertical" }}
+          placeholder="Write your response or instructions for the campus…"
+          value={resp}
+          onChange={(e) => setResp(e.target.value)}
         />
-      </section>
-
-      {/* Issue Details Drawer */}
-      <Drawer
-        open={Boolean(activeIssue)}
-        onClose={() => setActiveIssue(null)}
-        title="Issue Details"
-        subtitle={
-          activeIssue
-            ? `${activeIssue.campusName} · Submitted ${formatDate(activeIssue.date)}`
-            : undefined
-        }
-        footer={
-          <>
-            <Button variant="secondary" onClick={() => setActiveIssue(null)}>
-              Close
-            </Button>
-            <Button id="sg-save-issue-btn" onClick={handleSaveResponse}>
-              Save Response
-            </Button>
-          </>
-        }
-      >
-        {activeIssue ? (
-          <div className="space-y-5">
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge tone={TYPE_TONE[activeIssue.type]}>
-                {activeIssue.type}
-              </Badge>
-              <Badge tone="navy">
-                Reporter: {activeIssue.reporterName} ({activeIssue.reporterRole})
-              </Badge>
-            </div>
-
-            <div className="rounded-xl border border-line bg-fill-2 p-4">
-              <div className="font-display text-[15px] font-bold text-ink">
-                {activeIssue.subject}
-              </div>
-              <p className="mt-2 text-[13.5px] leading-relaxed text-ink-2">
-                {activeIssue.detail}
-              </p>
-            </div>
-
-            <div>
-              <label
-                htmlFor="sg-issue-status"
-                className="mb-1.5 block text-[12.5px] font-semibold text-ink-2"
-              >
-                Status
-              </label>
-              <select
-                id="sg-issue-status"
-                value={draftStatus}
-                onChange={(e) => setDraftStatus(e.target.value as IssueStatus)}
-                className="sg-modal-input"
-              >
-                <option value="Open">Open</option>
-                <option value="In Review">In Review</option>
-                <option value="Resolved">Resolved</option>
-              </select>
-            </div>
-
-            <div>
-              <label
-                htmlFor="sg-issue-response"
-                className="mb-1.5 block text-[12.5px] font-semibold text-ink-2"
-              >
-                Official Response
-              </label>
-              <textarea
-                id="sg-issue-response"
-                rows={4}
-                value={draftResponse}
-                onChange={(e) => setDraftResponse(e.target.value)}
-                placeholder="Write a clear response or resolution note…"
-                className="w-full rounded-[10px] border border-[#DDE3EC] bg-[#FBFCFE] p-3 text-[13.5px] text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15"
-              />
-            </div>
-          </div>
-        ) : null}
-      </Drawer>
-    </div>
+      </div>
+    </DesignDrawer>
   );
 }

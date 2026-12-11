@@ -1,173 +1,374 @@
 "use client";
 
-import React, { useMemo } from "react";
-import { AlertCircle, CheckCircle2, Wallet } from "lucide-react";
-import {
-  useExecutive,
-  type CampusFinanceSummary,
-} from "@/lib/services/executiveStore";
-import { downloadCSV, exportPrintPDF, formatPKR } from "@/lib/utils/format";
-import { Badge } from "@/components/ui/Badge";
-import { DataTable, type Column } from "@/components/ui/DataTable";
-import { ExportButtons } from "@/components/ui/ExportButtons";
-import { StatCard } from "@/components/ui/StatCard";
-import { useToast } from "@/components/ui/ToastProvider";
+/**
+ * Exact port of design P['gp-finance'] (executive-principal-locked.html): month / campus /
+ * expense-type filters, 4 KPI stats, fee + expense charts by campus, the month's expense
+ * records, campus fee collection summary and the read-only defaulters sample.
+ */
+
+import React, { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useExecutive, useGpCampuses } from "@/lib/services/executiveStore";
+import { Icon } from "@/components/design/Icon";
+import { Chart } from "@/components/design/kit";
+import { SER, colChart, fdate, monthLabel, tipAttr, usd } from "@/lib/design/charts";
+import { DEMO_TODAY } from "@/lib/services/authService";
+import { cvRate } from "@/lib/services/executiveCampus";
+import { GpBadge, GpHead, GpStat, kTick } from "@/components/executive/gpKit";
+import { AddExpenseModal } from "@/components/executive/ExecutiveOverlays";
+import { shortName } from "@/components/executive/ExecutiveOverview";
 
 export function FinanceSummaryView() {
-  const { campusStats } = useExecutive();
-  const { toast } = useToast();
-
-  const totals = useMemo(() => {
-    const billed = campusStats.reduce((a, c) => a + c.billedPKR, 0);
-    const collected = campusStats.reduce((a, c) => a + c.collectedPKR, 0);
-    const overdue = campusStats.reduce((a, c) => a + c.overduePKR, 0);
-    const rate = billed > 0 ? Math.round((collected / billed) * 100) : 0;
-    return { billed, collected, overdue, rate };
-  }, [campusStats]);
-
-  const handleCSV = () => {
-    downloadCSV("skolgrid-executive-finance.csv", [
-      ["Campus", "Students", "Billed (PKR)", "Collected (PKR)", "Overdue (PKR)", "Rate (%)"],
-      ...campusStats.map((c) => [
-        c.campusName,
-        c.studentsCount,
-        c.billedPKR,
-        c.collectedPKR,
-        c.overduePKR,
-        Math.round((c.collectedPKR / c.billedPKR) * 100),
-      ]),
-    ]);
-    toast("Network Finance CSV exported.", "ok");
+  const router = useRouter();
+  const { ui, setUi } = useExecutive();
+  const { C, V } = useGpCampuses();
+  const [expOpen, setExpOpen] = useState(false);
+  const thisMon = DEMO_TODAY.slice(0, 7);
+  const fCamp = ui.gpFinCamp || "all", fType = ui.gpFinType || "all", fMon = ui.gpFinMon || thisMon;
+  const monLbl = monthLabel(fMon);
+  const monMult = fMon === thisMon ? 1 : fMon === "2026-11" ? 0.92 : 0.85;
+  const items = C.map((c, i) => ({ c, v: V[i]! })).filter((x) => fCamp === "all" || x.c.id === fCamp);
+  const billed = Math.round(items.reduce((a, x) => a + x.v.fees.billed, 0) * monMult);
+  const got = Math.round(items.reduce((a, x) => a + x.v.fees.collected, 0) * monMult);
+  const allExp = items.flatMap((x) => x.v.expenses.map((e) => ({ ...e, campus: x.c.name })));
+  const decExp = allExp.filter((e) => String(e.date || "").startsWith(fMon) && (fType === "all" || e.type === fType));
+  const decTotal = decExp.reduce((a, e) => a + e.amount, 0);
+  const decOpEx = decExp.filter((e) => e.type === "OpEx").reduce((a, e) => a + e.amount, 0);
+  const decCapEx = decExp.filter((e) => e.type === "CapEx").reduce((a, e) => a + e.amount, 0);
+  const shortLabels = items.map((x) => shortName(x.c.name));
+  const campOpEx = items.map((x) => x.v.expenses.filter((e) => e.type === "OpEx" && String(e.date || "").startsWith(fMon)).reduce((a, e) => a + e.amount, 0));
+  const campCapEx = items.map((x) => x.v.expenses.filter((e) => e.type === "CapEx" && String(e.date || "").startsWith(fMon)).reduce((a, e) => a + e.amount, 0));
+  const billedC = items.map((x) => Math.round(x.v.fees.billed * monMult));
+  const gotC = items.map((x) => Math.round(x.v.fees.collected * monMult));
+  const defaultCid = fCamp !== "all" ? fCamp : undefined;
+  const inspect = (id: string) => {
+    setUi({ gpCampus: id, gpCampusOpen: true, gpCampusSub: null, gpStuCls: "all" });
+    router.push("/executive/campuses");
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
-
-  const handlePDF = () => {
-    exportPrintPDF(
-      "Executive Finance Summary",
-      "Network-wide PKR Billed vs. Collected across all campuses",
-      ["Campus", "Students", "Billed", "Collected", "Overdue"],
-      campusStats.map((c) => [
-        c.campusName,
-        c.studentsCount,
-        formatPKR(c.billedPKR),
-        formatPKR(c.collectedPKR),
-        formatPKR(c.overduePKR),
-      ])
-    );
-  };
-
-  const columns: Column<CampusFinanceSummary>[] = [
-    {
-      key: "campus",
-      header: "Campus",
-      render: (c) => <span className="font-semibold text-ink">{c.campusName}</span>,
-    },
-    {
-      key: "billed",
-      header: "Total Billed (PKR)",
-      render: (c) => <span className="font-semibold text-ink">{formatPKR(c.billedPKR)}</span>,
-    },
-    {
-      key: "collected",
-      header: "Collected (PKR)",
-      render: (c) => (
-        <span className="font-bold text-emerald-700">
-          {formatPKR(c.collectedPKR)}
-        </span>
-      ),
-    },
-    {
-      key: "overdue",
-      header: "Pending / Overdue",
-      render: (c) => (
-        <span className="font-semibold text-amber-700">
-          {formatPKR(c.overduePKR)}
-        </span>
-      ),
-    },
-    {
-      key: "rate",
-      header: "Collection Rate",
-      render: (c) => {
-        const pct = Math.round((c.collectedPKR / c.billedPKR) * 100);
-        return <Badge tone={pct >= 90 ? "green" : "amber"}>{pct}%</Badge>;
-      },
-    },
-  ];
+  // The design's defaulter sample names its 2nd, 3rd and 1st campus.
+  const cn = (i: number) => C[i]?.name ?? "";
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="font-display text-[22px] font-bold tracking-tight text-ink sm:text-[24px]">
-            Finance Summary
-          </h1>
-          <p className="mt-1 text-[13.5px] text-ink-2">
-            Consolidated PKR billing, fee collections, and pending dues across
-            all campuses.
-          </p>
+    <>
+      <GpHead
+        title="Fees And Expenses"
+        sub={`Executive fee revenue and OpEx / CapEx expenses for ${monLbl} across campuses.`}
+        actions={
+          <>
+            <button type="button" className="btn btn-primary" onClick={() => setExpOpen(true)}>
+              <Icon name="plus" size={14} />
+              Add Expense
+            </button>
+            <button type="button" className="btn" onClick={() => router.push("/executive")}>
+              Back To Overview
+            </button>
+          </>
+        }
+      />
+      <div className="card mb" style={{ padding: "12px 18px" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+          <span className="strong sm" style={{ color: "var(--navy)" }}>
+            Filter Revenue &amp; Expenses:
+          </span>
+          <input type="month" className="input" style={{ width: "auto", height: 34, fontWeight: 600 }} value={fMon} onChange={(e) => setUi({ gpFinMon: e.target.value })} aria-label="Select month" />
+          <select className="input" style={{ width: "auto", height: 34 }} value={fCamp} onChange={(e) => setUi({ gpFinCamp: e.target.value })} aria-label="Filter by campus">
+            <option value="all">All Campuses</option>
+            {C.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+          <select className="input" style={{ width: "auto", height: 34 }} value={fType} onChange={(e) => setUi({ gpFinType: e.target.value })} aria-label="Filter expense type">
+            <option value="all">All Expense Types (OpEx And CapEx)</option>
+            <option value="OpEx">OpEx Only</option>
+            <option value="CapEx">CapEx Only</option>
+          </select>
+          <span className="grow" />
+          <button type="button" className="btn btn-sm" onClick={() => setUi({ gpFinMon: thisMon, gpFinCamp: "all", gpFinType: "all" })}>
+            Reset
+          </button>
         </div>
-        <ExportButtons onCSV={handleCSV} onPDF={handlePDF} />
       </div>
-
-      <section className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <StatCard
-          label="Total Network Billed"
-          value={formatPKR(totals.billed)}
-          subtitle="December 2026 billing cycle"
-          icon={<Wallet className="h-4 w-4" />}
-          tone="navy"
-        />
-        <StatCard
-          label="Total Collected"
-          value={formatPKR(totals.collected)}
-          subtitle={`${totals.rate}% overall collection rate`}
-          icon={<CheckCircle2 className="h-4 w-4" />}
-          tone="green"
-        />
-        <StatCard
-          label="Pending & Overdue"
-          value={formatPKR(totals.overdue)}
-          subtitle="Across 3 campuses"
-          icon={<AlertCircle className="h-4 w-4" />}
-          tone="amber"
-        />
-      </section>
-
-      {/* Progress Bars by Campus */}
-      <section className="rounded-2xl border border-line bg-surface p-5 shadow-sg-xs">
-        <h2 className="mb-4 font-display text-[16px] font-bold text-ink">
-          Campus Collection Progress
-        </h2>
-        <div className="space-y-4">
-          {campusStats.map((c) => {
-            const pct = Math.round((c.collectedPKR / c.billedPKR) * 100);
-            return (
-              <div key={c.campus_id}>
-                <div className="mb-1.5 flex items-center justify-between text-[13px]">
-                  <span className="font-semibold text-ink">{c.campusName}</span>
-                  <span className="font-mono font-semibold text-ink-2">
-                    {formatPKR(c.collectedPKR)} / {formatPKR(c.billedPKR)} ({pct}%)
-                  </span>
-                </div>
-                <div className="h-2.5 w-full overflow-hidden rounded-full bg-fill">
-                  <div
-                    className="h-full rounded-full bg-emerald-600 transition-all"
-                    style={{ width: `${pct}%` }}
-                  />
-                </div>
-              </div>
-            );
-          })}
+      <div className="stats">
+        <GpStat label={`${monLbl} fee revenue`} value={usd(got)} sub={`${billed ? Math.round((got / billed) * 100) : 0}% of ${usd(billed)} billed`} />
+        <GpStat label={`${monLbl} expenses`} value={usd(decTotal)} sub={`OpEx ${usd(decOpEx)} · CapEx ${usd(decCapEx)}`} />
+        <GpStat label="Pending fees (PKR)" value={usd(Math.max(0, billed - got))} sub={`Uncollected balance in ${monLbl}`} />
+        <GpStat label={`Net surplus (${monLbl})`} value={usd(got - decTotal)} sub={`Collected minus ${monLbl} expenses`} />
+      </div>
+      <div className="grid-2 mb sa-top">
+        <div className="card">
+          <div className="card-head">
+            <div>
+              <h3>
+                <span className="h-ic t-green">
+                  <Icon name="chart" size={15} />
+                </span>
+                {monLbl} Fee Revenue By Campus
+              </h3>
+              <p>Billed vs. collected in PKR</p>
+            </div>
+            <div className="ch-legend">
+              <span>
+                <i style={{ background: SER.b }} />
+                Billed
+              </span>
+              <span>
+                <i style={{ background: SER.a }} />
+                Collected
+              </span>
+            </div>
+          </div>
+          <div className="card-body">
+            <Chart
+              svg={colChart({
+                h: 190,
+                labels: shortLabels,
+                series: [
+                  { name: "Billed", color: SER.b, data: billedC },
+                  { name: "Collected", color: SER.a, data: gotC },
+                ],
+                fmt: usd,
+                tickFmt: kTick,
+                tips: (i) => tipAttr(`${items[i]!.c.name} · ${monLbl}`, [[SER.b, "Billed", usd(billedC[i]!)], [SER.a, "Collected", usd(gotC[i]!)], ["", "Rate", cvRate(items[i]!.v) + "%"]]),
+                aria: `${monLbl} fee revenue by campus`,
+              })}
+            />
+          </div>
         </div>
-      </section>
-
-      <section className="rounded-2xl border border-line bg-surface p-5 shadow-sg-xs">
-        <DataTable
-          columns={columns}
-          data={campusStats}
-          rowKey={(c) => c.campus_id}
-        />
-      </section>
-    </div>
+        <div className="card">
+          <div className="card-head">
+            <div>
+              <h3>
+                <span className="h-ic t-amber">
+                  <Icon name="receipt" size={15} />
+                </span>
+                {monLbl} Expenses By Campus
+              </h3>
+              <p>OpEx vs. CapEx spending in PKR</p>
+            </div>
+            <div className="ch-legend">
+              <span>
+                <i style={{ background: SER.a }} />
+                OpEx
+              </span>
+              <span>
+                <i style={{ background: SER.b }} />
+                CapEx
+              </span>
+            </div>
+          </div>
+          <div className="card-body">
+            <Chart
+              svg={colChart({
+                h: 190,
+                labels: shortLabels,
+                series: [
+                  { name: "OpEx", color: SER.a, data: campOpEx },
+                  { name: "CapEx", color: SER.b, data: campCapEx },
+                ],
+                stacked: true,
+                fmt: usd,
+                tickFmt: kTick,
+                tips: (i) => tipAttr(`${items[i]!.c.name} · ${monLbl}`, [[SER.a, "OpEx", usd(campOpEx[i]!)], [SER.b, "CapEx", usd(campCapEx[i]!)], ["", "Total", usd(campOpEx[i]! + campCapEx[i]!)]]),
+                aria: `${monLbl} expenses by campus`,
+              })}
+            />
+          </div>
+        </div>
+      </div>
+      <div className="card mb">
+        <div className="card-head" style={{ flexWrap: "wrap", gap: 10 }}>
+          <div>
+            <h3>
+              <span className="h-ic t-amber">
+                <Icon name="receipt" size={15} />
+              </span>
+              {monLbl} Expenses By Campus (OpEx And CapEx)
+            </h3>
+            <p>
+              Showing {decExp.length} recorded expense{decExp.length === 1 ? "" : "s"} for {monLbl}
+            </p>
+          </div>
+          <button type="button" className="btn btn-sm btn-primary" onClick={() => setExpOpen(true)}>
+            <Icon name="plus" size={13} />
+            Add Expense
+          </button>
+        </div>
+        <div className="table-wrap">
+          <table className="table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Campus</th>
+                <th>Type</th>
+                <th>Category And Description</th>
+                <th className="r">Amount (PKR)</th>
+              </tr>
+            </thead>
+            <tbody>
+              {decExp.length ? (
+                decExp.slice(0, 5).map((e, k) => (
+                  <tr key={`${e.campus}-${e.date}-${k}`}>
+                    <td className="nw">{fdate(e.date)}</td>
+                    <td className="strong">{e.campus}</td>
+                    <td>
+                      <span className={`pill ${e.type === "OpEx" ? "st-Grace" : "st-Active"}`} style={{ height: 22, fontSize: 11 }}>
+                        {e.type}
+                      </span>
+                    </td>
+                    <td>
+                      <div className="strong">{e.cat}</div>
+                      <div className="sm muted">{e.desc}</div>
+                    </td>
+                    <td className="r strong">{usd(e.amount)}</td>
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td colSpan={5} className="empty-row">
+                    No December 2026 expenses match the selected filters.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div className="card mb">
+        <div className="card-head">
+          <div>
+            <h3>
+              <span className="h-ic t-green">
+                <Icon name="wallet" size={15} />
+              </span>
+              Campus Fee Collection Summary
+            </h3>
+            <p>December 2026 billing and collection rate per campus</p>
+          </div>
+        </div>
+        <div className="table-wrap">
+          <table className="table">
+            <thead>
+              <tr>
+                <th>Campus</th>
+                <th>Students</th>
+                <th>Billed (PKR)</th>
+                <th>Collected (PKR)</th>
+                <th>Collection Rate</th>
+                <th className="r">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {items.map((x) => (
+                <tr key={x.c.id}>
+                  <td className="strong">{x.c.name}</td>
+                  <td>{x.v.students}</td>
+                  <td>{usd(x.v.fees.billed)}</td>
+                  <td className="strong">{usd(x.v.fees.collected)}</td>
+                  <td>
+                    <GpBadge t={cvRate(x.v) + "%"} kind={cvRate(x.v) >= 85 ? "green" : "amber"} />
+                  </td>
+                  <td className="r">
+                    <button type="button" className="btn btn-sm" onClick={() => inspect(x.c.id)}>
+                      Inspect Campus
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div className="card">
+        <div className="card-head">
+          <div>
+            <h3>
+              <span className="h-ic t-red">
+                <Icon name="alert" size={15} />
+              </span>
+              Fee Defaulters And Parent WhatsApp Reminders (Read-Only)
+            </h3>
+            <p>3 sample overdue accounts across campuses and latest parent WhatsApp delivery status</p>
+          </div>
+        </div>
+        <div className="table-wrap">
+          <table className="table">
+            <thead>
+              <tr>
+                <th>Voucher</th>
+                <th>Student And Campus</th>
+                <th>Overdue (PKR)</th>
+                <th>Parent WhatsApp Status</th>
+                <th>Billing State</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td className="mono">V-2026-104</td>
+                <td>
+                  <div className="strong">Zara Siddiqui</div>
+                  <div className="sm muted">{cn(1)} · Class One-B</div>
+                </td>
+                <td className="strong" style={{ color: "var(--red-tx)" }}>
+                  PKR 12,500
+                </td>
+                <td>
+                  <span className="pill st-Grace" style={{ height: 22, fontSize: 11 }}>
+                    Defaulter Reminder Sent
+                  </span>
+                </td>
+                <td>
+                  <GpBadge t="Overdue" kind="red" />
+                </td>
+              </tr>
+              <tr>
+                <td className="mono">V-2026-112</td>
+                <td>
+                  <div className="strong">Bilal Hassan</div>
+                  <div className="sm muted">{cn(2)} · Class One-C</div>
+                </td>
+                <td className="strong" style={{ color: "var(--red-tx)" }}>
+                  PKR 14,000
+                </td>
+                <td>
+                  <span className="pill st-Grace" style={{ height: 22, fontSize: 11 }}>
+                    Voucher Created WhatsApp
+                  </span>
+                </td>
+                <td>
+                  <GpBadge t="Overdue" kind="red" />
+                </td>
+              </tr>
+              <tr>
+                <td className="mono">V-2026-098</td>
+                <td>
+                  <div className="strong">
+                    Ayaan Malik{" "}
+                    <span className="pill st-Active" style={{ height: 19, fontSize: 10, marginLeft: 4 }}>
+                      2 Siblings
+                    </span>
+                  </div>
+                  <div className="sm muted">{cn(0)} · Class One-A</div>
+                </td>
+                <td className="strong" style={{ color: "var(--green-tx)" }}>
+                  PKR 0
+                </td>
+                <td>
+                  <span className="pill st-Active" style={{ height: 22, fontSize: 11 }}>
+                    Payment Received WhatsApp
+                  </span>
+                </td>
+                <td>
+                  <GpBadge t="Paid" kind="green" />
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <AddExpenseModal open={expOpen} onClose={() => setExpOpen(false)} defaultCid={defaultCid} />
+    </>
   );
 }

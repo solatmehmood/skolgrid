@@ -1,244 +1,185 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
-import { Printer, Receipt, Wallet } from "lucide-react";
-import type { FeePayment } from "@/lib/types/domain";
-import { useAccountant } from "@/lib/services/accountantStore";
-import {
-  downloadCSV,
-  exportPrintPDF,
-  formatDate,
-  formatPKR,
-} from "@/lib/utils/format";
-import { Badge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
-import { DataTable, type Column } from "@/components/ui/DataTable";
-import { DatePicker } from "@/components/ui/DatePicker";
-import { ExportButtons } from "@/components/ui/ExportButtons";
-import { Modal } from "@/components/ui/Modal";
-import { StatCard } from "@/components/ui/StatCard";
-import { useToast } from "@/components/ui/ToastProvider";
+/** Accountant Collections And Receipts — exact port of design P['ac-collections'] (accountant-locked.html). */
+
+import React from "react";
+import { useRouter } from "next/navigation";
+import { Icon } from "@/components/design/Icon";
+import { Badge } from "@/components/design/kit";
+import { fdate, monthLabel } from "@/lib/design/charts";
+import { AcHead, AdExportBtn, AdStat, DateWrap, StatClick, collList, money, pf, runExport, sgCSV, sgPDF } from "@/components/accountant/acKit";
+import { cBal, cStatus, useAcUi, useAcView } from "@/components/accountant/acUi";
+
+const METHODS = ["Cash", "Bank Transfer", "Online (1Link)", "Card", "Cheque"];
 
 export function CollectionsView() {
-  const { payments, getStudent } = useAccountant();
-  const { toast } = useToast();
-
-  const [month, setMonth] = useState("");
-  const [methodFilter, setMethodFilter] = useState<FeePayment["method"] | "All">("All");
-  const [activeReceipt, setActiveReceipt] = useState<FeePayment | null>(null);
-
-  const filtered = useMemo(() => {
-    return payments.filter((p) => {
-      if (month && !p.date.startsWith(month)) return false;
-      if (methodFilter !== "All" && p.method !== methodFilter) return false;
-      return true;
-    });
-  }, [methodFilter, month, payments]);
-
-  const totalCollected = filtered.reduce((a, p) => a + p.amount, 0);
-
-  const handleCSV = () => {
-    downloadCSV("skolgrid-collections.csv", [
-      ["Receipt", "Challan", "Student", "Date", "Method", "Amount (PKR)"],
-      ...filtered.map((p) => [
-        p.id,
-        p.challan_id,
-        getStudent(p.student_id)?.name ?? p.student_id,
-        p.date,
-        p.method,
-        p.amount,
-      ]),
-    ]);
-    toast("Collections CSV exported.", "ok");
-  };
-
-  const handlePDF = () => {
-    exportPrintPDF(
-      "Fee Collections & Receipts",
-      `Campus 1 — DHA · ${filtered.length} receipts · Total ${formatPKR(totalCollected)}`,
-      ["Receipt", "Challan", "Student", "Date", "Method", "Amount"],
-      filtered.map((p) => [
-        p.id,
-        p.challan_id,
-        getStudent(p.student_id)?.name ?? p.student_id,
-        formatDate(p.date),
-        p.method,
-        formatPKR(p.amount),
-      ])
+  const router = useRouter();
+  const v = useAcView();
+  const { ui, setUi, open, log } = useAcUi();
+  const pay = v.payments.slice().sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
+  const sum = (arr: typeof pay) => arr.reduce((a, p) => a + p.amount, 0);
+  const out = v.challans.reduce((a, c) => a + cBal(c), 0);
+  const list = collList(v, ui);
+  const collMo = ui.collM && ui.collM !== "all" ? ui.collM : "";
+  const hasCollF = !!collMo || ui.collMeth !== "all" || ui.collCls !== "all" || !!ui.collQ.trim();
+  const curM = v.today.slice(0, 7), cm = v.challans.filter((c) => c.month === curM), openCm = cm.filter((c) => cBal(c) > 0);
+  const older = v.challans.filter((c) => c.month < curM && cBal(c) > 0);
+  const tp = pay.filter((p) => p.date === v.today), mp = pay.filter((p) => p.date.startsWith(curM));
+  const selMonth = (m: string) => setUi({ collM: m || "all" });
+  const csv = () =>
+    sgCSV(
+      `ilmchain-collections-${ui.collM || "all"}.csv`,
+      [["Receipt ID", "Date", "Student", "Class", "Challan", "Month", "Method", "Amount (PKR)"], ...list.map((p) => {
+        const s = v.stu(p.student_id), c = v.challan(p.challan_id);
+        return [p.id, p.date, s?.name ?? "", s?.className ?? "", p.challan_id, c ? monthLabel(c.month) : "", p.method, p.amount];
+      })],
+      `Collections exported (${list.length} receipts).`
     );
-  };
-
-  const columns: Column<FeePayment>[] = [
-    {
-      key: "id",
-      header: "Receipt No.",
-      render: (p) => (
-        <button
-          type="button"
-          onClick={() => setActiveReceipt(p)}
-          className="font-mono text-[12.5px] font-bold text-brand hover:underline"
-        >
-          {p.id}
-        </button>
-      ),
-    },
-    {
-      key: "ch",
-      header: "Challan",
-      render: (p) => <span className="font-mono text-[12px] text-ink-2">{p.challan_id}</span>,
-    },
-    {
-      key: "stu",
-      header: "Student",
-      render: (p) => {
-        const st = getStudent(p.student_id);
-        return (
-          <div>
-            <div className="font-semibold text-ink">{st?.name ?? p.student_id}</div>
-            <div className="text-[11.5px] text-ink-muted">{st?.className}</div>
-          </div>
-        );
-      },
-    },
-    {
-      key: "date",
-      header: "Date",
-      render: (p) => <span className="text-[12.5px] text-ink-2">{formatDate(p.date)}</span>,
-    },
-    {
-      key: "method",
-      header: "Method",
-      render: (p) => <Badge tone="blue">{p.method}</Badge>,
-    },
-    {
-      key: "amt",
-      header: "Amount (PKR)",
-      render: (p) => <span className="font-bold text-emerald-700">{formatPKR(p.amount)}</span>,
-    },
-    {
-      key: "act",
-      header: "Receipt",
-      render: (p) => (
-        <Button size="sm" variant="secondary" onClick={() => setActiveReceipt(p)}>
-          View
-        </Button>
-      ),
-    },
-  ];
+  const pdf = () =>
+    sgPDF(v, "Collections & Receipts Report", `${collMo ? monthLabel(collMo) : "All Months"} · ${list.length} receipts`, ["Receipt", "Date", "Student", "Class", "Challan", "Method", "Amount"], list.map((p) => {
+      const s = v.stu(p.student_id);
+      return [p.id, fdate(p.date), s?.name ?? "", s?.className ?? "", p.challan_id, p.method, money(p.amount)];
+    }));
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="font-display text-[22px] font-bold tracking-tight text-ink sm:text-[24px]">
-            Collections &amp; Receipts
-          </h1>
-          <p className="mt-1 text-[13.5px] text-ink-2">
-            Verified PKR fee payments and printable student receipts.
-          </p>
-        </div>
-        <ExportButtons onCSV={handleCSV} onPDF={handlePDF} />
-      </div>
-
-      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <StatCard
-          label="Total Collected"
-          value={formatPKR(totalCollected)}
-          subtitle={`${filtered.length} matching receipts`}
-          icon={<Wallet className="h-4 w-4" />}
-          tone="green"
-        />
-        <StatCard
-          label="Receipts Issued"
-          value={`${filtered.length}`}
-          subtitle="Click any receipt ID to print"
-          icon={<Receipt className="h-4 w-4" />}
-          tone="navy"
-        />
-      </section>
-
-      <div className="flex flex-wrap items-center gap-2.5 rounded-2xl border border-line bg-surface p-4 shadow-sg-xs">
-        <DatePicker
-          mode="month"
-          value={month}
-          onChange={setMonth}
-          placeholder="Select Month"
-          ariaLabel="Filter collections by month"
-        />
-        <select
-          aria-label="Filter by Payment Method"
-          value={methodFilter}
-          onChange={(e) =>
-            setMethodFilter(e.target.value as FeePayment["method"] | "All")
-          }
-          className="h-[38px] rounded-[10px] border border-[#DDE3EC] bg-[#FBFCFE] px-3 text-[13px] font-semibold text-ink focus:border-brand focus:outline-none"
-        >
-          <option value="All">All Methods</option>
-          <option value="Bank Transfer">Bank Transfer</option>
-          <option value="Cash">Cash</option>
-          <option value="Online (1Link)">Online (1Link)</option>
-          <option value="Card">Card</option>
-          <option value="Cheque">Cheque</option>
-        </select>
-      </div>
-
-      <section className="rounded-2xl border border-line bg-surface p-5 shadow-sg-xs">
-        <DataTable
-          columns={columns}
-          data={filtered}
-          rowKey={(p) => p.id}
-          emptyText="No payments recorded for the selected filters."
-        />
-      </section>
-
-      <Modal
-        open={Boolean(activeReceipt)}
-        onClose={() => setActiveReceipt(null)}
-        title={`Official Fee Receipt · ${activeReceipt?.id ?? ""}`}
-        subtitle="Beaconwood Academy · Campus 1 — DHA · Session 2026–27"
-        footer={
+    <>
+      <AcHead
+        v={v}
+        title="Collections And Receipts"
+        sub="Record full or partial payments against challans and issue printable receipts."
+        actions={
           <>
-            <Button variant="secondary" onClick={() => setActiveReceipt(null)}>
-              Close
-            </Button>
-            <Button onClick={() => window.print()}>
-              <Printer className="h-3.5 w-3.5" />
-              Print Receipt
-            </Button>
+            <AdExportBtn onClick={() => runExport("payments", v, ui, log)} />
+            <button type="button" className="btn" onClick={csv}>
+              <Icon name="download" size={14} />
+              CSV
+            </button>
+            <button type="button" className="btn" onClick={pdf}>
+              <Icon name="file" size={14} />
+              PDF
+            </button>
+            <button type="button" className="btn btn-primary" onClick={() => open({ kind: "pay" })}>
+              <Icon name="wallet" size={14} />
+              Record Payment
+            </button>
           </>
         }
-      >
-        {activeReceipt ? (
-          <div className="space-y-2 rounded-xl border border-line bg-fill-2 p-4 text-[13px]">
-            <div className="flex justify-between">
-              <span className="text-ink-2">Student</span>
-              <span className="font-semibold text-ink">
-                {getStudent(activeReceipt.student_id)?.name}
-              </span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-ink-2">Challan Reference</span>
-              <span className="font-mono font-semibold text-ink">
-                {activeReceipt.challan_id}
-              </span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-ink-2">Payment Date</span>
-              <span className="font-semibold text-ink">
-                {formatDate(activeReceipt.date)}
-              </span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-ink-2">Method</span>
-              <Badge tone="blue">{activeReceipt.method}</Badge>
-            </div>
-            <div className="flex justify-between border-t border-line pt-2.5 text-[15px] font-bold text-emerald-700">
-              <span>Amount Received</span>
-              <span className="font-mono">{formatPKR(activeReceipt.amount)}</span>
-            </div>
+      />
+      <div className="stats mb">
+        <StatClick onClick={() => selMonth(curM)}>
+          <AdStat label="Collected today" value={money(sum(tp))} sub={pf(`${tp.length} receipts · ${fdate(v.today)}`)} />
+        </StatClick>
+        <StatClick onClick={() => selMonth(curM)}>
+          <AdStat label="Collected in December" value={money(sum(mp))} sub={pf(`${mp.length} receipts`)} />
+        </StatClick>
+        <StatClick onClick={() => router.push("/accountant/challans")}>
+          <AdStat label="Outstanding (Dec)" value={money(cm.reduce((a, c) => a + cBal(c), 0))} sub={pf(`${openCm.length} of ${cm.length} vouchers unpaid`)} />
+        </StatClick>
+        <StatClick onClick={() => router.push("/accountant/defaulters")}>
+          <AdStat label="Outstanding (all months)" value={money(out)} sub={`${v.challans.filter((c) => cBal(c) > 0).length} open · ${money(older.reduce((a, c) => a + cBal(c), 0))} older`} />
+        </StatClick>
+      </div>
+      <div className="card">
+        <div className="toolbar" style={{ flexWrap: "wrap", gap: 8 }}>
+          <div className="search">
+            <Icon name="search" size={15} />
+            <input type="search" placeholder="Search receipt, challan or student…" value={ui.collQ} onChange={(e) => setUi({ collQ: e.target.value })} aria-label="Search receipts" />
           </div>
-        ) : null}
-      </Modal>
-    </div>
+          <DateWrap type="month" title="Filter receipts by any month" ariaLabel="Payment month" width={148} value={collMo} label={collMo ? monthLabel(collMo) : "Select Month"} onChange={selMonth} />
+          <select name="meth" value={ui.collMeth} onChange={(e) => setUi({ collMeth: e.target.value })} aria-label="Payment method">
+            <option value="all">All methods</option>
+            {METHODS.map((m) => (
+              <option key={m} value={m}>
+                {m}
+              </option>
+            ))}
+          </select>
+          <select name="cls" value={ui.collCls} onChange={(e) => setUi({ collCls: e.target.value })} aria-label="Class">
+            <option value="all">All classes</option>
+            {v.classLabels.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+          {hasCollF ? (
+            <button type="button" className="btn btn-sm btn-ghost" onClick={() => setUi({ collM: "all", collMeth: "all", collCls: "all", collQ: "" })}>
+              <Icon name="x" size={13} />
+              Reset
+            </button>
+          ) : null}
+          <span className="grow" />
+          <span className="sm muted">
+            {pf(`${list.length} receipts`)} · <b className="strong">{money(list.reduce((a, p) => a + p.amount, 0))}</b>
+          </span>
+        </div>
+        <div className="table-wrap">
+          <table className="table">
+            <thead>
+              <tr>
+                <th>Receipt</th>
+                <th>Date</th>
+                <th>Student</th>
+                <th>Challan</th>
+                <th>Method</th>
+                <th>Amount</th>
+                <th>Challan Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {list.length ? (
+                list.slice(0, 60).map((p) => {
+                  const s = v.stu(p.student_id), c = v.challan(p.challan_id);
+                  const st = c ? cStatus(c) : "Due";
+                  return (
+                    <tr className="clickable" key={p.id} onClick={() => open({ kind: "receipt", id: p.id })}>
+                      <td className="mono nw strong">{p.id}</td>
+                      <td className="nw">{fdate(p.date)}</td>
+                      <td>
+                        <div className="cell-title nw">{s?.name}</div>
+                        <div className="cell-sub">{s?.className}</div>
+                      </td>
+                      <td>
+                        <span className="mono">{p.challan_id}</span>
+                        <div className="cell-sub">{c ? monthLabel(c.month) : ""}</div>
+                      </td>
+                      <td className="nw">
+                        <span className="chip">{p.method}</span>
+                      </td>
+                      <td className="nw strong" style={{ color: "var(--emerald)" }}>
+                        {money(p.amount)}
+                      </td>
+                      <td>
+                        <Badge>{st}</Badge>
+                      </td>
+                      <td>
+                        <button
+                          className="btn btn-sm"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            open({ kind: "receipt", id: p.id });
+                          }}
+                        >
+                          <Icon name="eye" size={13} />
+                          Receipt
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })
+              ) : (
+                <tr>
+                  <td colSpan={8}>
+                    <div className="empty-row">No receipts match these filters.</div>
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+        {list.length > 60 ? <div className="card-foot">Showing latest 60 of {list.length} receipts. Use search or month filter to narrow down.</div> : null}
+      </div>
+    </>
   );
 }

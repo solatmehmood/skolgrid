@@ -36,13 +36,13 @@ function SkolBuddyMascot({ size = 30 }: { size?: number }) {
       {/* Graduation Cap / Gold Antenna Spark */}
       <path
         d="M20 4L30 8.5L20 13L10 8.5L20 4Z"
-        fill="#FBBF24"
-        stroke="#F59E0B"
+        fill="var(--bot-gold)"
+        stroke="var(--bot-amber)"
         strokeWidth="1.1"
         strokeLinejoin="round"
       />
-      <path d="M29 9V14" stroke="#FBBF24" strokeWidth="1.5" strokeLinecap="round" />
-      <circle cx="29" cy="14.5" r="1.4" fill="#FBBF24" />
+      <path d="M29 9V14" stroke="var(--bot-gold)" strokeWidth="1.5" strokeLinecap="round" />
+      <circle cx="29" cy="14.5" r="1.4" fill="var(--bot-gold)" />
       {/* Bot Head */}
       <rect
         x="7"
@@ -50,20 +50,20 @@ function SkolBuddyMascot({ size = 30 }: { size?: number }) {
         width="26"
         height="21"
         rx="9"
-        fill="#FFFFFF"
+        fill="var(--surface)"
         fillOpacity="0.16"
-        stroke="#FFFFFF"
+        stroke="var(--surface)"
         strokeWidth="1.75"
       />
       {/* Visor */}
-      <rect x="11" y="17.5" width="18" height="10" rx="5" fill="#0F172A" />
+      <rect x="11" y="17.5" width="18" height="10" rx="5" fill="var(--text)" />
       {/* Animated Blinking Eyes */}
-      <circle className="sg-bot-eye" cx="16.5" cy="22.5" r="2.1" fill="#38BDF8" />
-      <circle className="sg-bot-eye" cx="23.5" cy="22.5" r="2.1" fill="#38BDF8" />
+      <circle className="sg-bot-eye" cx="16.5" cy="22.5" r="2.1" fill="var(--bot-accent)" />
+      <circle className="sg-bot-eye" cx="23.5" cy="22.5" r="2.1" fill="var(--bot-accent)" />
       {/* Friendly Smile */}
       <path
         d="M16.5 30.2C17.6 31.3 22.4 31.3 23.5 30.2"
-        stroke="#FBBF24"
+        stroke="var(--bot-gold)"
         strokeWidth="1.6"
         strokeLinecap="round"
       />
@@ -71,7 +71,7 @@ function SkolBuddyMascot({ size = 30 }: { size?: number }) {
   );
 }
 
-export function SkolGridAssistant() {
+export function IlmchainAssistant() {
   const { session, activeSchool } = useAuth();
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState("");
@@ -184,7 +184,7 @@ export function SkolGridAssistant() {
           id="sg-ai-panel"
           role="dialog"
           aria-label={`${botName} Role-Scoped AI Assistant`}
-          className="sg-bot-pop fixed inset-x-3 bottom-[70px] z-50 flex h-[520px] max-h-[76vh] flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-sg-lg md:inset-x-auto md:bottom-5 md:right-5 md:w-[385px]"
+          className="sg-bot-pop fixed inset-x-3 bottom-[70px] z-50 flex h-[520px] max-h-[76vh] flex-col overflow-hidden rounded-[var(--card-radius)] border border-line bg-surface shadow-sg-lg md:inset-x-auto md:bottom-5 md:right-5 md:w-[385px]"
         >
           {/* Header with Animated Mascot */}
           <div className="flex items-center justify-between gap-2 bg-gradient-to-r from-navy to-navy-2 px-4 py-3 text-white">

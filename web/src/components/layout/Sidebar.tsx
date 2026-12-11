@@ -3,10 +3,10 @@
 import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { X } from "lucide-react";
-import type { NavItem } from "@/lib/config/navigation";
-import { DEFAULT_SESSION } from "@/lib/services/mockData";
+import { Globe, X } from "lucide-react";
+import type { NavBadgeTone, NavItem } from "@/lib/config/navigation";
 import { NavIcon } from "@/components/layout/NavIcon";
+import { SchoolCrest } from "@/components/layout/SchoolCrest";
 
 export interface SidebarProps {
   items: NavItem[];
@@ -15,8 +15,20 @@ export interface SidebarProps {
   onCloseMobile: () => void;
   scopeTitle: string;
   scopeSubtitle: string;
-  accentColor: string;
+  scopeMeta?: string;
+  isPlatform?: boolean;
+  logoUrl?: string;
+  /** Live count overrides per nav item id (design-preview .nav-count). */
+  navCounts?: Record<string, number>;
 }
+
+// Visual spec measured from design-preview/*-locked.html (.sidebar, .nav-item, .nav-ind, .nav-grp).
+// Colors resolve to --shell-* tokens in src/styles/tokens.css.
+const BADGE_TONE: Record<NavBadgeTone, string> = {
+  neutral: "bg-[var(--shell-nav-count-bg)] text-[var(--shell-nav-count-text)]",
+  red: "bg-[var(--shell-nav-count-red)] text-white",
+  amber: "bg-[var(--shell-nav-count-amber)] text-[var(--shell-nav-count-amber-text)]",
+};
 
 export function Sidebar({
   items,
@@ -25,24 +37,66 @@ export function Sidebar({
   onCloseMobile,
   scopeTitle,
   scopeSubtitle,
-  accentColor,
+  scopeMeta,
+  isPlatform = false,
+  logoUrl,
+  navCounts,
 }: SidebarProps) {
   const pathname = usePathname();
-  const mainItems = items.filter((i) => i.section !== "system");
-  const systemItems = items.filter((i) => i.section === "system");
+
+  const groups = items.reduce<{ label?: string; items: NavItem[] }[]>(
+    (acc, item) => {
+      const last = acc[acc.length - 1];
+      if (last && last.label === item.group) last.items.push(item);
+      else acc.push({ label: item.group, items: [item] });
+      return acc;
+    },
+    []
+  );
 
   const isItemActive = (item: NavItem) => {
-    // Overview links (exact match only) vs sub-routes (prefix match)
     const segments = item.href.split("/").filter(Boolean);
-    if (segments.length === 1) {
-      return pathname === item.href;
-    }
+    if (segments.length === 1) return pathname === item.href;
     return pathname === item.href || pathname.startsWith(`${item.href}/`);
   };
 
-  const renderLink = (item: NavItem, isMobile = false) => {
+  const badgeFor = (item: NavItem) => {
+    const live = navCounts?.[item.id];
+    if (typeof live === "number") {
+      return live > 0 ? { text: String(live), tone: "neutral" as const } : null;
+    }
+    return item.badge ?? null;
+  };
+
+  const crest = isPlatform ? (
+    <span className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-[9px] bg-[var(--shell-sidebar-crest)] font-display text-[12.5px] font-extrabold text-white">
+      SG
+    </span>
+  ) : (
+    <SchoolCrest name={scopeTitle} logoUrl={logoUrl} />
+  );
+
+  const tenantText = (
+    <div className="min-w-0">
+      <b className="block truncate font-display text-[13.5px] font-bold leading-[20.25px] text-white">
+        {scopeTitle}
+      </b>
+      <span className="block truncate text-[11.5px] leading-[17.25px] text-[var(--shell-sidebar-muted)]">
+        {scopeSubtitle}
+      </span>
+      {scopeMeta && !isPlatform ? (
+        <span className="mt-px flex items-center gap-1 truncate font-mono text-[10.5px] leading-[15.75px] text-[var(--shell-sidebar-domain)]">
+          <Globe className="h-[11px] w-[11px] shrink-0" strokeWidth={1.75} />
+          <span className="truncate">{scopeMeta}</span>
+        </span>
+      ) : null}
+    </div>
+  );
+
+  const renderLink = (item: NavItem, isMobile: boolean) => {
     const active = isItemActive(item);
     const hideLabel = collapsed && !isMobile;
+    const badge = badgeFor(item);
 
     return (
       <Link
@@ -51,98 +105,67 @@ export function Sidebar({
         onClick={isMobile ? onCloseMobile : undefined}
         title={hideLabel ? item.label : undefined}
         aria-current={active ? "page" : undefined}
-        className={`group relative flex h-[38px] items-center gap-2.5 rounded-lg px-2.5 text-[13.5px] transition ${
+        className={`group relative mb-[3px] flex h-[42px] items-center gap-[10px] rounded-[8px] px-[6px] text-[13.5px] font-medium tracking-[-0.005em] transition-colors duration-150 ${
           active
-            ? "bg-brand-soft font-semibold text-brand"
-            : "font-medium text-ink-2 hover:bg-fill-2 hover:text-ink"
+            ? "bg-[var(--shell-sidebar-active)] text-white shadow-[inset_3px_0_0_var(--shell-sidebar-active-bar)]"
+            : "text-[var(--shell-sidebar-link)] hover:bg-[var(--shell-sidebar-hover)] hover:text-white"
         } ${hideLabel ? "justify-center px-0" : ""}`}
       >
-        {active ? (
-          <span
-            aria-hidden="true"
-            className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r-full bg-brand"
-          />
-        ) : null}
         <span
-          className={`shrink-0 ${
-            active ? "text-brand" : "text-ink-muted group-hover:text-ink"
+          className={`grid h-[30px] w-[30px] shrink-0 place-items-center rounded-[9px] ${
+            active
+              ? "text-white"
+              : "text-[var(--shell-sidebar-icon)] group-hover:text-white"
           }`}
         >
           <NavIcon name={item.icon} />
         </span>
-        {!hideLabel ? <span className="truncate">{item.label}</span> : null}
+        {!hideLabel ? <span className="flex-1 truncate">{item.label}</span> : null}
+        {!hideLabel && badge ? (
+          <span
+            className={`grid h-[18px] min-w-[18px] shrink-0 place-items-center rounded-full px-[5px] text-[11px] font-bold tabular-nums ${BADGE_TONE[badge.tone]}`}
+          >
+            {badge.text}
+          </span>
+        ) : null}
       </Link>
     );
   };
+
+  const renderNav = (isMobile: boolean) =>
+    groups.map((group) => (
+      <div key={group.label ?? group.items[0].id} className="mb-[10px]">
+        {group.label && (!collapsed || isMobile) ? (
+          <div className="px-[10px] pb-[8px] pt-[4px] text-[11px] font-bold uppercase leading-[16.5px] tracking-[0.08em] text-[var(--shell-sidebar-label)]">
+            {group.label}
+          </div>
+        ) : null}
+        {group.items.map((item) => renderLink(item, isMobile))}
+      </div>
+    ));
 
   return (
     <>
       {/* Desktop Fixed Sidebar */}
       <aside
         aria-label="Primary Navigation"
-        className={`fixed bottom-0 left-0 top-[var(--header)] z-30 hidden flex-col border-r border-line bg-surface transition-[width] duration-200 lg:flex ${
+        className={`fixed bottom-0 left-0 top-[var(--header)] z-30 hidden flex-col bg-[var(--shell-sidebar-bg)] text-[var(--shell-sidebar-text)] transition-[width] duration-200 lg:flex ${
           collapsed ? "w-[var(--side-c)]" : "w-[var(--side)]"
         }`}
       >
-        {/* Tenant Scope Pill */}
-        <div
-          className={`border-b border-line px-3 py-3 ${
-            collapsed ? "flex justify-center px-2" : ""
-          }`}
-        >
+        <nav className="flex-1 overflow-y-auto px-[10px] pb-[14px] pt-[14px]">
           <div
-            className={`flex items-center gap-2.5 rounded-xl bg-fill-2 p-2 ${
-              collapsed ? "justify-center p-1.5" : ""
+            className={`mb-[18px] flex items-center gap-[10px] whitespace-nowrap rounded-[10px] border ${
+              collapsed
+                ? "justify-center border-transparent px-0 py-2"
+                : "border-[var(--shell-sidebar-border)] bg-[var(--shell-sidebar-pill)] p-[10px]"
             }`}
           >
-            <span
-              className="grid h-7 w-7 shrink-0 place-items-center rounded-lg font-display text-[11px] font-extrabold text-white"
-              style={{ backgroundColor: accentColor }}
-            >
-              {scopeTitle.slice(0, 2).toUpperCase()}
-            </span>
-            {!collapsed ? (
-              <div className="min-w-0">
-                <div className="truncate text-[12.5px] font-bold text-ink">
-                  {scopeTitle}
-                </div>
-                <div className="truncate text-[11px] text-ink-muted">
-                  {scopeSubtitle}
-                </div>
-              </div>
-            ) : null}
+            {crest}
+            {!collapsed ? tenantText : null}
           </div>
-        </div>
-
-        {/* Navigation Links */}
-        <nav className="flex-1 space-y-1 overflow-y-auto px-2.5 py-3">
-          {mainItems.map((item) => renderLink(item, false))}
-
-          {systemItems.length > 0 ? (
-            <div className="mt-3 border-t border-line pt-3">
-              {!collapsed ? (
-                <div className="mb-1.5 px-2.5 text-[10.5px] font-bold uppercase tracking-wider text-ink-muted">
-                  Support &amp; Account
-                </div>
-              ) : null}
-              <div className="space-y-1">
-                {systemItems.map((item) => renderLink(item, false))}
-              </div>
-            </div>
-          ) : null}
+          {renderNav(false)}
         </nav>
-
-        {/* Session Footer */}
-        {!collapsed ? (
-          <div className="border-t border-line px-3.5 py-2.5 text-[11.5px] text-ink-muted">
-            <div className="flex items-center justify-between">
-              <span>Session</span>
-              <span className="font-mono font-semibold text-ink-2">
-                {DEFAULT_SESSION.name}
-              </span>
-            </div>
-          </div>
-        ) : null}
       </aside>
 
       {/* Mobile / Tablet Slide-Over Drawer */}
@@ -157,54 +180,24 @@ export function Sidebar({
             className="fixed inset-0 bg-slate-900/45 backdrop-blur-[2px]"
             onClick={onCloseMobile}
           />
-          <aside className="relative z-10 flex h-full w-[272px] max-w-[85vw] flex-col border-r border-line bg-surface shadow-sg-lg">
-            <div className="flex h-[var(--header)] items-center justify-between border-b border-line px-4">
-              <div className="flex min-w-0 items-center gap-2.5">
-                <span
-                  className="grid h-7 w-7 shrink-0 place-items-center rounded-lg font-display text-[11px] font-extrabold text-white"
-                  style={{ backgroundColor: accentColor }}
-                >
-                  {scopeTitle.slice(0, 2).toUpperCase()}
-                </span>
-                <div className="min-w-0">
-                  <div className="truncate font-display text-[13.5px] font-bold text-ink">
-                    {scopeTitle}
-                  </div>
-                  <div className="truncate text-[11px] text-ink-muted">
-                    {scopeSubtitle}
-                  </div>
-                </div>
-              </div>
+          <aside className="relative z-10 flex h-full w-[272px] max-w-[85vw] flex-col bg-[var(--shell-sidebar-bg)] text-[var(--shell-sidebar-text)] shadow-sg-lg">
+            <div className="flex h-[var(--header)] items-center justify-end border-b border-[var(--shell-sidebar-border)] px-3">
               <button
                 type="button"
                 onClick={onCloseMobile}
                 aria-label="Close navigation"
-                className="grid h-8 w-8 place-items-center rounded-lg text-ink-2 hover:bg-fill-2 hover:text-ink"
+                className="grid h-8 w-8 place-items-center rounded-lg text-[var(--shell-sidebar-link)] hover:bg-[var(--shell-sidebar-hover)] hover:text-white"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
-
-            <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-3">
-              {mainItems.map((item) => renderLink(item, true))}
-              {systemItems.length > 0 ? (
-                <div className="mt-3 border-t border-line pt-3">
-                  <div className="mb-1.5 px-2.5 text-[10.5px] font-bold uppercase tracking-wider text-ink-muted">
-                    Support &amp; Account
-                  </div>
-                  <div className="space-y-1">
-                    {systemItems.map((item) => renderLink(item, true))}
-                  </div>
-                </div>
-              ) : null}
+            <nav className="flex-1 overflow-y-auto px-[10px] py-[14px]">
+              <div className="mb-[18px] flex items-center gap-[10px] rounded-[10px] border border-[var(--shell-sidebar-border)] bg-[var(--shell-sidebar-pill)] p-[10px]">
+                {crest}
+                {tenantText}
+              </div>
+              {renderNav(true)}
             </nav>
-
-            <div className="border-t border-line px-4 py-3 text-[12px] text-ink-muted">
-              Session{" "}
-              <span className="font-mono font-semibold text-ink">
-                {DEFAULT_SESSION.name}
-              </span>
-            </div>
           </aside>
         </div>
       ) : null}

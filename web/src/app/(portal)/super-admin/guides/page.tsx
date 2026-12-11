@@ -1,6 +1,6 @@
 import React from "react";
-import { HowToUseView } from "@/components/shared/HowToUseView";
+import { SuperAdminGuidesView } from "@/components/super-admin/SuperAdminGuidesView";
 
 export default function SuperAdminGuidesPage() {
-  return <HowToUseView />;
+  return <SuperAdminGuidesView />;
 }

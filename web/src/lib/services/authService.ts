@@ -32,7 +32,7 @@ export interface AuthDirectoryEntry extends UserProfile {
 }
 
 export const AUTH_USERS: AuthDirectoryEntry[] = [
-  { ...MOCK_PROFILES.superadmin, passwordHint: "SkolGrid@2026" },
+  { ...MOCK_PROFILES.superadmin, passwordHint: "Ilmchain@2026" },
   { ...MOCK_PROFILES.group, passwordHint: "Beacons@2026" },
   { ...MOCK_PROFILES.admin, passwordHint: "Beacons@2026" },
   {
@@ -50,26 +50,26 @@ export const AUTH_USERS: AuthDirectoryEntry[] = [
   { ...MOCK_PROFILES.teacher, passwordHint: "Beacons@2026" },
   { ...MOCK_PROFILES.parent, passwordHint: "Beacons@2026" },
   {
-    id: "usr-crescent-ad",
+    id: "usr-northfield-ad",
     name: "Mrs. Rabia Salman",
-    email: "admin@crescent.edu",
+    email: "it@northfield.edu.pk",
     phone: "+92 300 711 3344",
     role: "admin",
     school_id: "sch-2",
     campus_id: "cmp-4",
     title: "School Admin · Main Campus",
-    passwordHint: "Crescent@2026",
+    passwordHint: "Northfield@2026",
   },
   {
-    id: "usr-oakridge-ad",
+    id: "usr-cedarhill-ad",
     name: "Mr. Kamran Javed",
-    email: "office@oakridge.edu",
+    email: "ops@cedarhill.ae",
     phone: "+92 300 822 9900",
     role: "admin",
     school_id: "sch-3",
     campus_id: "cmp-5",
-    title: "School Admin · F-8 Campus",
-    passwordHint: "Oakridge@2026",
+    title: "School Admin · Main Campus",
+    passwordHint: "CedarHill@2026",
   },
 ];
 
@@ -145,7 +145,7 @@ export function authenticateSuperAdmin(
     const slugHint = sch ? `/${sch.slug}/login` : "/[schoolSlug]/login";
     return {
       ok: false,
-      error: `School accounts must sign in at skolgrid.com${slugHint}.`,
+      error: `School accounts must sign in at ilmchain.com${slugHint}.`,
     };
   }
   if (!found || found.role !== "superadmin") {
@@ -213,7 +213,7 @@ export function authenticateSchoolUser(params: {
   if (found && found.role === "superadmin") {
     return {
       ok: false,
-      error: "Platform owners must sign in at skolgrid.com/login.",
+      error: "Platform owners must sign in at ilmchain.com/login.",
     };
   }
   if (!found || found.school_id !== school.id) {

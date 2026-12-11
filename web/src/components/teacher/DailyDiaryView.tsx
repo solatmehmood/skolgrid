@@ -1,185 +1,186 @@
 "use client";
 
-import React, { useState } from "react";
-import { Plus } from "lucide-react";
-import { useTeacher } from "@/lib/services/teacherStore";
-import { formatDate } from "@/lib/utils/format";
-import { Badge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
-import { Drawer } from "@/components/ui/Drawer";
-import { useToast } from "@/components/ui/ToastProvider";
+/** Exact port of design P['t-diary'] (teacher-locked.html ~6221) + A['t-diary-*'] handlers. */
+
+import React from "react";
+import { Icon } from "@/components/design/Icon";
+import { fdate } from "@/lib/design/charts";
+import { useTcUi, useTcView } from "@/components/teacher/tcUi";
+import { StatClick, TcBadge, TcExportBtn, TcHead, TcStat, diaryVisible, dlCSV, exportDef, fshort, tcCSV, tcPDF } from "@/components/teacher/tcKit";
+
+/** Design seg(action, opts, cur): `.seg` tab strip (not titleFixed). */
+export function Seg({ opts, cur, onPick }: { opts: Array<[string, string]>; cur: string; onPick: (v: string) => void }) {
+  return (
+    <div className="seg" role="tablist">
+      {opts.map(([val, l]) => (
+        <button key={val} type="button" role="tab" aria-selected={val === cur} className={val === cur ? "on" : ""} onClick={() => onPick(val)}>
+          {l}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 export function DailyDiaryView() {
-  const { diary, addDiaryEntry } = useTeacher();
-  const { toast } = useToast();
+  const { ui, setUi, open } = useTcUi();
+  const v = useTcView();
+  const allMine = v.diary.filter((e) => e.cls === "All" || v.myClasses.includes(e.cls));
+  const cntHw = allMine.filter((e) => e.type === "Homework").length;
+  const cntHwDue = allMine.filter((e) => e.type === "Homework" && e.due && e.due >= v.today).length;
+  const cntDiary = allMine.filter((e) => e.type === "Diary").length;
+  const cntNotice = allMine.filter((e) => e.type === "Notice").length;
+  const list = diaryVisible(v, ui);
+  const subs = [...new Set(allMine.map((e) => e.subject).filter(Boolean))];
+  const hasFilter = ui.diaryType !== "All" || ui.diaryCls !== "all" || ui.dSub !== "all" || (ui.dQ || "").trim();
 
-  const [drawerOpen, setDrawerOpen] = useState(false);
-  const [date, setDate] = useState("2026-12-08");
-  const [className, setClassName] = useState("Class One-A");
-  const [subject, setSubject] = useState("English");
-  const [title, setTitle] = useState("");
-  const [instructions, setInstructions] = useState("");
-
-  const handlePost = () => {
-    if (!title.trim() || !instructions.trim()) {
-      toast("Homework Title and Instructions are required.", "error");
-      return;
-    }
-    addDiaryEntry({
-      date,
-      className,
-      subject: subject.trim() || "General",
-      title: title.trim(),
-      instructions: instructions.trim(),
-    });
-    setTitle("");
-    setInstructions("");
-    setDrawerOpen(false);
-    toast("Homework posted to Daily Diary.", "ok");
+  const csv = () => {
+    const rows: Array<Array<string | number>> = [["Date", "Type", "Class", "Subject", "Title", "Details", "Due Date", "Posted By"]];
+    list.forEach((e) => rows.push([e.date, e.type, e.cls, e.subject || "—", e.title, e.body, e.due || "—", e.by]));
+    tcCSV(`daily-diary-${v.today}.csv`, rows, "Daily Diary CSV downloaded.");
+  };
+  const pdf = () => {
+    const rows = list.map((e) => [fdate(e.date), e.type, e.cls, e.subject || "—", e.title, e.due ? fshort(e.due) : "—", e.by]);
+    tcPDF(v, "Daily Diary & Notices", `${list.length} entries · ${ui.diaryCls === "all" ? "All assigned classes" : ui.diaryCls}`, ["Date", "Type", "Class", "Subject", "Title", "Due", "By"], rows);
+  };
+  const exp = () => {
+    const o = exportDef("diary", v, ui).opts[0]!;
+    dlCSV(o.file, o.rows());
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="font-display text-[22px] font-bold tracking-tight text-ink sm:text-[24px]">
-            Daily Diary
-          </h1>
-          <p className="mt-1 text-[13.5px] text-ink-2">
-            Publish daily subject-wise homework that parents can view
-            immediately.
-          </p>
-        </div>
-        <Button id="sg-post-diary-btn" onClick={() => setDrawerOpen(true)}>
-          <Plus className="h-4 w-4" />
-          Post Homework
-        </Button>
-      </div>
-
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        {diary.map((entry) => (
-          <article
-            key={entry.id}
-            className="rounded-2xl border border-line bg-surface p-5 shadow-sg-xs"
-          >
-            <div className="mb-2 flex flex-wrap items-center gap-1.5">
-              <Badge tone="navy">{entry.className}</Badge>
-              <Badge tone="blue">{entry.subject}</Badge>
-              <span className="ml-auto text-[12px] font-medium text-ink-muted">
-                {formatDate(entry.date)}
-              </span>
-            </div>
-            <h2 className="font-display text-[15.5px] font-bold text-ink">
-              {entry.title}
-            </h2>
-            <p className="mt-1.5 text-[13px] leading-relaxed text-ink-2">
-              {entry.instructions}
-            </p>
-          </article>
-        ))}
-      </div>
-
-      <Drawer
-        open={drawerOpen}
-        onClose={() => setDrawerOpen(false)}
-        title="Post Daily Homework"
-        subtitle="Visible to all parents of the selected class."
-        footer={
+    <>
+      <TcHead
+        v={v}
+        title="Daily Diary And Notices"
+        sub="Publish homework, class diary updates, and notices for your students and parents."
+        actions={
           <>
-            <Button variant="secondary" onClick={() => setDrawerOpen(false)}>
-              Cancel
-            </Button>
-            <Button id="sg-save-diary-btn" onClick={handlePost}>
-              Publish Homework
-            </Button>
+            <TcExportBtn onClick={exp} />
+            <button type="button" className="btn btn-sm" onClick={csv}>
+              <Icon name="download" size={14} />
+              CSV
+            </button>
+            <button type="button" className="btn btn-sm" onClick={pdf}>
+              <Icon name="file" size={14} />
+              PDF
+            </button>
+            <button type="button" className="btn btn-primary" onClick={() => open({ kind: "add-diary" })}>
+              <Icon name="plus" size={14} />
+              Post Diary / Notice
+            </button>
           </>
         }
-      >
-        <div className="space-y-4">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div>
-              <label
-                htmlFor="sg-dry-date"
-                className="mb-1.5 block text-[12.5px] font-semibold text-ink-2"
-              >
-                Date
-              </label>
-              <input
-                id="sg-dry-date"
-                type="date"
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
-                className="sg-modal-input"
-              />
-            </div>
-            <div>
-              <label
-                htmlFor="sg-dry-cls"
-                className="mb-1.5 block text-[12.5px] font-semibold text-ink-2"
-              >
-                Class
-              </label>
-              <select
-                id="sg-dry-cls"
-                value={className}
-                onChange={(e) => setClassName(e.target.value)}
-                className="sg-modal-input"
-              >
-                <option value="Class One-A">Class One-A</option>
-                <option value="Nursery-A">Nursery-A</option>
-              </select>
-            </div>
-            <div className="sm:col-span-2">
-              <label
-                htmlFor="sg-dry-subj"
-                className="mb-1.5 block text-[12.5px] font-semibold text-ink-2"
-              >
-                Subject
-              </label>
-              <input
-                id="sg-dry-subj"
-                type="text"
-                value={subject}
-                onChange={(e) => setSubject(e.target.value)}
-                className="sg-modal-input"
-              />
-            </div>
-            <div className="sm:col-span-2">
-              <label
-                htmlFor="sg-dry-title"
-                className="mb-1.5 block text-[12.5px] font-semibold text-ink-2"
-              >
-                Homework Title
-              </label>
-              <input
-                id="sg-dry-title"
-                type="text"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                className="sg-modal-input"
-                placeholder="e.g. Science Workbook Chapter 4"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label
-              htmlFor="sg-dry-desc"
-              className="mb-1.5 block text-[12.5px] font-semibold text-ink-2"
-            >
-              Instructions
-            </label>
-            <textarea
-              id="sg-dry-desc"
-              rows={4}
-              value={instructions}
-              onChange={(e) => setInstructions(e.target.value)}
-              placeholder="Write clear homework steps for students and parents…"
-              className="w-full rounded-[10px] border border-[#DDE3EC] bg-[#FBFCFE] p-3 text-[13.5px] text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15"
-            />
-          </div>
+      />
+      <div className="stats mb">
+        <StatClick title="Show all entries" onClick={() => setUi({ diaryType: "All" })}>
+          <TcStat label="Total Posts" value={allMine.length} sub={`Across ${v.myClasses.length} assigned classes`} />
+        </StatClick>
+        <StatClick title="Filter Homework" onClick={() => setUi({ diaryType: "Homework" })}>
+          <TcStat label="Homework" value={cntHw} sub={cntHwDue ? `${cntHwDue} upcoming due` : "No pending due dates"} />
+        </StatClick>
+        <StatClick title="Filter Class Diary" onClick={() => setUi({ diaryType: "Diary" })}>
+          <TcStat label="Class Diary" value={cntDiary} sub="Daily lesson summaries" />
+        </StatClick>
+        <StatClick title="Filter Notices" onClick={() => setUi({ diaryType: "Notice" })}>
+          <TcStat label="Notices" value={cntNotice} sub="Class & school announcements" />
+        </StatClick>
+      </div>
+      <div className="card">
+        <div className="t-att-tb2">
+          <Seg
+            opts={[
+              ["All", `All (${allMine.length})`],
+              ["Homework", `Homework (${cntHw})`],
+              ["Diary", `Diary (${cntDiary})`],
+              ["Notice", `Notice (${cntNotice})`],
+            ]}
+            cur={ui.diaryType}
+            onPick={(x) => setUi({ diaryType: x })}
+          />
+          <span className="sm muted">
+            <strong>{list.length}</strong> {list.length === 1 ? "entry" : "entries"}
+          </span>
         </div>
-      </Drawer>
-    </div>
+        <div className="t-att-tb1">
+          <select name="cls" aria-label="Filter by class" value={ui.diaryCls} onChange={(e) => setUi({ diaryCls: e.target.value })}>
+            {[["all", "All Classes"], ...v.myClasses.map((c) => [c, c])].map(([val, l]) => (
+              <option key={val} value={val}>
+                {l}
+              </option>
+            ))}
+          </select>
+          <select name="dsub" aria-label="Filter by subject" value={ui.dSub} onChange={(e) => setUi({ dSub: e.target.value })}>
+            {[["all", "All Subjects"], ...subs.map((c) => [c, c])].map(([val, l]) => (
+              <option key={val} value={val}>
+                {l}
+              </option>
+            ))}
+          </select>
+          <div className="search">
+            <Icon name="search" size={15} />
+            <input type="search" placeholder="Search diary…" value={ui.dQ || ""} aria-label="Search diary" onChange={(e) => setUi({ dQ: e.target.value })} />
+          </div>
+          {hasFilter ? (
+            <button type="button" className="btn btn-sm btn-ghost" onClick={() => setUi({ diaryType: "All", diaryCls: "all", dSub: "all", dQ: "" })}>
+              <Icon name="x" size={13} />
+              Reset
+            </button>
+          ) : null}
+          <span className="grow" />
+          <span className="sm muted">Click any row to read full entry</span>
+        </div>
+        <div className="table-wrap">
+          <table className="table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Type</th>
+                <th>Class And Subject</th>
+                <th>Title And Details</th>
+                <th>Due Date</th>
+                <th>Posted By</th>
+              </tr>
+            </thead>
+            <tbody>
+              {list.length ? (
+                list.map((e) => (
+                  <tr key={e.id} className="click" title="Click to read full entry" onClick={() => open({ kind: "diary-view", id: e.id })}>
+                    <td className="nw">{fdate(e.date)}</td>
+                    <td>
+                      <TcBadge t={e.type} />
+                    </td>
+                    <td>
+                      <div className="strong nw">{e.cls === "All" ? "All Classes" : e.cls}</div>
+                      <div className="cell-sub nw">{e.subject ? e.subject : "General"}</div>
+                    </td>
+                    <td>
+                      <div className="strong">{e.title}</div>
+                      <div className="t-diary-snip">{e.body}</div>
+                    </td>
+                    <td className="nw">
+                      {e.due ? (
+                        <span className="t-diary-due">
+                          <Icon name="calendar" size={12} />
+                          {fshort(e.due)}
+                        </span>
+                      ) : (
+                        <span className="muted">—</span>
+                      )}
+                    </td>
+                    <td className="nw sec">{e.by}</td>
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td colSpan={6}>
+                    <div className="empty-row">No diary entries match your current filter.</div>
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </>
   );
 }

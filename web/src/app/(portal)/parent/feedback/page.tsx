@@ -1,6 +1,6 @@
-import React from "react";
-import { ParentFeedbackView } from "@/components/parent/ParentFeedbackView";
+import { redirect } from "next/navigation";
 
-export default function ParentFeedbackPage() {
-  return <ParentFeedbackView />;
+/** Legacy route: the design has no page here ("feedback" content lives at /parent/complaints). */
+export default function Page() {
+  redirect("/parent/complaints");
 }

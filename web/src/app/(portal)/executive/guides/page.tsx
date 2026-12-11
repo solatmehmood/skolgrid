@@ -1,6 +1,6 @@
 import React from "react";
-import { HowToUseView } from "@/components/shared/HowToUseView";
+import { ExecutiveGuidesView } from "@/components/executive/ExecutiveGuidesView";
 
 export default function ExecutiveGuidesPage() {
-  return <HowToUseView />;
+  return <ExecutiveGuidesView />;
 }

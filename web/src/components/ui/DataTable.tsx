@@ -29,12 +29,12 @@ export function DataTable<T>({
     <div className={cn("w-full overflow-x-auto", className)}>
       <table className="sg-table w-full border-collapse text-[13.5px]">
         <thead>
-          <tr className="border-b border-line bg-fill-2">
+          <tr className="border-b border-line">
             {columns.map((col) => (
               <th
                 key={col.key}
                 className={cn(
-                  "px-4 py-3 text-[11.5px] font-semibold uppercase tracking-[0.04em] text-ink-muted whitespace-nowrap",
+                  "bg-[var(--fill-2)] px-[16px] py-[10px] text-[11.5px] font-semibold uppercase tracking-[0.05em] text-[var(--muted)] whitespace-nowrap",
                   col.className
                 )}
               >
@@ -50,7 +50,7 @@ export function DataTable<T>({
                 key={rowKey(row)}
                 onClick={onRowClick ? () => onRowClick(row) : undefined}
                 className={cn(
-                  "border-b border-[#EEF0F3] last:border-b-0 transition-colors duration-150",
+                  "border-b border-[var(--row-line)] last:border-b-0 transition-colors duration-150",
                   onRowClick
                     ? "cursor-pointer hover:bg-brand-soft"
                     : "hover:bg-fill-2/60"
@@ -59,7 +59,7 @@ export function DataTable<T>({
                 {columns.map((col) => (
                   <td
                     key={col.key}
-                    className={cn("px-4 py-3.5 text-ink", col.className)}
+                    className={cn("px-[16px] py-[11px] text-ink", col.className)}
                   >
                     {col.render(row)}
                   </td>

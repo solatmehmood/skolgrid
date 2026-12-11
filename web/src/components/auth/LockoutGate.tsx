@@ -29,9 +29,9 @@ export function BillingBannerAndGate({
       {isGrace ? (
         <div
           role="status"
-          className="mb-5 flex flex-wrap items-center gap-3 rounded-xl border border-[#FDE68A] bg-[#FFFBEB] px-4 py-3 text-[13px] text-[#92400E]"
+          className="mb-5 flex flex-wrap items-center gap-3 rounded-xl border border-[var(--amber-bd)] bg-[var(--amber-bg)] px-4 py-3 text-[13px] text-[var(--amber-tx)]"
         >
-          <Clock className="h-4 w-4 shrink-0 text-[#D97706]" />
+          <Clock className="h-4 w-4 shrink-0 text-[var(--amber)]" />
           <div className="min-w-0 flex-1">
             <strong className="font-semibold">Grace Period Active.</strong>{" "}
             {school.name} subscription renewal is due{" "}
@@ -44,9 +44,9 @@ export function BillingBannerAndGate({
       {isTrial ? (
         <div
           role="status"
-          className="mb-5 flex flex-wrap items-center gap-3 rounded-xl border border-[#BFDBFE] bg-[#EFF6FF] px-4 py-3 text-[13px] text-[#1E3A8A]"
+          className="mb-5 flex flex-wrap items-center gap-3 rounded-xl border border-[var(--blue-bd)] bg-[var(--blue-bg)] px-4 py-3 text-[13px] text-[var(--navy)]"
         >
-          <AlertTriangle className="h-4 w-4 shrink-0 text-[#2563EB]" />
+          <AlertTriangle className="h-4 w-4 shrink-0 text-[var(--blue)]" />
           <div className="min-w-0 flex-1">
             <strong className="font-semibold">15-Day Free Trial.</strong> Full
             access active until{" "}
@@ -59,13 +59,13 @@ export function BillingBannerAndGate({
         <>
           <div
             role="alert"
-            className="mb-5 flex flex-wrap items-center gap-3 rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-4 py-3 text-[13px] text-[#991B1B]"
+            className="mb-5 flex flex-wrap items-center gap-3 rounded-xl border border-[var(--red-bd)] bg-[var(--red-bg)] px-4 py-3 text-[13px] text-[var(--red-tx)]"
           >
-            <Lock className="h-4 w-4 shrink-0 text-[#DC2626]" />
+            <Lock className="h-4 w-4 shrink-0 text-[var(--rose)]" />
             <div className="min-w-0 flex-1">
               <strong className="font-semibold">Read-Only Lockout.</strong>{" "}
               {school.name}&apos;s subscription is suspended. Creating, editing,
-              deleting, and SMS dispatches are disabled until payment is
+              deleting, and WhatsApp / email dispatches are disabled until payment is
               restored.
             </div>
           </div>
@@ -78,8 +78,8 @@ export function BillingBannerAndGate({
               {children}
             </div>
             <div className="inset-0 flex items-center justify-center py-8 sm:absolute">
-              <div className="w-full max-w-md rounded-2xl border border-[#FECACA] bg-surface p-6 text-center shadow-sg-lg">
-                <div className="mx-auto mb-3 grid h-11 w-11 place-items-center rounded-xl bg-[#FEF2F2] text-[#DC2626]">
+              <div className="w-full max-w-md rounded-2xl border border-[var(--red-bd)] bg-surface p-6 text-center shadow-sg-lg">
+                <div className="mx-auto mb-3 grid h-11 w-11 place-items-center rounded-xl bg-[var(--red-bg)] text-[var(--rose)]">
                   <Lock className="h-5 w-5" />
                 </div>
                 <h2 className="font-display text-[18px] font-bold text-ink">
@@ -88,7 +88,7 @@ export function BillingBannerAndGate({
                 <p className="mt-1.5 text-[13px] text-ink-2">
                   <strong>{school.name}</strong> is currently in{" "}
                   <strong>Blur Mode Lockout</strong>. All mutations are blocked
-                  until billing is renewed with SkolGrid.
+                  until billing is renewed with Ilmchain.
                 </p>
                 <div className="mt-4 flex justify-center">
                   <Button variant="danger" onClick={onSignOut}>

@@ -1,0 +1,55 @@
+/*
+ * ILMCHAIN COLOUR PALETTE — the ONE file to edit.
+ *
+ * Change a value here and every role that uses the Ilmchain theme updates.
+ * Imported LAST by each themed role layout (after design.css, the role css and theme-ilmchain*.css).
+ * Used by: every ported role (super-admin, executive, admin, accountant, teacher) and the login pages ((auth)/layout.tsx).
+ * To add a role: import theme-ilmchain.css, theme-ilmchain-<role>.css (if generated)
+ * and this file at the end of that role's layout.tsx (see scripts/theme/build-ilmchain-theme.cjs).
+ *
+ * Section 1 sets the design's own tokens. Section 2 (--ic-*) covers colours the locked design writes
+ * directly in its rules; the generated theme files point those at these variables.
+ */
+:root{
+  /* ---- 1. Design tokens ---- */
+  /* Sidebar / dark surfaces (were navy) */
+  --navy:#0F3D2E; --navy-2:#134A39; --navy-3:#1B5643; --navy-soft:#EAF1EC;
+  /* Primary actions, links, active states (were blue) */
+  --blue:#1E6B52; --blue-h:#165A44; --blue-soft:#EAF3EE; --blue-line:#C3DCCD;
+  --blue-bg:#EAF3EE; --blue-tx:#165A44; --blue-bd:#C3DCCD;
+  /* Accent gold */
+  --gold:#9C7A2C; --gold-2:#C9A24B; --gold-soft:#F7F0DE;
+  /* Page, cards, lines */
+  --bg:#F7F5EF; --surface:#FFFFFF; --fill:#F3F0E8; --fill-2:#FAF8F3; --border:#E6E0D2; --border-2:#D6CEBC;
+  /* Text */
+  --text:#14231D; --text-2:#4B5A53; --muted:#76837C;
+  /* Status (kept distinct from the brand green) */
+  --emerald:#1A9E5C; --green-bg:#EAF7EF; --green-tx:#137A47; --green-bd:#BFE6CF;
+  --amber:#B8862B;   --amber-bg:#FBF5E6; --amber-tx:#8A6516; --amber-bd:#EEDCAE;
+  --rose:#D1434B;    --red-bg:#FDF0F0;   --red-tx:#A8323A;   --red-bd:#F3CDD0;
+  /* Form labels and focus rings (login pages) */
+  --btn-text:#2A3A33; --focus-ring:#8FC0A8; --focus-ring-soft:rgba(30,107,82,.15);
+
+  /* ---- 2. Colours written directly in the design ---- */
+  --ic-forest:#0F3D2E;      /* darkest brand fill */
+  --ic-forest-2:#134A39;
+  --ic-forest-3:#1B5643;
+  --ic-primary:#1E6B52;     /* buttons / links */
+  --ic-primary-h:#165A44;   /* hover */
+  --ic-primary-2:#2E8A6A;   /* lighter primary */
+  --ic-stone:#2A4A3E;       /* dark neutral fill */
+  --ic-ink:#14231D;         /* main text */
+  --ic-ink-2:#1F2E27;
+  --ic-ink-3:#3A4A43;
+  --ic-text-2:#4B5A53;
+  --ic-muted:#76837C;
+  --ic-brass:#C9A24B;       /* accent */
+  --ic-brass-d:#9C7A2C;     /* accent as text */
+  --ic-brass-m:#B8862B;
+  --ic-brass-l:#D9B866;
+
+  /* Charts */
+  --ic-chart-a:#0F3D2E;     /* series 1 */
+  --ic-chart-b:#C9A24B;     /* series 2 */
+  --ic-chart-dim:#E8DDC2;   /* unselected bar */
+}

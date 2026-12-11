@@ -1,6 +1,6 @@
-import React from "react";
-import { ParentExamsView } from "@/components/parent/ParentExamsView";
+import { redirect } from "next/navigation";
 
-export default function ParentExamsPage() {
-  return <ParentExamsView />;
+/** Legacy route: the design has no page here ("exams" content lives at /parent/tests). */
+export default function Page() {
+  redirect("/parent/tests");
 }

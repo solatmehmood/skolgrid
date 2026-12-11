@@ -5,6 +5,7 @@ import React, {
   useCallback,
   useContext,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import type { FeeChallan, Student } from "@/lib/types/domain";
@@ -62,13 +63,16 @@ export interface ParentMessage {
   message: string;
   status: "Open" | "In Review" | "Resolved";
   reply?: string;
+  /** Parent-portal design fields (session-only additions; the seed message carries none). */
+  category?: string;
+  childId?: string;
 }
 
-const PARENT_CHILDREN: Student[] = MOCK_STUDENTS.filter(
+export const PARENT_CHILDREN: Student[] = MOCK_STUDENTS.filter(
   (s) => s.familyId === "FAM-101"
 );
 
-const CHILD_ATTENDANCE: Record<string, ParentAttendanceDay[]> = {
+export const CHILD_ATTENDANCE: Record<string, ParentAttendanceDay[]> = {
   "ST-2601": [
     { date: "2026-12-08", status: "Present" },
     { date: "2026-12-07", status: "Present" },
@@ -84,7 +88,7 @@ const CHILD_ATTENDANCE: Record<string, ParentAttendanceDay[]> = {
   ],
 };
 
-const CHILD_DIARY: ParentDiaryCard[] = [
+export const CHILD_DIARY: ParentDiaryCard[] = [
   {
     id: "pd-1",
     className: "Class One-A",
@@ -111,7 +115,7 @@ const CHILD_DIARY: ParentDiaryCard[] = [
   },
 ];
 
-const CHILD_ONLINE: ParentOnlineSession[] = [
+export const CHILD_ONLINE: ParentOnlineSession[] = [
   {
     id: "po-1",
     className: "Class One-A",
@@ -134,7 +138,7 @@ const CHILD_ONLINE: ParentOnlineSession[] = [
   },
 ];
 
-const CHILD_TESTS: ParentTestItem[] = [
+export const CHILD_TESTS: ParentTestItem[] = [
   {
     id: "pt-1",
     className: "Class One-A",
@@ -162,7 +166,7 @@ const CHILD_TESTS: ParentTestItem[] = [
   },
 ];
 
-const CHILD_REPORT_CARDS: Record<string, ReportCardRow[]> = {
+export const CHILD_REPORT_CARDS: Record<string, ReportCardRow[]> = {
   "ST-2601": [
     { subject: "English", obtained: 88, total: 100, grade: "A", remark: "Very good reading fluency" },
     { subject: "Mathematics", obtained: 92, total: 100, grade: "A+", remark: "Strong mental arithmetic" },
@@ -176,7 +180,7 @@ const CHILD_REPORT_CARDS: Record<string, ReportCardRow[]> = {
   ],
 };
 
-const CHILD_CHALLANS: FeeChallan[] = [
+export const CHILD_CHALLANS: FeeChallan[] = [
   {
     ...MOCK_CHALLANS[0],
     discountType: "Sibling",
@@ -210,7 +214,7 @@ const CHILD_CHALLANS: FeeChallan[] = [
   },
 ];
 
-const INITIAL_MESSAGES: ParentMessage[] = [
+export const INITIAL_MESSAGES: ParentMessage[] = [
   {
     id: "pm-1",
     date: "2026-12-06",
@@ -236,7 +240,7 @@ interface ParentContextValue {
   messages: ParentMessage[];
   sendMessage: (
     input: Omit<ParentMessage, "id" | "date" | "status">
-  ) => void;
+  ) => string;
 }
 
 const ParentContext = createContext<ParentContextValue | null>(null);
@@ -246,6 +250,7 @@ export function ParentProvider({ children }: { children: React.ReactNode }) {
     PARENT_CHILDREN[0]?.id ?? "ST-2601"
   );
   const [messages, setMessages] = useState<ParentMessage[]>(INITIAL_MESSAGES);
+  const seq = useRef(1006);
 
   const activeChild = useMemo(
     () =>
@@ -255,15 +260,18 @@ export function ParentProvider({ children }: { children: React.ReactNode }) {
 
   const sendMessage = useCallback(
     (input: Omit<ParentMessage, "id" | "date" | "status">) => {
+      // Design ids: CF-1006 is the latest seeded message → next is CF-1007.
+      const id = `CF-${++seq.current}`;
       setMessages((prev) => [
         {
           ...input,
-          id: `pm-${Date.now()}`,
+          id,
           date: "2026-12-08",
           status: "Open",
         },
         ...prev,
       ]);
+      return id;
     },
     []
   );

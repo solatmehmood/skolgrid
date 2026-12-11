@@ -1,415 +1,1400 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
-import {
-  Activity,
-  ChevronRight,
-  MapPin,
-  MessageSquare,
-  Users,
-  Wallet,
-} from "lucide-react";
-import {
-  useExecutive,
-  type ExecutiveIssue,
-  type ExecutiveStaffMember,
-} from "@/lib/services/executiveStore";
-import { formatDate, formatPKR } from "@/lib/utils/format";
-import { Badge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
-import { DataTable, type Column } from "@/components/ui/DataTable";
-import { StatCard } from "@/components/ui/StatCard";
+/**
+ * Exact port of design P['gp-campus'] (executive-principal-locked.html, final definition):
+ *   Level 1 — Campuses Directory (KPI cards + filterable campus table)
+ *   Level 2 — one campus: top bar, hero, 6 KPI cards, 2 charts
+ *   Level 3 — campus sub-pages: students, staff (CRUD), fees, expenses, attendance, results
+ * Level/campus/sub state lives in the executive store `ui` (design global `ui`).
+ */
 
-type SubView = "staff" | "finance" | "issues";
+import React, { useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useExecutive, useGpCampuses, type ExecutiveStaffMember, type ExecutiveUi, type StaffRoleLabel } from "@/lib/services/executiveStore";
+import { DEMO_TODAY } from "@/lib/services/authService";
+import { Icon } from "@/components/design/Icon";
+import { Chart, EmptyState } from "@/components/design/kit";
+import { SER, colChart, fdate, lineChart, monthLabel, tipAttr, tipHTML, usd } from "@/lib/design/charts";
+import { designToast } from "@/lib/design/toasts";
+import { CTONE, avgOf, campusScore, cvOpen, cvRate, cvToday, gpGrade, type CampusView, type GpCampus } from "@/lib/services/executiveCampus";
+import { ExportBtn, GpBadge, GpHead, GpStat, Person, Segx, amp, fshort, kTick, pf, tblEmpty } from "@/components/executive/gpKit";
+import {
+  AddExpenseModal,
+  EditCampusModal,
+  ExportCampusesModal,
+  StaffDeleteModal,
+  StaffFormDrawer,
+  useGuard,
+  useStaffDeleteCheck,
+} from "@/components/executive/ExecutiveOverlays";
+
+type Sub = NonNullable<ExecutiveUi["gpCampusSub"]>;
 
 export function CampusSelectorView() {
-  const { campusStats, staff, issues } = useExecutive();
-  const [selectedCampusId, setSelectedCampusId] = useState<string | null>(null);
-  const [subView, setSubView] = useState<SubView | null>(null);
+  const router = useRouter();
+  const { ui, setUi, staff, sessionName, updateStaffMember } = useExecutive();
+  const { C: allC, V, cfeat } = useGpCampuses();
+  const guard = useGuard();
+  const delCheck = useStaffDeleteCheck();
+  const [exportOpen, setExportOpen] = useState(false);
+  const [expenseFor, setExpenseFor] = useState<string | null>(null);
+  const [editCampus, setEditCampus] = useState<GpCampus | null>(null);
+  const [staffForm, setStaffForm] = useState<{ cid: string; id?: string } | null>(null);
+  const [delId, setDelId] = useState<string | null>(null);
 
-  const selectedCampus = useMemo(
-    () => campusStats.find((c) => c.campus_id === selectedCampusId) ?? null,
-    [campusStats, selectedCampusId]
+  // Design countUpStats(): stat values count up only when the page view opens, not on level changes.
+  const levelKey = `${ui.gpCampusOpen}|${ui.gpCampusSub}`;
+  const firstLevel = useRef(levelKey);
+  const moved = useRef(false);
+  if (levelKey !== firstLevel.current) moved.current = true;
+  const noCount = moved.current;
+
+  const goPage = (href: string) => router.push(href);
+  const explore = (id: string) => {
+    setUi({ gpCampus: id, gpCampusOpen: true, gpCampusSub: null, gpStuCls: "all" });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+  const openSub = (k: Sub) => {
+    setUi({ gpCampusSub: k });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+  const peopleOf = (c: GpCampus) => staff.filter((s) => s.campus_id === c.id);
+
+  const enriched = allC.map((x, idx) => ({ x, idx, v: V[idx]!, ...campusScore(V[idx]!) }));
+
+  const overlays = (
+    <>
+      <ExportCampusesModal open={exportOpen} onClose={() => setExportOpen(false)} />
+      <AddExpenseModal open={expenseFor !== null} onClose={() => setExpenseFor(null)} defaultCid={expenseFor ?? undefined} />
+      <EditCampusModal open={editCampus !== null} onClose={() => setEditCampus(null)} campus={editCampus} />
+      <StaffFormDrawer open={staffForm !== null} onClose={() => setStaffForm(null)} cid={staffForm?.cid ?? ""} id={staffForm?.id} />
+      <StaffDeleteModal open={delId !== null} onClose={() => setDelId(null)} staffId={delId} />
+    </>
   );
 
-  const campusStaff = useMemo(
-    () => staff.filter((s) => s.campus_id === selectedCampusId),
-    [selectedCampusId, staff]
-  );
-
-  const campusIssues = useMemo(
-    () => issues.filter((i) => i.campus_id === selectedCampusId),
-    [issues, selectedCampusId]
-  );
-
-  const staffColumns: Column<ExecutiveStaffMember>[] = [
-    {
-      key: "name",
-      header: "Staff Member",
-      render: (s) => (
-        <div>
-          <div className="font-semibold text-ink">{s.name}</div>
-          <div className="font-mono text-[11.5px] text-ink-muted">{s.email}</div>
+  /* ---------------- LEVEL 1: All Campuses Directory ---------------- */
+  if (!ui.gpCampusOpen) {
+    const q = ui.gpCampQ.trim().toLowerCase(), stF = ui.gpCampSt, perfF = ui.gpCampPerf;
+    const filtered = enriched.filter(
+      (it) =>
+        (stF === "all" || it.x.status === stF) &&
+        (perfF === "all" || it.standing === perfF) &&
+        (!q || `${it.x.name} ${it.x.code} ${it.x.area} ${it.x.head}`.toLowerCase().includes(q))
+    );
+    const totalRev = enriched.reduce((a, it) => a + it.v.fees.collected, 0);
+    const totalBilled = enriched.reduce((a, it) => a + it.v.fees.billed, 0);
+    const wellCnt = enriched.filter((it) => it.standing === "well").length;
+    const attnCnt = enriched.filter((it) => it.standing === "attention").length;
+    const totalSec = enriched.reduce((a, it) => a + it.v.sections, 0);
+    return (
+      <>
+        <GpHead
+          title="Campuses Directory"
+          sub={`Monitor all ${allC.length} campuses — check progress, attendance, and revenue, then click any campus to explore charts, classes, and students.`}
+          actions={
+            <>
+              <ExportBtn onClick={() => setExportOpen(true)} />
+            </>
+          }
+        />
+        <div className="stats">
+          <button type="button" className="sg-stat-click" onClick={() => setUi({ gpCampPerf: "all", gpCampSt: "all" })} title="Show all campuses">
+            <GpStat noCount={noCount} label="Total campuses" value={allC.length} sub={pf(`${allC.filter((c) => c.status === "Active").length} active · ${totalSec} classes`)} />
+          </button>
+          <button type="button" className="sg-stat-click" onClick={() => setUi({ gpCampPerf: "well" })} title="Filter top-performing campuses">
+            <GpStat noCount={noCount} label="Performing well" value={wellCnt} sub="Score 82+ / 100 across metrics" />
+          </button>
+          <button type="button" className="sg-stat-click" onClick={() => setUi({ gpCampPerf: "attention" })} title="Filter campuses needing attention">
+            <GpStat noCount={noCount} label="Needs attention" value={attnCnt} sub={attnCnt ? "Campuses below target" : "All campuses steady or strong"} />
+          </button>
+          <button type="button" className="sg-stat-click" onClick={() => goPage("/executive/finance")} title="View full revenue & expenses">
+            <GpStat noCount={noCount} label="Dec 2026 fee revenue" value={usd(totalRev)} sub={`${totalBilled ? Math.round((totalRev / totalBilled) * 100) : 0}% of ${usd(totalBilled)} billed`} />
+          </button>
         </div>
-      ),
-    },
-    {
-      key: "role",
-      header: "Role",
-      render: (s) => (
-        <Badge tone={s.role === "School Admin" ? "navy" : s.role === "Accountant" ? "green" : "amber"}>
-          {s.role}
-        </Badge>
-      ),
-    },
-    {
-      key: "assign",
-      header: "Assignment",
-      render: (s) => <span className="text-[13px] text-ink-2">{s.assignment}</span>,
-    },
-    {
-      key: "status",
-      header: "Status",
-      render: (s) => (
-        <Badge tone={s.status === "Active" ? "green" : "amber"}>{s.status}</Badge>
-      ),
-    },
-  ];
-
-  const issueColumns: Column<ExecutiveIssue>[] = [
-    {
-      key: "type",
-      header: "Type",
-      render: (i) => (
-        <Badge tone={i.type === "Complaint" ? "red" : i.type === "Suggestion" ? "blue" : "green"}>
-          {i.type}
-        </Badge>
-      ),
-    },
-    {
-      key: "subject",
-      header: "Subject",
-      render: (i) => <span className="font-semibold text-ink">{i.subject}</span>,
-    },
-    {
-      key: "reporter",
-      header: "Reporter",
-      render: (i) => (
-        <span className="text-[12.5px] text-ink-2">
-          {i.reporterName} ({i.reporterRole})
-        </span>
-      ),
-    },
-    {
-      key: "date",
-      header: "Date",
-      render: (i) => <span className="text-[12.5px] text-ink-2">{formatDate(i.date)}</span>,
-    },
-    {
-      key: "status",
-      header: "Status",
-      render: (i) => (
-        <Badge tone={i.status === "Resolved" ? "green" : i.status === "In Review" ? "blue" : "amber"}>
-          {i.status}
-        </Badge>
-      ),
-    },
-  ];
-
-  return (
-    <div className="space-y-6">
-      {/* Header + 3-Level Breadcrumb */}
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <div className="mb-1.5 flex flex-wrap items-center gap-1.5 text-[12.5px] font-semibold">
-            <button
-              type="button"
-              onClick={() => {
-                setSelectedCampusId(null);
-                setSubView(null);
-              }}
-              className={`rounded-md px-2 py-0.5 transition ${
-                !selectedCampus
-                  ? "bg-navy-soft text-navy"
-                  : "text-brand hover:bg-brand-soft"
-              }`}
-            >
-              All Campuses
-            </button>
-            {selectedCampus ? (
-              <>
-                <ChevronRight className="h-3.5 w-3.5 text-ink-muted" />
-                <button
-                  type="button"
-                  onClick={() => setSubView(null)}
-                  className={`rounded-md px-2 py-0.5 transition ${
-                    !subView
-                      ? "bg-navy-soft text-navy"
-                      : "text-brand hover:bg-brand-soft"
-                  }`}
-                >
-                  {selectedCampus.campusName}
-                </button>
-              </>
-            ) : null}
-            {selectedCampus && subView ? (
-              <>
-                <ChevronRight className="h-3.5 w-3.5 text-ink-muted" />
-                <span className="rounded-md bg-navy-soft px-2 py-0.5 text-navy">
-                  {subView === "staff"
-                    ? "Staff Roster"
-                    : subView === "finance"
-                    ? "Fee Collection"
-                    : "Campus Issues"}
+        <div className="card">
+          <div className="card-head" style={{ flexWrap: "wrap", gap: 10 }}>
+            <div>
+              <h3>
+                <span className="h-ic t-navy">
+                  <Icon name="building" size={15} />
                 </span>
-              </>
+                All Campuses ({filtered.length} of {allC.length})
+              </h3>
+              <p>Click any campus row or Explore to open campus-specific charts, classes, and students</p>
+            </div>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+              <div className="search" style={{ minWidth: 190 }}>
+                <Icon name="search" size={15} />
+                <input type="search" placeholder="Search campus" value={ui.gpCampQ} onChange={(e) => setUi({ gpCampQ: e.target.value })} aria-label="Search campuses" />
+              </div>
+              <select className="input" style={{ width: "auto", height: 34 }} value={perfF} onChange={(e) => setUi({ gpCampPerf: e.target.value })} aria-label="Filter campus performance">
+                <option value="all">All Performance</option>
+                <option value="well">Performing Well</option>
+                <option value="steady">Steady</option>
+                <option value="attention">Needs Attention</option>
+              </select>
+              <select className="input" style={{ width: "auto", height: 34 }} value={stF} onChange={(e) => setUi({ gpCampSt: e.target.value })} aria-label="Filter campus status">
+                <option value="all">All Statuses</option>
+                <option value="Active">Active</option>
+                <option value="Setting Up">Setting Up</option>
+              </select>
+              {q || perfF !== "all" || stF !== "all" ? (
+                <button type="button" className="btn btn-sm" onClick={() => setUi({ gpCampQ: "", gpCampPerf: "all", gpCampSt: "all" })}>
+                  Reset
+                </button>
+              ) : null}
+            </div>
+          </div>
+          <div className="table-wrap">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>Campus And School Admin</th>
+                  <th>Students</th>
+                  <th>Attendance</th>
+                  <th>Dec Revenue (PKR)</th>
+                  <th>Progress</th>
+                  <th>Standing</th>
+                  <th className="r">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filtered.length ? (
+                  filtered.map((it) => (
+                    <tr key={it.x.id} className="clickable" onClick={() => explore(it.x.id)}>
+                      <td>
+                        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                          <span className={`cp-code sm ${CTONE[it.idx % 5]}`}>{it.x.code}</span>
+                          <div>
+                            <div className="strong">{it.x.name}</div>
+                            <div className="sm muted">
+                              {it.x.area} · {it.x.head}
+                            </div>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="nw">
+                        <div className="strong">{it.v.students}</div>
+                        <div className="sm muted">{pf(`${it.v.sections} classes`)}</div>
+                      </td>
+                      <td className="nw strong">{it.v.att.term != null ? it.v.att.term + "%" : "—"}</td>
+                      <td className="nw">
+                        <div className="strong" style={{ color: "var(--green-tx)" }}>
+                          {usd(it.v.fees.collected)}
+                        </div>
+                        <div className="sm muted">{it.fee}% collected</div>
+                      </td>
+                      <td style={{ minWidth: 130 }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                          <div style={{ flex: 1, height: 7, borderRadius: 999, background: "var(--fill)", overflow: "hidden" }}>
+                            <div style={{ height: "100%", width: `${it.score}%`, background: it.barColor, borderRadius: 999 }} />
+                          </div>
+                          <span className="strong num sm">{it.score}%</span>
+                        </div>
+                      </td>
+                      <td>
+                        <span className={`pill ${it.standingCls}`} style={{ height: 22, fontSize: 11 }}>
+                          {it.standingLbl}
+                        </span>
+                      </td>
+                      <td className="r nw">
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-primary"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            explore(it.x.id);
+                          }}
+                        >
+                          Explore →
+                        </button>
+                      </td>
+                    </tr>
+                  ))
+                ) : (
+                  <tr>
+                    <td colSpan={7} className="empty-row">
+                      No campuses match your search or filters.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+        {overlays}
+      </>
+    );
+  }
+
+  /* ---------------- LEVEL 2 & 3 ---------------- */
+  const item = enriched.find((it) => it.x.id === ui.gpCampus) || enriched[0];
+  if (!item) return <EmptyState icon="building" title="No Campuses Yet" text="Campuses appear here once they are added." />;
+  const c = item.x, i = item.idx, v = item.v;
+  const sub = ui.gpCampusSub;
+  const monthPre = DEMO_TODAY.slice(0, 7);
+  const decOp = v.expenses.filter((e) => e.type === "OpEx" && e.date.startsWith(monthPre)).reduce((a, e) => a + e.amount, 0);
+  const decCap = v.expenses.filter((e) => e.type === "CapEx" && e.date.startsWith(monthPre)).reduce((a, e) => a + e.amount, 0);
+  const decExp = decOp + decCap;
+  const acadAvg = v.results.length ? Math.round(avgOf(v.results.map((r) => r.avg))) : 78;
+  const addStaff = () => guard() && setStaffForm({ cid: c.id });
+
+  /* ---------------- LEVEL 3 ---------------- */
+  if (sub) {
+    const meta: Record<Sub, { title: string; desc: string }> = {
+      students: { title: "Students & Classes", desc: `All classes, class progress, and student records strictly scoped to ${c.name}` },
+      staff: { title: "Campus Staff (CRUD)", desc: `Add, edit, or remove School Admin, Accountants, and Teachers at ${c.name}` },
+      fees: { title: "Fee Revenue & Defaulters", desc: `Monthly fee billing, collections, and defaulters for ${c.name}` },
+      expenses: { title: "Expenses (OpEx & CapEx)", desc: `Operational and capital expenses recorded at ${c.name}` },
+      attendance: { title: "Attendance, Diary & Online Classes", desc: `Daily attendance, homework compliance, and Zoom/Meet auto-attendance for ${c.name}` },
+      results: { title: "Results, Tests, PTMs & Complaints", desc: `Academic results, test reports, PTMs, and complaints at ${c.name}` },
+    };
+    let body: React.ReactNode = null;
+    if (sub === "students") body = <StudentsBody c={c} v={v} noCount={noCount} />;
+    else if (sub === "staff") {
+      const list = peopleOf(c);
+      const sQ = ui.gpStQ.trim().toLowerCase();
+      const rows = list.filter(
+        (s) => (ui.gpStRole === "all" || s.role === ui.gpStRole) && (!sQ || `${s.name} ${s.role} ${s.assignment} ${s.email} ${s.phone}`.toLowerCase().includes(sQ))
+      );
+      body = (
+        <div className="card">
+          <div className="card-head" style={{ flexWrap: "wrap", gap: 10 }}>
+            <div>
+              <h3>
+                <span className="h-ic t-navy">
+                  <Icon name="users" size={15} />
+                </span>
+                {c.name} Staff ({rows.length} of {list.length})
+              </h3>
+              <p>Strictly scoped to {c.code} — add, edit, or remove any staff member</p>
+            </div>
+            <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+              <input type="search" className="input" style={{ width: 170, height: 32 }} placeholder="Search staff" value={ui.gpStQ} onChange={(e) => setUi({ gpStQ: e.target.value })} aria-label="Search campus staff" />
+              <select className="input" style={{ width: "auto", height: 32 }} value={ui.gpStRole} onChange={(e) => setUi({ gpStRole: e.target.value })} aria-label="Filter staff role">
+                <option value="all">All Roles</option>
+                <option value="School Admin">School Admin</option>
+                <option value="Accountant">Accountant</option>
+                <option value="Teacher">Teacher</option>
+              </select>
+              <button type="button" className="btn btn-sm btn-primary" data-write="" onClick={addStaff}>
+                <Icon name="plus" size={14} />
+                Add Staff
+              </button>
+            </div>
+          </div>
+          <div className="table-wrap">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>Staff Member</th>
+                  <th>Role</th>
+                  <th>Assignment</th>
+                  <th>Contact</th>
+                  <th>Status</th>
+                  <th className="r">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.length
+                  ? rows.map((s) => (
+                      <tr key={s.id}>
+                        <td>
+                          <Person name={s.name} sub={s.email} />
+                        </td>
+                        <td>
+                          <select
+                            className="input"
+                            style={{ width: "auto", height: 30, fontSize: 12, padding: "0 8px", fontWeight: 600 }}
+                            value={s.role}
+                            onChange={(e) => quickRole(s, e.target.value as StaffRoleLabel)}
+                            aria-label={`Change role for ${s.name}`}
+                          >
+                            <option value="School Admin">School Admin</option>
+                            <option value="Accountant">Accountant</option>
+                            <option value="Teacher">Teacher</option>
+                          </select>
+                        </td>
+                        <td>{s.assignment || "—"}</td>
+                        <td className="sm muted">{s.phone || s.email || "—"}</td>
+                        <td>
+                          <GpBadge t={s.status} kind={s.status === "Active" ? "green" : "amber"} />
+                        </td>
+                        <td className="r nw">
+                          <button type="button" className="btn btn-sm" data-write="" onClick={() => guard() && setStaffForm({ cid: c.id, id: s.id })}>
+                            <Icon name="edit" size={13} />
+                            Edit
+                          </button>{" "}
+                          <button
+                            type="button"
+                            className="btn btn-sm btn-ghost gs-del"
+                            data-write=""
+                            aria-label={`Delete ${s.name}`}
+                            onClick={() => delCheck(s) && setDelId(s.id)}
+                          >
+                            <Icon name="trash" size={13} />
+                            Delete
+                          </button>
+                        </td>
+                      </tr>
+                    ))
+                  : tblEmpty(6, "No staff members match the selected filters.")}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      );
+    } else if (sub === "fees") {
+      const fMon = ui.gpCampRevMon || "2026-12";
+      const mult = fMon === "2026-12" ? 1 : fMon === "2026-11" ? 0.92 : 0.85;
+      body = !cfeat(c, "fees") ? (
+        <EmptyState icon="toggle" title={`Fees Is Turned Off For ${c.name}`} text="Turn it on under Feature Toggles." />
+      ) : (
+        <>
+          <div className="card mb" style={{ padding: "12px 18px" }}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
+              <div className="strong sm" style={{ color: "var(--navy)" }}>
+                Revenue Month Filter — {c.name}
+              </div>
+              <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                <input type="month" className="input" style={{ width: "auto", height: 34 }} value={fMon} onChange={(e) => setUi({ gpCampRevMon: e.target.value })} aria-label="Select revenue month" />
+                <span className="pill st-Active" style={{ height: 24, fontSize: "11.5px" }}>
+                  Collected: {usd(Math.round(v.fees.collected * mult))} / {usd(Math.round(v.fees.billed * mult))}
+                </span>
+              </div>
+            </div>
+          </div>
+          <FeesBody c={c} v={v} noCount={noCount} />
+        </>
+      );
+    } else if (sub === "expenses") {
+      body = !cfeat(c, "expenses") ? (
+        <EmptyState icon="toggle" title={`Expenses Is Turned Off For ${c.name}`} text="Turn it on under Feature Toggles." />
+      ) : (
+        <>
+          <div className="card mb" style={{ padding: "12px 18px" }}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
+              <div className="strong sm" style={{ color: "var(--navy)" }}>
+                {c.name} Expenses (OpEx &amp; CapEx)
+              </div>
+              <button type="button" className="btn btn-sm btn-primary" onClick={() => setExpenseFor(c.id)}>
+                <Icon name="plus" size={14} />
+                Add Expense
+              </button>
+            </div>
+          </div>
+          <ExpensesBody v={v} cur={ui.gpExp} onPick={(x) => setUi({ gpExp: x })} noCount={noCount} />
+        </>
+      );
+    } else if (sub === "attendance") {
+      body = (
+        <>
+          {cfeat(c, "attendance") ? <AttendanceBody c={c} v={v} noCount={noCount} /> : null}
+          {cfeat(c, "online") ? (
+            <div className="mt">
+              <OnlineBody c={c} />
+            </div>
+          ) : null}
+        </>
+      );
+    } else if (sub === "results") {
+      body = (
+        <>
+          {cfeat(c, "exams") ? <ResultsBody c={c} v={v} /> : null}
+          {cfeat(c, "testreports") ? (
+            <div className="mt">
+              <TestsBody v={v} noCount={noCount} />
+            </div>
+          ) : null}
+          {cfeat(c, "ptm") ? (
+            <div className="mt">
+              <PtmsBody c={c} v={v} noCount={noCount} />
+            </div>
+          ) : null}
+          {cfeat(c, "complaints") ? (
+            <div className="mt">
+              <ComplaintsBody c={c} v={v} cur={ui.gpCf} onPick={(x) => setUi({ gpCf: x })} noCount={noCount} />
+            </div>
+          ) : null}
+        </>
+      );
+    }
+    const SUBS: Array<[Sub, string]> = [["students", "Students"], ["staff", "Staff"], ["fees", "Revenue"], ["expenses", "Expenses"], ["attendance", "Attendance"], ["results", "Results And Issues"]];
+    return (
+      <>
+        <div className="card mb" style={{ padding: "12px 18px" }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+              <button type="button" className="btn btn-sm" onClick={() => setUi({ gpCampusSub: null })}>
+                ← Back To {c.name} Overview
+              </button>
+              <button type="button" className="btn btn-sm" onClick={() => setUi({ gpCampusOpen: false, gpCampusSub: null })}>
+                All Campuses
+              </button>
+            </div>
+            <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+              {SUBS.map(([k, l]) => (
+                <button key={k} type="button" className={`btn btn-sm ${sub === k ? "btn-primary" : ""}`} onClick={() => openSub(k)}>
+                  {l}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+        <GpHead title={amp(`${c.name} · ${meta[sub].title}`)} sub={meta[sub].desc} actions={<ExportBtn onClick={() => setExportOpen(true)} />} />
+        <div id="gp-body" className="gp-body">
+          {body}
+        </div>
+        {overlays}
+      </>
+    );
+  }
+
+  /* ---------------- LEVEL 2 ---------------- */
+  const revLabels = ["Oct", "Nov", "Dec"];
+  const revData = [Math.round(v.fees.collected * 0.84), Math.round(v.fees.collected * 0.92), v.fees.collected];
+  const expData = [Math.round(decExp * 0.88), Math.round(decExp * 0.95), decExp];
+  const wkPts = v.att.weeks.length
+    ? v.att.weeks.map((w, idx) => ({ l: "W" + (idx + 1), v: w.pct != null ? w.pct : item.att }))
+    : [{ l: "W1", v: 88 }, { l: "W2", v: 91 }, { l: "W3", v: 90 }, { l: "W4", v: item.att }];
+  const cStaff = peopleOf(c).length;
+  return (
+    <>
+      <div className="card mb" style={{ padding: "12px 18px" }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+            <button type="button" className="btn btn-sm" onClick={() => setUi({ gpCampusOpen: false, gpCampusSub: null })}>
+              ← All Campuses
+            </button>
+            <select className="input" style={{ width: "auto", minWidth: 210, height: 34, fontWeight: 600 }} value={c.id} onChange={(e) => explore(e.target.value)} aria-label="Switch campus">
+              {allC.map((x) => (
+                <option key={x.id} value={x.id}>
+                  {x.code} — {x.name}
+                </option>
+              ))}
+            </select>
+            <select className="input" style={{ width: "auto", height: 34 }} value={ui.gpTerm} onChange={(e) => setUi({ gpTerm: e.target.value })} aria-label="Filter academic term">
+              <option value="First Term">Session {sessionName} · First Term</option>
+              <option value="Mid-Term">Session {sessionName} · Mid-Term</option>
+            </select>
+          </div>
+          <span className={`pill ${item.standingCls}`} style={{ height: 24, fontSize: "11.5px" }}>
+            {item.standingLbl} · {item.score}/100
+          </span>
+        </div>
+      </div>
+      <div className="card gp-hero">
+        <span className={`cp-code lg ${CTONE[i % 5]}`}>{c.code}</span>
+        <div className="gh-t">
+          <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
+            <h2>{c.name}</h2>
+            <GpBadge t={c.status} kind={c.status === "Active" ? "green" : "amber"} />
+          </div>
+          <div className="gh-meta">
+            <span>
+              <Icon name="pin" size={13} />
+              {c.area}
+            </span>
+            <span>
+              <Icon name="user" size={13} />
+              {c.head} · School Admin
+            </span>
+            {c.email ? (
+              <span>
+                <Icon name="mail" size={13} />
+                {c.email}
+              </span>
+            ) : null}
+            {c.phone ? (
+              <span>
+                <Icon name="phone" size={13} />
+                {c.phone}
+              </span>
+            ) : null}
+            {c.opened ? (
+              <span>
+                <Icon name="flag" size={13} />
+                Since {c.opened}
+              </span>
             ) : null}
           </div>
-
-          <h1 className="font-display text-[22px] font-bold tracking-tight text-ink sm:text-[24px]">
-            {!selectedCampus
-              ? "Campus Selector"
-              : !subView
-              ? selectedCampus.campusName
-              : `${selectedCampus.campusName} · ${
-                  subView === "staff"
-                    ? "Staff Roster"
-                    : subView === "finance"
-                    ? "Fee Collection"
-                    : "Campus Issues"
-                }`}
-          </h1>
-          <p className="mt-1 text-[13.5px] text-ink-2">
-            {!selectedCampus
-              ? "Level 1 — Choose a campus to inspect its isolated operations, staff, and finances."
-              : !subView
-              ? `Level 2 — Campus Head: ${selectedCampus.headName}. Select a section below to drill into Level 3 details.`
-              : "Level 3 — Detailed campus-scoped records."}
-          </p>
         </div>
-
-        {selectedCampus ? (
-          <Button
-            variant="secondary"
-            onClick={() => {
-              if (subView) setSubView(null);
-              else setSelectedCampusId(null);
-            }}
-          >
-            Back One Level
-          </Button>
-        ) : null}
+        <div className="gh-acts" style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <button type="button" className="btn btn-sm" onClick={() => setEditCampus(c)}>
+            <Icon name="edit" size={14} />
+            Edit Campus Info
+          </button>
+          <button type="button" className="btn btn-sm" onClick={addStaff}>
+            <Icon name="plus" size={14} />
+            Add Staff
+          </button>
+          <button type="button" className="btn btn-sm btn-primary" onClick={() => openSub("staff")}>
+            <Icon name="users" size={14} />
+            Manage Staff
+          </button>
+        </div>
       </div>
-
-      {/* LEVEL 1: Campus Directory */}
-      {!selectedCampus ? (
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
-          {campusStats.map((cmp) => {
-            const pct = Math.round((cmp.collectedPKR / cmp.billedPKR) * 100);
-            return (
-              <section
-                key={cmp.campus_id}
-                className="flex flex-col rounded-2xl border border-line bg-surface p-5 shadow-sg-xs transition hover:border-brand/50 hover:shadow-sg-md"
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex items-center gap-2.5">
-                    <span className="grid h-10 w-10 place-items-center rounded-xl bg-navy text-white">
-                      <MapPin className="h-4 w-4" />
-                    </span>
-                    <div>
-                      <h2 className="font-display text-[15.5px] font-bold text-ink">
-                        {cmp.campusName}
-                      </h2>
-                      <div className="text-[12px] text-ink-muted">
-                        School Admin: {cmp.headName}
-                      </div>
-                    </div>
-                  </div>
-                  <Badge tone="green">Active</Badge>
-                </div>
-
-                <div className="mt-4 grid grid-cols-3 gap-2 rounded-xl border border-line bg-fill-2 p-3 text-center">
-                  <div>
-                    <div className="text-[11px] font-semibold text-ink-muted">
-                      Students
-                    </div>
-                    <div className="mt-0.5 font-mono text-[14px] font-bold text-ink">
-                      {cmp.studentsCount}
-                    </div>
-                  </div>
-                  <div>
-                    <div className="text-[11px] font-semibold text-ink-muted">
-                      Attendance
-                    </div>
-                    <div className="mt-0.5 font-mono text-[14px] font-bold text-emerald-700">
-                      {cmp.attendancePct}%
-                    </div>
-                  </div>
-                  <div>
-                    <div className="text-[11px] font-semibold text-ink-muted">
-                      Collected
-                    </div>
-                    <div className="mt-0.5 font-mono text-[14px] font-bold text-brand">
-                      {pct}%
-                    </div>
-                  </div>
-                </div>
-
-                <div className="mt-4 flex items-center justify-between text-[12.5px] text-ink-2">
-                  <span>Monthly Collected</span>
-                  <span className="font-mono font-bold text-ink">
-                    {formatPKR(cmp.collectedPKR)}
-                  </span>
-                </div>
-
-                <div className="mt-4 border-t border-line pt-4">
-                  <Button
-                    className="w-full"
-                    onClick={() => {
-                      setSelectedCampusId(cmp.campus_id);
-                      setSubView(null);
-                    }}
-                  >
-                    Inspect Campus
-                  </Button>
-                </div>
-              </section>
-            );
-          })}
-        </div>
-      ) : null}
-
-      {/* LEVEL 2: Campus Snapshot */}
-      {selectedCampus && !subView ? (
-        <div className="space-y-6">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <StatCard
-              label="Students Enrolled"
-              value={`${selectedCampus.studentsCount}`}
-              subtitle="Session 2026–27"
-              icon={<Users className="h-4 w-4" />}
-              tone="navy"
-            />
-            <StatCard
-              label="Daily Attendance"
-              value={`${selectedCampus.attendancePct}%`}
-              subtitle={`${selectedCampus.onlineClassesCount} online classes this month`}
-              icon={<Activity className="h-4 w-4" />}
-              tone="green"
-            />
-            <StatCard
-              label="Collected (PKR)"
-              value={formatPKR(selectedCampus.collectedPKR)}
-              subtitle={`Overdue: ${formatPKR(selectedCampus.overduePKR)}`}
-              icon={<Wallet className="h-4 w-4" />}
-              tone="blue"
-            />
-            <StatCard
-              label="Campus Issues"
-              value={`${campusIssues.length}`}
-              subtitle={`${campusStaff.length} staff listed`}
-              icon={<MessageSquare className="h-4 w-4" />}
-              tone="amber"
-            />
+      <div className="sg-grid-3 mb">
+        <button type="button" className="sg-stat-click" onClick={() => openSub("students")} title="Open Students & Classes page">
+          <GpStat noCount={noCount} label="Students & classes" value={v.students} sub={pf(`${v.sections} active classes · click to view progress`)} />
+        </button>
+        <button type="button" className="sg-stat-click" onClick={() => openSub("staff")} title={`Open Campus Staff CRUD page for ${c.name}`}>
+          <GpStat noCount={noCount} label="Campus staff" value={cStaff} sub="School Admin, Accountants & Teachers · CRUD" />
+        </button>
+        <button type="button" className="sg-stat-click" onClick={() => openSub("fees")} title="Open Campus Fee Revenue page">
+          <GpStat noCount={noCount} label="Dec 2026 fee revenue" value={usd(v.fees.collected)} sub={`${cvRate(v)}% of ${usd(v.fees.billed)} billed · open fees`} />
+        </button>
+        <button type="button" className="sg-stat-click" onClick={() => openSub("expenses")} title="Open Campus Expenses page">
+          <GpStat noCount={noCount} label="Dec 2026 expenses" value={usd(decExp)} sub={`OpEx ${usd(decOp)} · CapEx ${usd(decCap)}`} />
+        </button>
+        <button type="button" className="sg-stat-click" onClick={() => openSub("attendance")} title="Open Attendance, Diary & Online Classes">
+          <GpStat noCount={noCount} label="Attendance & online" value={v.att.term != null ? v.att.term + "%" : "—"} sub="Term avg · daily diary & Zoom/Meet logs" />
+        </button>
+        <button type="button" className="sg-stat-click" onClick={() => openSub("results")} title="Open Results, PTMs & Complaints">
+          <GpStat noCount={noCount} label="Results & open issues" value={acadAvg + "%"} sub={`${cvOpen(v)} open issue${cvOpen(v) === 1 ? "" : "s"} · test reports & PTMs`} />
+        </button>
+      </div>
+      <div className="grid-2 mb sa-top">
+        <div className="card">
+          <div className="card-head">
+            <div>
+              <h3>
+                <span className="h-ic t-green">
+                  <Icon name="chart" size={15} />
+                </span>
+                {c.name} — Revenue vs. Expenses (PKR)
+              </h3>
+              <p>Campus-specific monthly fee revenue vs. expenses</p>
+            </div>
+            <div className="ch-legend">
+              <span>
+                <i style={{ background: SER.a }} />
+                Revenue
+              </span>
+              <span>
+                <i style={{ background: SER.b }} />
+                Expenses
+              </span>
+            </div>
           </div>
-
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-            <button
-              type="button"
-              onClick={() => setSubView("staff")}
-              className="rounded-2xl border border-line bg-surface p-5 text-left shadow-sg-xs transition hover:border-brand hover:shadow-sg-md"
-            >
-              <div className="font-display text-[15.5px] font-bold text-ink">
-                Staff Roster ({campusStaff.length})
-              </div>
-              <p className="mt-1 text-[12.5px] text-ink-2">
-                View School Admins, Accountants, and Teachers assigned to{" "}
-                {selectedCampus.campusName}.
-              </p>
-            </button>
-            <button
-              type="button"
-              onClick={() => setSubView("finance")}
-              className="rounded-2xl border border-line bg-surface p-5 text-left shadow-sg-xs transition hover:border-brand hover:shadow-sg-md"
-            >
-              <div className="font-display text-[15.5px] font-bold text-ink">
-                Fee Collection Breakdown
-              </div>
-              <p className="mt-1 text-[12.5px] text-ink-2">
-                Inspect billed vs. collected PKR figures and pending dues for
-                this campus.
-              </p>
-            </button>
-            <button
-              type="button"
-              onClick={() => setSubView("issues")}
-              className="rounded-2xl border border-line bg-surface p-5 text-left shadow-sg-xs transition hover:border-brand hover:shadow-sg-md"
-            >
-              <div className="font-display text-[15.5px] font-bold text-ink">
-                Campus Issues ({campusIssues.length})
-              </div>
-              <p className="mt-1 text-[12.5px] text-ink-2">
-                Review parent &amp; teacher complaints, suggestions, and
-                feedback for this branch.
-              </p>
-            </button>
+          <div className="card-body">
+            <Chart
+              svg={colChart({
+                h: 195,
+                labels: revLabels,
+                series: [
+                  { name: "Revenue", color: SER.a, data: revData },
+                  { name: "Expenses", color: SER.b, data: expData },
+                ],
+                fmt: usd,
+                tickFmt: kTick,
+                tips: (idx) => tipAttr(`${c.name} · ${revLabels[idx]} 2026`, [[SER.a, "Revenue", usd(revData[idx]!)], [SER.b, "Expenses", usd(expData[idx]!)], ["", "Net", usd(revData[idx]! - expData[idx]!)]]),
+                aria: `${c.name} revenue vs expenses`,
+              })}
+            />
           </div>
         </div>
-      ) : null}
-
-      {/* LEVEL 3: Sub-View Detail */}
-      {selectedCampus && subView === "staff" ? (
-        <section className="rounded-2xl border border-line bg-surface p-5 shadow-sg-xs">
-          <DataTable
-            columns={staffColumns}
-            data={campusStaff}
-            rowKey={(s) => s.id}
-            emptyText="No staff assigned to this campus yet."
-          />
-        </section>
-      ) : null}
-
-      {selectedCampus && subView === "finance" ? (
-        <section className="rounded-2xl border border-line bg-surface p-5 shadow-sg-xs">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <div className="rounded-xl border border-line bg-fill-2 p-4 text-center">
-              <div className="text-[12px] font-semibold text-ink-muted">
-                Total Billed (PKR)
-              </div>
-              <div className="mt-1 font-display text-[20px] font-bold text-ink">
-                {formatPKR(selectedCampus.billedPKR)}
-              </div>
-            </div>
-            <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 text-center">
-              <div className="text-[12px] font-semibold text-emerald-800">
-                Collected (PKR)
-              </div>
-              <div className="mt-1 font-display text-[20px] font-bold text-emerald-700">
-                {formatPKR(selectedCampus.collectedPKR)}
-              </div>
-            </div>
-            <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-4 text-center">
-              <div className="text-[12px] font-semibold text-amber-800">
-                Pending / Overdue (PKR)
-              </div>
-              <div className="mt-1 font-display text-[20px] font-bold text-amber-700">
-                {formatPKR(selectedCampus.overduePKR)}
-              </div>
+        <div className="card">
+          <div className="card-head">
+            <div>
+              <h3>
+                <span className="h-ic t-blue">
+                  <Icon name="activity" size={15} />
+                </span>
+                {c.name} — Attendance And Performance
+              </h3>
+              <p>Weekly attendance trend vs. 90% target · Score: {item.score}/100</p>
             </div>
           </div>
-        </section>
-      ) : null}
+          <div className="card-body">
+            <Chart
+              id="gp-ln-perf"
+              svg={lineChart("gp-ln-perf", { pts: wkPts, h: 195, min: 60, max: 100, fmt: (x) => x + "%", tickFmt: (x) => Math.round(x) + "%", target: 90, targetLabel: "Target", aria: `${c.name} weekly attendance trend` })}
+            />
+          </div>
+        </div>
+      </div>
+      {overlays}
+    </>
+  );
 
-      {selectedCampus && subView === "issues" ? (
-        <section className="rounded-2xl border border-line bg-surface p-5 shadow-sg-xs">
-          <DataTable
-            columns={issueColumns}
-            data={campusIssues}
-            rowKey={(i) => i.id}
-            emptyText="No complaints or feedback recorded for this campus."
-          />
-        </section>
-      ) : null}
+  function quickRole(s: ExecutiveStaffMember, role: StaffRoleLabel) {
+    if (!guard()) return;
+    updateStaffMember(s.id, { role });
+    designToast("Staff role updated.", "ok", `${s.name} is now ${role} at ${c.name}.`);
+  }
+}
+
+/* ================= GP_BODY sections ================= */
+
+function StudentsBody({ c, v }: { c: GpCampus; v: CampusView; noCount: boolean }) {
+  const { ui, setUi, staff } = useExecutive();
+  const baseAtt = v.att.term != null ? v.att.term : 90;
+  const baseAcad = v.results.length ? Math.round(avgOf(v.results.map((r) => r.avg))) : 78;
+  const baseFee = v.fees.billed ? cvRate(v) : 85;
+  const teachers = staff.filter((s) => s.campus_id === c.id && s.role === "Teacher");
+  const L = c.code.slice(0, 1);
+  // Design non-live campus branch (the app has no per-class data in the executive store).
+  const clsList = [
+    { name: `Class One-${L}`, teacher: teachers[0]?.name ?? "Assigned Teacher", cap: 25, count: Math.max(1, Math.ceil(v.students / 2)), att: Math.round(baseAtt), acad: baseAcad, fee: baseFee },
+    { name: `Prep-${L}`, teacher: teachers[1]?.name ?? "Assigned Teacher", cap: 25, count: Math.max(1, Math.floor(v.students / 2)), att: Math.max(74, Math.round(baseAtt - 4)), acad: Math.max(64, baseAcad - 6), fee: Math.max(50, baseFee - 10) },
+  ];
+  const stuList = [
+    { id: `${c.code}-101`, name: "Ayaan Tariq", cls: clsList[0]!.name, guardian: "Tariq Mahmood", att: 95, score: 86, feeSt: "Paid", risk: false },
+    { id: `${c.code}-102`, name: "Zara Siddiqui", cls: clsList[0]!.name, guardian: "Salman Siddiqui", att: 81, score: 67, feeSt: "Overdue", risk: true },
+    { id: `${c.code}-103`, name: "Hamza Raza", cls: clsList[1]!.name, guardian: "Raza Ahmed", att: 91, score: 79, feeSt: "Due", risk: false },
+  ];
+  const fCls = ui.gpStuCls, fStand = ui.gpStuStand, q = ui.gpStuQ.trim().toLowerCase();
+  const fc = clsList.filter((cl) => fCls === "all" || cl.name === fCls);
+  const fs = stuList.filter(
+    (s) => (fCls === "all" || s.cls === fCls) && (fStand === "all" || (fStand === "risk" ? s.risk : !s.risk)) && (!q || `${s.name} ${s.id} ${s.guardian} ${s.cls}`.toLowerCase().includes(q))
+  );
+  return (
+    <>
+      <div className="card mb">
+        <div className="card-head" style={{ flexWrap: "wrap", gap: 10 }}>
+          <div>
+            <h3>
+              <span className="h-ic t-navy">
+                <Icon name="grid" size={15} />
+              </span>
+              Class Progress — {c.name}
+            </h3>
+            <p>Click any class to filter its students · Term: {ui.gpTerm || "First Term"}</p>
+          </div>
+          <span className="sm muted">{pf(`${fc.length} of ${clsList.length} classes`)}</span>
+        </div>
+        <div className="table-wrap">
+          <table className="table">
+            <thead>
+              <tr>
+                <th>Class And Teacher</th>
+                <th>Enrolled</th>
+                <th>Attendance</th>
+                <th>Result Avg</th>
+                <th>Fee Paid</th>
+                <th>Standing</th>
+                <th className="r">Focus</th>
+              </tr>
+            </thead>
+            <tbody>
+              {fc.map((cl) => {
+                const low = cl.att < 88 || cl.acad < 72 || cl.fee < 75;
+                return (
+                  <tr key={cl.name} className="clickable" onClick={() => setUi({ gpStuCls: cl.name })}>
+                    <td>
+                      <div className="strong">{cl.name}</div>
+                      <div className="sm muted">{cl.teacher}</div>
+                    </td>
+                    <td>
+                      <span className="strong">{cl.count}</span> <span className="muted">/ {cl.cap}</span>
+                    </td>
+                    <td className="strong" style={{ color: cl.att < 88 ? "var(--red-tx)" : "var(--green-tx)" }}>
+                      {cl.att}%
+                    </td>
+                    <td className="strong">{cl.acad}%</td>
+                    <td className="strong">{cl.fee}%</td>
+                    <td>
+                      <span className={`pill ${low ? "st-Grace" : "st-Active"}`} style={{ height: 22, fontSize: 11 }}>
+                        {low ? "Needs Support" : "On Track"}
+                      </span>
+                    </td>
+                    <td className="r">
+                      <button
+                        type="button"
+                        className="btn btn-sm"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setUi({ gpStuCls: cl.name });
+                        }}
+                      >
+                        Filter Students
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div className="card">
+        <div className="card-head" style={{ flexWrap: "wrap", gap: 10 }}>
+          <div>
+            <h3>
+              <span className="h-ic t-blue">
+                <Icon name="users" size={15} />
+              </span>
+              Student Progress And Results — {c.name}
+              {fCls !== "all" ? " · " + fCls : ""}
+            </h3>
+            <p>{pf(`Showing ${fs.length} of ${stuList.length} students (attendance, test/result avg And fee standing)`)}</p>
+          </div>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <input type="search" className="input" style={{ width: 165, height: 32 }} placeholder="Search student" value={ui.gpStuQ} onChange={(e) => setUi({ gpStuQ: e.target.value })} aria-label="Search students" />
+            <select className="input" style={{ width: "auto", height: 32 }} value={fCls} onChange={(e) => setUi({ gpStuCls: e.target.value })} aria-label="Filter by class">
+              <option value="all">All Classes</option>
+              {clsList.map((cl) => (
+                <option key={cl.name} value={cl.name}>
+                  {cl.name}
+                </option>
+              ))}
+            </select>
+            <select className="input" style={{ width: "auto", height: 32 }} value={fStand} onChange={(e) => setUi({ gpStuStand: e.target.value })} aria-label="Filter student standing">
+              <option value="all">All Standings</option>
+              <option value="risk">At Risk Only</option>
+              <option value="ok">On Track Only</option>
+            </select>
+            {fCls !== "all" || fStand !== "all" || q ? (
+              <button type="button" className="btn btn-sm" onClick={() => setUi({ gpStuCls: "all", gpStuStand: "all", gpStuQ: "" })}>
+                Reset
+              </button>
+            ) : null}
+          </div>
+        </div>
+        <div className="table-wrap">
+          <table className="table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Student And Class</th>
+                <th>Attendance</th>
+                <th>Result Avg</th>
+                <th>Fee Status</th>
+                <th>Standing</th>
+              </tr>
+            </thead>
+            <tbody>
+              {fs.length
+                ? fs.map((s, idx) => (
+                    <tr key={s.id}>
+                      <td className="mono">{s.id}</td>
+                      <td>
+                        <div className="strong">
+                          {s.name}{" "}
+                          {idx === 0 ? (
+                            <span className="pill st-Active" style={{ height: 19, fontSize: "10.5px", marginLeft: 4 }}>
+                              2 Siblings
+                            </span>
+                          ) : null}
+                        </div>
+                        <div className="sm muted">
+                          {s.cls} · {s.guardian}
+                        </div>
+                      </td>
+                      <td className="strong" style={{ color: s.att < 85 ? "var(--red-tx)" : "var(--text)" }}>
+                        {s.att}%
+                      </td>
+                      <td className="strong" style={{ color: s.score < 70 ? "var(--red-tx)" : "var(--text)" }}>
+                        {s.score}%
+                      </td>
+                      <td>
+                        <span className={`pill ${s.feeSt === "Paid" ? "st-Active" : s.feeSt === "Due" ? "st-Grace" : "st-Locked"}`} style={{ height: 22, fontSize: 11 }}>
+                          {s.feeSt}
+                        </span>
+                      </td>
+                      <td>
+                        <span className={`pill ${s.risk ? "st-Locked" : "st-Active"}`} style={{ height: 22, fontSize: 11 }}>
+                          {s.risk ? "At Risk" : "On Track"}
+                        </span>
+                      </td>
+                    </tr>
+                  ))
+                : tblEmpty(6, "No students match the selected filters.")}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </>
+  );
+}
+
+function OnlineBody({ c }: { c: GpCampus }) {
+  const L = c.code.slice(0, 1);
+  const diary = [
+    { cls: `Class One-${L}`, teacher: "Ms. Sarah Ahmed", subject: "Mathematics", posted: "08:40 AM", status: "Posted" },
+    { cls: `Prep-${L}`, teacher: "Mr. Usman Tariq", subject: "English Reading", posted: "09:15 AM", status: "Posted" },
+    { cls: `Nursery-${L}`, teacher: "Ms. Areeba Khan", subject: "Science Activity", posted: "—", status: "Pending" },
+  ];
+  const meet = [
+    { time: "Today · 10:00 AM", cls: `Class One-${L}`, subject: "Mathematics Revision", platform: "Zoom", joined: "22 / 24 (92%)", status: "Synced" },
+    { time: "Today · 11:30 AM", cls: `Prep-${L}`, subject: "English Phonics", platform: "Google Meet", joined: "19 / 20 (95%)", status: "Synced" },
+    { time: "Tomorrow · 09:00 AM", cls: `Class One-${L}`, subject: "Science Lab Prep", platform: "Zoom", joined: "Scheduled", status: "Upcoming" },
+  ];
+  return (
+    <>
+      <div className="card mb">
+        <div className="card-head">
+          <div>
+            <h3>
+              <span className="h-ic t-blue">
+                <Icon name="book" size={15} />
+              </span>
+              Daily Diary And Homework Compliance — {c.name}
+            </h3>
+            <p>Live oversight of teacher daily diary submissions for {fdate(DEMO_TODAY)}</p>
+          </div>
+        </div>
+        <div className="table-wrap">
+          <table className="table">
+            <thead>
+              <tr>
+                <th>Class</th>
+                <th>Teacher</th>
+                <th>Topic / Homework</th>
+                <th>Posted At</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {diary.map((d) => (
+                <tr key={d.cls}>
+                  <td className="strong">{d.cls}</td>
+                  <td>{d.teacher}</td>
+                  <td>{d.subject}</td>
+                  <td className="mono sm">{d.posted}</td>
+                  <td>
+                    <GpBadge t={d.status} kind={d.status === "Posted" ? "green" : "amber"} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div className="card">
+        <div className="card-head">
+          <div>
+            <h3>
+              <span className="h-ic t-navy">
+                <Icon name="video" size={15} />
+              </span>
+              Zoom / Google Meet Auto-Attendance — {c.name}
+            </h3>
+            <p>Online sessions and automatic join-log attendance verification</p>
+          </div>
+        </div>
+        <div className="table-wrap">
+          <table className="table">
+            <thead>
+              <tr>
+                <th>Schedule</th>
+                <th>Class And Subject</th>
+                <th>Platform</th>
+                <th>Auto-Attendance</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {meet.map((m) => (
+                <tr key={m.time}>
+                  <td className="nw strong">{m.time}</td>
+                  <td>
+                    <div className="strong">{m.subject}</div>
+                    <div className="sm muted">{m.cls}</div>
+                  </td>
+                  <td>{m.platform}</td>
+                  <td className="strong">{m.joined}</td>
+                  <td>
+                    <GpBadge t={m.status} kind={m.status === "Synced" ? "green" : "blue"} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </>
+  );
+}
+
+function ResultsBody({ c, v }: { c: GpCampus; v: CampusView }) {
+  const R = v.results.slice().sort((a, b) => b.avg - a.avg);
+  if (!R.length) return <EmptyState icon="award" title="No Results Yet" text="Results appear once marks are entered for a term." />;
+  const all = Math.round(avgOf(R.map((r) => r.avg)));
+  return (
+    <div className="grid-2 mb">
+      <div className="card">
+        <div className="card-head">
+          <div>
+            <h3>
+              <span className="h-ic t-blue">
+                <Icon name="award" size={15} />
+              </span>
+              Results By Subject
+            </h3>
+            <p>Latest term · class average out of 100</p>
+          </div>
+        </div>
+        <div className="card-body">
+          <div className="gp-bars">
+            {R.map((r) => (
+              <div key={r.subject} className="gp-bar-row" data-tip={tipHTML(r.subject, [["", "Average", r.avg + "%"], ["", "Grade", gpGrade(r.avg)]])}>
+                <span className="gb-l">{r.subject}</span>
+                <span className="gb-track">
+                  <span className={`gb-fill ${r.avg < 70 ? "warn" : ""}`} style={{ width: `${r.avg}%` }} />
+                </span>
+                <b className="gb-v">{r.avg}%</b>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+      <div className="card">
+        <div className="card-head">
+          <div>
+            <h3>
+              <span className="h-ic t-green">
+                <Icon name="trend" size={15} />
+              </span>
+              Result Summary
+            </h3>
+            <p>
+              {pf(`${R.length} subjects`)} · {c.name}
+            </p>
+          </div>
+        </div>
+        <div className="card-body">
+          <div className="gp-sum">
+            <div>
+              <b>{all}%</b>
+              <span>Overall Average</span>
+            </div>
+            <div>
+              <b>{gpGrade(all)}</b>
+              <span>Overall Grade</span>
+            </div>
+            <div>
+              <b>{R[0]!.subject}</b>
+              <span>Strongest · {R[0]!.avg}%</span>
+            </div>
+            <div>
+              <b>{R[R.length - 1]!.subject}</b>
+              <span>Needs Support · {R[R.length - 1]!.avg}%</span>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
+  );
+}
+
+function AttendanceBody({ c, v, noCount }: { c: GpCampus; v: CampusView; noCount: boolean }) {
+  const W = v.att.weeks.filter((w) => w.pct != null) as Array<{ w: string; pct: number }>;
+  const t = cvToday(v);
+  return (
+    <>
+      <div className="stats">
+        <GpStat noCount={noCount} label="Attendance today" value={t != null ? t + "%" : "—"} sub={`${v.att.present} of ${v.att.marked} students present`} />
+        <GpStat noCount={noCount} label="Term attendance" value={v.att.term != null ? v.att.term + "%" : "—"} sub="Since 01 Oct · target 90%" />
+        <GpStat noCount={noCount} label="Sections not marked" value={v.att.secUn} sub={v.att.secUn ? "Class teachers have been reminded" : "All sections marked today"} />
+      </div>
+      <div className="grid-2 mb gp-pair">
+        <div className="card">
+          <div className="card-head">
+            <div>
+              <h3>
+                <span className="h-ic t-blue">
+                  <Icon name="trend" size={15} />
+                </span>
+                Weekly Attendance
+              </h3>
+              <p>Last {W.length} weeks · dashed line = 90% target</p>
+            </div>
+          </div>
+          <div className="card-body gp-chart">
+            {W.length > 1 ? (
+              <Chart
+                id="gp-ln-week"
+                svg={lineChart("gp-ln-week", {
+                  pts: W.map((w) => ({ l: fshort(w.w), full: "Week of " + fdate(w.w), v: w.pct, name: "Attendance" })),
+                  min: Math.min(80, Math.floor(Math.min(...W.map((w) => w.pct)) / 5) * 5),
+                  max: 100,
+                  fmt: (x) => x + "%",
+                  tickFmt: (x) => Math.round(x) + "%",
+                  h: 200,
+                  target: 90,
+                  aria: `Weekly attendance at ${c.name}`,
+                })}
+              />
+            ) : (
+              <div className="empty-row">Not enough attendance yet.</div>
+            )}
+          </div>
+        </div>
+        <div className="card">
+          <div className="card-head">
+            <div>
+              <h3>
+                <span className="h-ic t-navy">
+                  <Icon name="calendar" size={15} />
+                </span>
+                Week By Week
+              </h3>
+              <p>Attendance rate for each school week</p>
+            </div>
+          </div>
+          <div className="table-wrap">
+            <table className="table compact">
+              <thead>
+                <tr>
+                  <th>Week Of</th>
+                  <th className="r">Attendance</th>
+                  <th>Against Target</th>
+                </tr>
+              </thead>
+              <tbody>
+                {W.length
+                  ? W.slice()
+                      .reverse()
+                      .slice(0, 5)
+                      .map((w) => (
+                        <tr key={w.w}>
+                          <td className="nw">{fdate(w.w)}</td>
+                          <td className="r num">
+                            <span className="gp-mini">
+                              <i style={{ width: `${w.pct}%` }} />
+                            </span>
+                            {w.pct}%
+                          </td>
+                          <td>{w.pct >= 90 ? <GpBadge t="On target" kind="green" /> : <GpBadge t="Below target" kind="amber" />}</td>
+                        </tr>
+                      ))
+                  : tblEmpty(3, "No weeks recorded yet.")}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}
+
+function FeesBody({ c, v, noCount }: { c: GpCampus; v: CampusView; noCount: boolean }) {
+  const M = v.fees.months, rate = cvRate(v);
+  return (
+    <>
+      <div className="stats">
+        <GpStat noCount={noCount} label="December billed" value={usd(v.fees.billed)} sub="All sections" />
+        <GpStat noCount={noCount} label="Collected in December" value={usd(v.fees.collected)} sub={`${rate}% collection rate`} />
+        <GpStat noCount={noCount} label="Outstanding" value={usd(v.fees.billed - v.fees.collected)} sub="December vouchers" />
+        <GpStat noCount={noCount} label="Overdue students" value={v.fees.overdue} sub="Past the 10th of the month" />
+      </div>
+      <div className="grid-2 mb gp-pair">
+        <div className="card">
+          <div className="card-head">
+            <div>
+              <h3>
+                <span className="h-ic t-green">
+                  <Icon name="wallet" size={15} />
+                </span>
+                Billed Vs Collected
+              </h3>
+              <p>By voucher month · PKR</p>
+            </div>
+            <div className="ch-legend">
+              <span>
+                <i style={{ background: SER.b }} />
+                Billed
+              </span>
+              <span>
+                <i style={{ background: SER.a }} />
+                Collected
+              </span>
+            </div>
+          </div>
+          <div className="card-body gp-chart">
+            {M.length ? (
+              <Chart
+                svg={colChart({
+                  h: 200,
+                  labels: M.map((x) => monthLabel(x.m)),
+                  series: [
+                    { name: "Billed", color: SER.b, data: M.map((x) => x.billed) },
+                    { name: "Collected", color: SER.a, data: M.map((x) => x.collected) },
+                  ],
+                  fmt: usd,
+                  tips: (j) =>
+                    tipAttr(monthLabel(M[j]!.m), [[SER.b, "Billed", usd(M[j]!.billed)], [SER.a, "Collected", usd(M[j]!.collected)], ["", "Rate", (M[j]!.billed ? Math.round((M[j]!.collected / M[j]!.billed) * 100) : 0) + "%"]]),
+                  aria: `Fees billed and collected by month at ${c.name}`,
+                })}
+              />
+            ) : (
+              <div className="empty-row">No vouchers yet.</div>
+            )}
+          </div>
+        </div>
+        <div className="card">
+          <div className="card-head">
+            <div>
+              <h3>
+                <span className="h-ic t-navy">
+                  <Icon name="receipt" size={15} />
+                </span>
+                Month By Month
+              </h3>
+              <p>Voucher totals and collection rate</p>
+            </div>
+          </div>
+          <div className="table-wrap">
+            <table className="table compact">
+              <thead>
+                <tr>
+                  <th>Month</th>
+                  <th className="r">Billed</th>
+                  <th className="r">Collected</th>
+                  <th className="r">Rate</th>
+                </tr>
+              </thead>
+              <tbody>
+                {M.length
+                  ? M.slice()
+                      .reverse()
+                      .map((x) => (
+                        <tr key={x.m}>
+                          <td className="nw">{monthLabel(x.m)}</td>
+                          <td className="r num nw">{usd(x.billed)}</td>
+                          <td className="r num nw">{usd(x.collected)}</td>
+                          <td className="r num">
+                            <b>{x.billed ? Math.round((x.collected / x.billed) * 100) : 0}%</b>
+                          </td>
+                        </tr>
+                      ))
+                  : tblEmpty(4, "No vouchers yet.")}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}
+
+function ExpensesBody({ v, cur, onPick, noCount }: { v: CampusView; cur: string; onPick: (x: string) => void; noCount: boolean }) {
+  const op = v.expenses.filter((x) => x.type === "OpEx"), cx = v.expenses.filter((x) => x.type === "CapEx");
+  const s = (L: typeof op) => L.reduce((a, x) => a + x.amount, 0);
+  const L = v.expenses.filter((x) => cur === "all" || x.type === cur).sort((a, b) => b.date.localeCompare(a.date));
+  return (
+    <>
+      <div className="stats">
+        <GpStat noCount={noCount} label="Operational expenses (OpEx)" value={usd(s(op))} sub={`${op.length} record${op.length === 1 ? "" : "s"} · utilities and supplies`} />
+        <GpStat noCount={noCount} label="Asset purchases (CapEx)" value={usd(s(cx))} sub={`${cx.length} record${cx.length === 1 ? "" : "s"} · furniture, IT, equipment`} />
+        <GpStat noCount={noCount} label="Total spend" value={usd(s(v.expenses))} sub="This session" />
+      </div>
+      <div className="card mb">
+        <div className="card-head">
+          <div>
+            <h3>
+              <span className="h-ic t-amber">
+                <Icon name="briefcase" size={15} />
+              </span>
+              Expense Records
+            </h3>
+            <p>OpEx and CapEx are kept separate</p>
+          </div>
+          <Segx opts={[["all", "All"], ["OpEx", "OpEx"], ["CapEx", "CapEx"]]} cur={cur} onPick={onPick} />
+        </div>
+        <div className="table-wrap">
+          <table className="table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Type</th>
+                <th>Category</th>
+                <th>Item</th>
+                <th className="r">Amount</th>
+              </tr>
+            </thead>
+            <tbody>
+              {L.length
+                ? L.map((x, k) => (
+                    <tr key={`${x.date}-${k}`}>
+                      <td className="nw">{fdate(x.date)}</td>
+                      <td>
+                        <GpBadge t={x.type} kind={x.type === "OpEx" ? "blue" : "amber"} />
+                      </td>
+                      <td>{x.cat}</td>
+                      <td>{x.desc}</td>
+                      <td className="r num nw">{usd(x.amount)}</td>
+                    </tr>
+                  ))
+                : tblEmpty(5, "No records for this filter.")}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </>
+  );
+}
+
+function TestsBody({ v, noCount }: { v: CampusView; noCount: boolean }) {
+  const T = v.tests.slice().sort((a, b) => b.date.localeCompare(a.date));
+  return (
+    <>
+      <div className="stats">
+        <GpStat noCount={noCount} label="Tests completed" value={T.length} sub="Scored and published" />
+        <GpStat noCount={noCount} label="Average test score" value={T.length ? Math.round(avgOf(T.map((t) => t.avg))) + "%" : "—"} sub="Across completed tests" />
+        <GpStat noCount={noCount} label="Upcoming tests" value={v.upcoming} sub="On the master schedule" />
+      </div>
+      <div className="card mb">
+        <div className="card-head">
+          <div>
+            <h3>
+              <span className="h-ic t-blue">
+                <Icon name="chart" size={15} />
+              </span>
+              Test Reports
+            </h3>
+            <p>Class average, highest and lowest score</p>
+          </div>
+        </div>
+        <div className="table-wrap">
+          <table className="table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Class</th>
+                <th>Subject</th>
+                <th>Type</th>
+                <th className="r">Average</th>
+                <th className="r">Highest</th>
+                <th className="r">Lowest</th>
+              </tr>
+            </thead>
+            <tbody>
+              {T.length
+                ? T.map((t, k) => (
+                    <tr key={`${t.date}-${k}`}>
+                      <td className="nw">{fdate(t.date)}</td>
+                      <td>{t.cls}</td>
+                      <td>{t.subject}</td>
+                      <td>
+                        <GpBadge t={t.kind} kind="gray" />
+                      </td>
+                      <td className="r num">
+                        <span className="gp-mini">
+                          <i style={{ width: `${t.avg}%` }} />
+                        </span>
+                        {t.avg}%
+                      </td>
+                      <td className="r num">{t.hi}%</td>
+                      <td className="r num">{t.lo}%</td>
+                    </tr>
+                  ))
+                : tblEmpty(7, "No completed tests yet.")}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </>
+  );
+}
+
+function PtmsBody({ c, v, noCount }: { c: GpCampus; v: CampusView; noCount: boolean }) {
+  const L = v.ptms.slice().sort((a, b) => b.date.localeCompare(a.date)), up = L.filter((p) => p.status === "Upcoming").length;
+  return (
+    <>
+      <div className="stats">
+        <GpStat noCount={noCount} label="PTMs completed" value={L.filter((p) => p.status === "Completed").length} sub="This session" />
+        <GpStat noCount={noCount} label="Upcoming PTMs" value={up} sub={up ? "Families have been invited" : "Nothing scheduled"} />
+      </div>
+      <div className="card mb">
+        <div className="card-head">
+          <div>
+            <h3>
+              <span className="h-ic t-navy">
+                <Icon name="calendar" size={15} />
+              </span>
+              Parent Teacher Meetings
+            </h3>
+            <p>{c.name}</p>
+          </div>
+        </div>
+        <div className="table-wrap">
+          <table className="table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Meeting</th>
+                <th>Class</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {L.length
+                ? L.map((p, k) => (
+                    <tr key={`${p.date}-${k}`}>
+                      <td className="nw">{fdate(p.date)}</td>
+                      <td>{p.title}</td>
+                      <td>{p.cls}</td>
+                      <td>
+                        <GpBadge t={p.status} kind={p.status === "Upcoming" ? "blue" : p.status === "Cancelled" ? "red" : "green"} />
+                      </td>
+                    </tr>
+                  ))
+                : tblEmpty(4, "No meetings yet.")}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </>
+  );
+}
+
+function ComplaintsBody({ c, v, cur, onPick, noCount }: { c: GpCampus; v: CampusView; cur: string; onPick: (x: string) => void; noCount: boolean }) {
+  const L = v.complaints.filter((x) => cur === "all" || x.status === cur).sort((a, b) => b.date.localeCompare(a.date));
+  const n = (st: string) => v.complaints.filter((x) => x.status === st).length;
+  return (
+    <>
+      <div className="stats">
+        <GpStat noCount={noCount} label="Open" value={n("Open")} sub="Awaiting a first response" />
+        <GpStat noCount={noCount} label="In review" value={n("In Review")} sub="Being handled by the campus" />
+        <GpStat noCount={noCount} label="Resolved" value={n("Resolved")} sub="Closed with a reply" />
+      </div>
+      <div className="card mb">
+        <div className="card-head">
+          <div>
+            <h3>
+              <span className="h-ic t-red">
+                <Icon name="inbox" size={15} />
+              </span>
+              Complaints And Feedback
+            </h3>
+            <p>From parents and teachers at {c.name}</p>
+          </div>
+          <Segx opts={[["all", "All"], ["Open", "Open"], ["In Review", "In Review"], ["Resolved", "Resolved"]]} cur={cur} onPick={onPick} />
+        </div>
+        <div className="table-wrap">
+          <table className="table">
+            <thead>
+              <tr>
+                <th>Ref</th>
+                <th>Subject</th>
+                <th>From</th>
+                <th>Type</th>
+                <th>Status</th>
+                <th>Date</th>
+              </tr>
+            </thead>
+            <tbody>
+              {L.length
+                ? L.map((x) => (
+                    <tr key={x.id}>
+                      <td className="mono sm nw">{x.id}</td>
+                      <td>{x.subject}</td>
+                      <td>{x.source}</td>
+                      <td>{x.type}</td>
+                      <td>
+                        <GpBadge t={x.status} />
+                      </td>
+                      <td className="nw">{fdate(x.date)}</td>
+                    </tr>
+                  ))
+                : tblEmpty(6, "Nothing here for this filter.")}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </>
   );
 }

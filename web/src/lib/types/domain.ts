@@ -1,5 +1,5 @@
 /* =====================================================================
-   SkolGrid Strict Domain Types (Multi-Tenant · Multi-Campus · Multi-Session)
+   Ilmchain Strict Domain Types (Multi-Tenant · Multi-Campus · Multi-Session)
    Every operational entity includes school_id, campus_id, and session_id
    so swapping the mock service layer to Supabase + PostgreSQL RLS is seamless.
    ===================================================================== */
@@ -84,6 +84,28 @@ export interface School {
   createdAt: string;
   nextInvoiceDate: string;
   trialEndsAt?: string;
+  /** School-wide student total used by Super Admin (design-preview parity). */
+  studentsCount?: number;
+  /* ---- Super Admin billing extras (optional so tenant mocks stay valid) ---- */
+  paymentMethod?: string;
+  invoices?: SchoolInvoice[];
+  activityLog?: SchoolActivity[];
+  /** Per-school grace window that overrides the platform default */
+  graceOverride?: { days: number; reason: string };
+}
+
+export interface SchoolInvoice {
+  id: string; // e.g. "INV-2026-12-0007"
+  period: string; // "2026-12"
+  issued: string; // ISO date — also the due date (First-Payment Anniversary)
+  amount: number; // PKR
+  paidOn?: string; // ISO date when paid
+}
+
+export interface SchoolActivity {
+  date: string; // ISO date
+  text: string;
+  by: string;
 }
 
 export interface UserProfile {

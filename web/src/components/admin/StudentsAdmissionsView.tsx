@@ -1,556 +1,506 @@
 "use client";
 
-import React, { useMemo, useRef, useState } from "react";
-import { Camera, GraduationCap, Plus, Search, Trash2, Users } from "lucide-react";
-import type { FeeDiscountType } from "@/lib/types/domain";
-import { useAdmin, type AdminStudent } from "@/lib/services/adminStore";
-import { downloadCSV, exportPrintPDF, formatMonth } from "@/lib/utils/format";
-import {
-  compressImageFile,
-  formatBytes,
-  type CompressedImageResult,
-} from "@/lib/utils/imageCompression";
-import { Badge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
-import { DataTable, type Column } from "@/components/ui/DataTable";
-import { DatePicker } from "@/components/ui/DatePicker";
-import { Drawer } from "@/components/ui/Drawer";
-import { ExportButtons } from "@/components/ui/ExportButtons";
-import { StatCard } from "@/components/ui/StatCard";
-import { useToast } from "@/components/ui/ToastProvider";
+/** School Admin · Students & Admissions — exact port of design P['ad-students'] + filterBar(), classSummary(), studentBodyHTML(). */
+
+import React from "react";
+import { Icon } from "@/components/design/Icon";
+import { Tween } from "@/components/design/kit";
+import { monthLabel, usd } from "@/lib/design/charts";
+import { exportPrintPDF } from "@/lib/utils/format";
+import { designToast } from "@/lib/design/toasts";
+import { initials, avatarTone } from "@/lib/design/markup";
+import { downloadCSV } from "@/lib/utils/format";
+import { AdBadge, AdExportBtn, AdHead, AdStat, DateWrap, Person, Segx, StatClick, dlCSV } from "@/components/admin/adKit";
+import { useAdminUi, useAdminView } from "@/components/admin/adminUi";
+import { cTotal } from "@/components/admin/AdminOverview";
+import type { AdminStudent } from "@/lib/services/adminStore";
+import type { FeeChallan } from "@/lib/types/domain";
+
+const CLASS_CODE: Record<string, string> = { Nursery: "N", Prep: "P", "Class One": "1", "Class Two": "2", "Class Three": "3" };
+const pad = (n: number) => String(n).padStart(2, "0");
+/** App challan status → design cStatus (Unpaid = Due). */
+export const cStatus = (c: FeeChallan) => (c.status === "Unpaid" ? "Due" : c.status);
+export const cBal = (c: FeeChallan) => Math.max(0, cTotal(c) - c.paid);
+/** App students carry no gender; the design formula counts "Female" only. */
+const genderOf = (s: AdminStudent) => (s as AdminStudent & { gender?: string }).gender ?? "";
+const scholarship = (s: AdminStudent) => (s.concessionType && s.concessionType !== "None" ? s.concessionType : s.discount !== "None" ? s.discount.replace(/\s*\d+%$/, "") : "None");
+
+const STU_KEYS = ["stuGender", "stuFee", "stuAdm", "stuSch", "stuAtt"] as const;
 
 export function StudentsAdmissionsView() {
-  const { students, classes, discountRules, addStudent, getDefaultDiscountPct } =
-    useAdmin();
-  const { toast } = useToast();
+  const { open, ui: U, setUi } = useAdminUi();
+  const v = useAdminView();
+  const { students: S, classes, challans, sess, today, feat } = v;
+  const ui = {
+    stuCls: U.stuCls || "all", stuGender: U.stuGender || "all", stuFee: U.stuFee || "all", stuAdm: U.stuAdm || "all", stuSch: U.stuSch || "all",
+    stuAtt: U.stuAtt || "all", stuMonth: U.stuMonth || "", stuQ: U.stuQ || "", stuView: U.stuView || "list",
+  };
+  const startMo = sess.startDate.slice(0, 7);
+  const thisMonth = today.slice(0, 7);
+  const chOf = (s: AdminStudent) => challans.filter((c) => c.student_id === s.id).sort((a, b) => b.month.localeCompare(a.month));
+  const overdue = (s: AdminStudent) => chOf(s).some((c) => c.status === "Overdue");
+  const feeState = (s: AdminStudent) => (overdue(s) ? "Overdue" : chOf(s)[0] ? cStatus(chOf(s)[0]!) : "—");
+  const pct = (s: AdminStudent) => (typeof s.attendancePct === "number" ? s.attendancePct : null);
 
-  const [classFilter, setClassFilter] = useState("All");
-  const [monthFilter, setMonthFilter] = useState("");
-  const [query, setQuery] = useState("");
+  const studentList = (o: { ignoreSearch?: boolean; ignoreClass?: boolean } = {}) => {
+    const q = (o.ignoreSearch ? "" : ui.stuQ).trim().toLowerCase();
+    return S.filter(
+      (s) =>
+        (o.ignoreClass || ui.stuCls === "all" || s.className === ui.stuCls) &&
+        (ui.stuGender === "all" || genderOf(s) === ui.stuGender) &&
+        (ui.stuAdm === "all" || (ui.stuAdm === "month" ? s.admittedMonth.startsWith(thisMonth) : s.admittedMonth >= startMo)) &&
+        (!ui.stuMonth || s.admittedMonth.startsWith(ui.stuMonth)) &&
+        (ui.stuSch === "all" || scholarship(s) !== "None") &&
+        (ui.stuFee === "all" || feeState(s) === ui.stuFee) &&
+        (ui.stuAtt === "all" ||
+          (() => {
+            const p = pct(s);
+            return p !== null && (ui.stuAtt === "low" ? p < 85 : ui.stuAtt === "mid" ? p >= 85 && p < 95 : p >= 95);
+          })()) &&
+        (!q || `${s.name} ${s.id} ${s.guardianName} ${s.guardianPhone}`.toLowerCase().includes(q))
+    ).sort((a, b) => a.className.localeCompare(b.className) || a.roll - b.roll);
+  };
+  const activeFilters = STU_KEYS.filter((k) => ui[k] !== "all").length + (ui.stuCls !== "all" ? 1 : 0) + (ui.stuMonth ? 1 : 0) + (ui.stuQ.trim() ? 1 : 0);
 
-  // Add Student Drawer
-  const [drawerOpen, setDrawerOpen] = useState(false);
-  const [name, setName] = useState("");
-  const [photoResult, setPhotoResult] = useState<CompressedImageResult | null>(null);
-  const [photoCompressing, setPhotoCompressing] = useState(false);
-  const photoInputRef = useRef<HTMLInputElement | null>(null);
-  const [className, setClassName] = useState("Class One-A");
-  const [guardianName, setGuardianName] = useState("");
-  const [guardianPhone, setGuardianPhone] = useState("");
-  const [concessionType, setConcessionType] = useState<FeeDiscountType>("None");
-  const [concessionValue, setConcessionValue] = useState<number>(0);
-  const [concessionNote, setConcessionNote] = useState("");
+  const list = studentList(), scope = studentList({ ignoreSearch: true });
+  const pcts = scope.map(pct).filter((x): x is number => x !== null);
+  const avg = pcts.length ? Math.round((pcts.reduce((a, b) => a + b, 0) / pcts.length) * 10) / 10 : 0;
+  const scopeLbl = ui.stuCls === "all" ? `${classes.length} sections` : ui.stuCls;
+  const activeMo = ui.stuMonth || thisMonth;
+  const enrolledInMo = scope.filter((s) => s.admittedMonth.startsWith(activeMo)).length;
+  const newSess = scope.filter((s) => s.admittedMonth >= startMo).length;
+  const odAmt = (arr: AdminStudent[]) => challans.filter((c) => c.status === "Overdue" && arr.some((s) => s.id === c.student_id)).reduce((a, c) => a + cBal(c), 0);
 
-  const classOptions = classes.map((c) => `${c.grade}-${c.section}`);
-
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return students.filter((s) => {
-      if (classFilter !== "All" && s.className !== classFilter) return false;
-      if (monthFilter && s.admittedMonth !== monthFilter) return false;
-      if (
-        q &&
-        !s.name.toLowerCase().includes(q) &&
-        !s.id.toLowerCase().includes(q) &&
-        !s.guardianName.toLowerCase().includes(q)
-      ) {
-        return false;
-      }
-      return true;
-    });
-  }, [classFilter, monthFilter, query, students]);
-
-  const discountedCount = filtered.filter(
-    (s) => s.concessionType && s.concessionType !== "None"
-  ).length;
-
-  const handleConcessionTypeChange = (next: FeeDiscountType) => {
-    setConcessionType(next);
-    setConcessionValue(getDefaultDiscountPct(next));
+  const cardFilter = (mode: string) => {
+    const p: Record<string, string> = { stuFee: "all", stuAdm: "all", stuAtt: "all" };
+    if (mode === "month") {
+      if (!ui.stuMonth) p.stuAdm = "month";
+    } else if (mode === "low-att") p.stuAtt = "low";
+    else if (mode === "overdue") p.stuFee = "Overdue";
+    setUi(p);
+    setTimeout(() => document.getElementById("stu-list-card")?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
   };
 
-  const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (!file) return;
-    setPhotoCompressing(true);
-    try {
-      const result = await compressImageFile(file, "student-photo");
-      setPhotoResult(result);
-      toast(
-        `Photo compressed (${formatBytes(result.originalBytes)} → ${formatBytes(result.compressedBytes)}).`,
-        "ok"
-      );
-    } catch (err) {
-      toast(
-        err instanceof Error ? err.message : "Could not compress photo.",
-        "error"
-      );
-    } finally {
-      setPhotoCompressing(false);
-    }
-  };
-
-  const handleAdmit = () => {
-    if (!name.trim() || !guardianName.trim()) {
-      toast("Student Name and Guardian Name are required.", "error");
-      return;
-    }
-    if (
-      (concessionType === "Reference" || concessionType === "Custom") &&
-      !concessionNote.trim()
-    ) {
-      toast("Please enter a Reference or Concession Note.", "error");
-      return;
-    }
-    const label =
-      concessionType === "None"
-        ? "None"
-        : `${concessionType}${concessionValue ? ` ${concessionValue}%` : ""}`;
-    addStudent({
-      name: name.trim(),
-      photoUrl: photoResult?.dataUrl,
-      className,
-      guardianName: guardianName.trim(),
-      guardianPhone: guardianPhone.trim() || "+92 300 000 0000",
-      discount: label,
-      concessionType,
-      concessionValue: concessionType === "None" ? 0 : concessionValue,
-      concessionUnit: "pct",
-      concessionNote: concessionNote.trim() || undefined,
-      admittedMonth: "2026-12",
-    });
-    toast(`Admitted ${name.trim()} to ${className}.`, "ok");
-    setName("");
-    setPhotoResult(null);
-    setGuardianName("");
-    setGuardianPhone("");
-    setConcessionType("None");
-    setConcessionValue(0);
-    setConcessionNote("");
-    setDrawerOpen(false);
-  };
-
-  const handleCSV = () => {
-    downloadCSV("skolgrid-students.csv", [
-      ["ID", "Student", "Class", "Guardian", "Phone", "Concession", "Admitted"],
-      ...filtered.map((s) => [
-        s.id,
-        s.name,
-        s.className,
-        s.guardianName,
-        s.guardianPhone,
-        s.discount,
-        s.admittedMonth,
-      ]),
+  const exportRows = () => list.map((s) => [s.id, s.name, s.className, genderOf(s), s.admittedMonth, s.guardianName, s.guardianPhone, scholarship(s), feeState(s), pct(s) === null ? "" : `${pct(s)}%`]);
+  const exportCSV = () => {
+    downloadCSV(`ilmchain-students-report-${ui.stuMonth || thisMonth}.csv`, [
+      ["Student ID", "Name", "Class", "Gender", "Admitted On", "Guardian", "Phone", "Scholarship", "Fee Status", "Attendance %"],
+      ...exportRows(),
     ]);
-    toast("Students CSV exported.", "ok");
+    designToast(`Student report exported (${list.length} students).`, "ok");
   };
-
-  const handlePDF = () => {
+  const exportPDF = () =>
     exportPrintPDF(
-      "Students & Admissions Roster",
-      `Campus 1 — DHA · ${filtered.length} students`,
-      ["ID", "Student", "Class", "Guardian", "Concession", "Admitted"],
-      filtered.map((s) => [
-        s.id,
-        s.name,
-        s.className,
-        s.guardianName,
-        s.discount,
-        formatMonth(s.admittedMonth),
-      ])
+      "Students And Admissions Report",
+      `${list.length} students · ${ui.stuCls === "all" ? "All classes" : ui.stuCls}${ui.stuMonth ? ` · ${monthLabel(ui.stuMonth)}` : ""}`,
+      ["Student ID", "Name", "Class", "Gender", "Admitted", "Guardian", "Phone", "Fee Status", "Attendance"],
+      list.map((s) => [s.id, s.name, s.className, genderOf(s), s.admittedMonth, s.guardianName, s.guardianPhone, feeState(s), pct(s) === null ? "—" : `${pct(s)}%`])
+    );
+  // Design EXPORTS.students (Export modal: filtered vs all). App CSV policy applies.
+  const exportModal = () => open({ kind: "export-students" });
+  void dlCSV;
+
+  // filterBar()
+  const counts = Object.fromEntries(v.classLabels.map((k) => [k, studentList({ ignoreClass: true }).filter((s) => s.className === k).length]));
+  const allN = studentList({ ignoreClass: true }).length;
+  const fsel = (k: (typeof STU_KEYS)[number], lbl: string, ic: string, opts: Array<[string, string]>) => (
+    <label className={`fb-sel ${ui[k] !== "all" ? "on" : ""}`}>
+      <Icon name={ic} size={14} />
+      <span className="sr-only">{lbl}</span>
+      <select name={k} aria-label={lbl} value={ui[k]} onChange={(e) => setUi({ [k]: e.target.value })}>
+        {opts.map(([o, l]) => (
+          <option key={o} value={o}>
+            {l}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+
+  // classSummary()
+  const summaryRow = (key: string | null, sub: React.ReactNode, arr: AdminStudent[], cap: number) => {
+    const ps = arr.map(pct).filter((x): x is number => x !== null);
+    const a = ps.length ? Math.round((ps.reduce((x, y) => x + y, 0) / ps.length) * 10) / 10 : null;
+    const low = ps.filter((x) => x < 85).length, od = arr.filter(overdue), amt = odAmt(arr);
+    const girls = arr.filter((s) => genderOf(s) === "Female").length, nw = arr.filter((s) => s.admittedMonth >= startMo).length, sch = arr.filter((s) => scholarship(s) !== "None").length;
+    const fill = cap ? Math.min(100, (arr.length / cap) * 100) : 0;
+    return (
+      <tr
+        key={key ?? "all"}
+        className={`${key ? "clickable" : ""} ${key && ui.stuCls === key ? "sel" : ""} ${key ? "" : "cs-total"}`}
+        onClick={key ? () => setUi({ stuCls: ui.stuCls === key ? "all" : key }) : undefined}
+      >
+        <td>{sub}</td>
+        <td className="r">
+          <div className="cap">
+            <span className="nw">
+              <strong>{arr.length}</strong>
+              <span className="muted"> / {cap}</span>
+            </span>
+            <span className={`bar ${fill >= 90 ? "warn" : ""}`}>
+              <span style={{ width: `${fill}%` }} />
+            </span>
+          </div>
+        </td>
+        <td className="r">
+          {nw ? (
+            <span className="pill-n g">
+              <Icon name="user-plus" size={11} />
+              {nw}
+            </span>
+          ) : (
+            <span className="muted">0</span>
+          )}
+        </td>
+        <td className="r nw">
+          <span className="gb">
+            <span title="Girls">♀ {girls}</span>
+            <span title="Boys">♂ {arr.length - girls}</span>
+          </span>
+        </td>
+        {feat("attendance") ? (
+          <>
+            <td className="r">
+              <div className="att-cell">
+                <strong>{a === null ? "—" : `${a}%`}</strong>
+                <span className={`bar ${a !== null && a >= 90 ? "ok" : a !== null && a >= 85 ? "" : "warn"}`}>
+                  <span style={{ width: `${a || 0}%` }} />
+                </span>
+              </div>
+            </td>
+            <td className="r">{low ? <span className="pill-n r">{low}</span> : <span className="muted">0</span>}</td>
+          </>
+        ) : null}
+        {feat("fees") ? (
+          <td className="r nw">
+            {od.length ? (
+              <>
+                <span className="pill-n r">{od.length}</span> <span className="sm sec">{usd(amt)}</span>
+              </>
+            ) : (
+              <span className="muted">None</span>
+            )}
+          </td>
+        ) : null}
+        <td className="r">
+          {sch ? (
+            <span className="pill-n a">
+              <Icon name="award" size={11} />
+              {sch}
+            </span>
+          ) : (
+            <span className="muted">0</span>
+          )}
+        </td>
+      </tr>
     );
   };
+  const sumList = studentList({ ignoreSearch: true, ignoreClass: true });
+  const totalCap = classes.reduce((a, c) => a + (c.capacity || 28), 0);
+  const filtersApplied = activeFilters && (ui.stuGender !== "all" || ui.stuFee !== "all" || ui.stuAdm !== "all" || ui.stuSch !== "all" || ui.stuAtt !== "all");
 
-  const columns: Column<AdminStudent>[] = [
-    {
-      key: "id",
-      header: "Adm. No",
-      render: (s) => <span className="font-mono text-[12px] font-semibold text-ink">{s.id}</span>,
-    },
-    {
-      key: "name",
-      header: "Student",
-      render: (s) => {
-        const initials = s.name
-          .split(" ")
-          .filter(Boolean)
-          .slice(0, 2)
-          .map((p) => p[0]?.toUpperCase())
-          .join("");
-        return (
-          <div className="inline-flex items-center justify-center gap-2.5">
-            {s.photoUrl ? (
-              <img
-                src={s.photoUrl}
-                alt={s.name}
-                className="h-8 w-8 shrink-0 rounded-full border border-line object-cover"
-              />
-            ) : (
-              <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand/10 text-[11px] font-bold text-brand">
-                {initials || "ST"}
-              </span>
-            )}
-            <span className="font-semibold text-ink">{s.name}</span>
-          </div>
-        );
-      },
-    },
-    {
-      key: "cls",
-      header: "Class",
-      render: (s) => <Badge tone="navy">{s.className}</Badge>,
-    },
-    {
-      key: "guardian",
-      header: "Guardian",
-      render: (s) => (
-        <div>
-          <div className="text-[13px] font-medium text-ink">{s.guardianName}</div>
-          <div className="font-mono text-[11px] text-ink-muted">{s.guardianPhone}</div>
-        </div>
-      ),
-    },
-    {
-      key: "concession",
-      header: "Fee Concession",
-      render: (s) =>
-        s.concessionType && s.concessionType !== "None" ? (
-          <div>
-            <Badge tone="green">
-              {s.concessionType}
-              {s.concessionValue ? ` (${s.concessionValue}%)` : ""}
-            </Badge>
-            {s.concessionNote ? (
-              <div className="mt-0.5 text-[11px] text-ink-muted">
-                {s.concessionNote}
-              </div>
-            ) : null}
-          </div>
-        ) : (
-          <span className="text-[12.5px] text-ink-muted">None</span>
-        ),
-    },
-    {
-      key: "admitted",
-      header: "Admitted",
-      render: (s) => (
-        <span className="text-[12.5px] text-ink-2">
-          {formatMonth(s.admittedMonth)}
-        </span>
-      ),
-    },
-  ];
+  const cols = 5 + (feat("fees") ? 1 : 0) + (feat("attendance") ? 1 : 0);
+  const attBar = (p: number | null) => `bar ${p !== null && p >= 90 ? "ok" : p !== null && p >= 80 ? "" : "warn"}`;
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="font-display text-[22px] font-bold tracking-tight text-ink sm:text-[24px]">
-            Students &amp; Admissions
-          </h1>
-          <p className="mt-1 text-[13.5px] text-ink-2">
-            Admit students and set recurring fee concessions (Sibling, Teacher
-            Child, Merit, Reference, or Custom) once at admission.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <ExportButtons onCSV={handleCSV} onPDF={handlePDF} />
-          <Button id="sg-open-admit-drawer-btn" onClick={() => setDrawerOpen(true)}>
-            <Plus className="h-4 w-4" />
-            Admit Student
-          </Button>
-        </div>
-      </div>
-
-      {/* Class-Preserving KPIs */}
-      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <StatCard
-          label="Matching Students"
-          value={`${filtered.length}`}
-          subtitle={classFilter === "All" ? "All campus classes" : classFilter}
-          icon={<GraduationCap className="h-4 w-4" />}
-          tone="navy"
-        />
-        <StatCard
-          label="Students With Concessions"
-          value={`${discountedCount}`}
-          subtitle="Auto-inherited by monthly fee vouchers"
-          icon={<Users className="h-4 w-4" />}
-          tone="green"
-        />
-      </section>
-
-      {/* Filter Bar */}
-      <div className="flex flex-wrap items-center gap-2.5 rounded-2xl border border-line bg-surface p-4 shadow-sg-xs">
-        <select
-          aria-label="Filter by Class"
-          value={classFilter}
-          onChange={(e) => setClassFilter(e.target.value)}
-          className="h-[38px] rounded-[10px] border border-[#DDE3EC] bg-[#FBFCFE] px-3 text-[13px] font-semibold text-ink focus:border-brand focus:outline-none"
-        >
-          <option value="All">All Classes</option>
-          {classOptions.map((cls) => (
-            <option key={cls} value={cls}>
-              {cls}
-            </option>
-          ))}
-        </select>
-
-        <DatePicker
-          mode="month"
-          value={monthFilter}
-          onChange={setMonthFilter}
-          placeholder="Select Month"
-          ariaLabel="Filter by admission month"
-        />
-
-        <div className="relative min-w-[200px] flex-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search student, ID, or guardian…"
-            className="h-[38px] w-full rounded-[10px] border border-[#DDE3EC] bg-[#FBFCFE] pl-9 pr-3 text-[13px] text-ink focus:border-brand focus:bg-surface focus:outline-none"
-          />
-        </div>
-      </div>
-
-      <section className="rounded-2xl border border-line bg-surface p-5 shadow-sg-xs">
-        <DataTable
-          columns={columns}
-          data={filtered}
-          rowKey={(s) => s.id}
-          emptyText="No students match the selected filters."
-        />
-      </section>
-
-      {/* Admit Student Drawer with Fee Concession Rules */}
-      <Drawer
-        open={drawerOpen}
-        onClose={() => setDrawerOpen(false)}
-        title="Admit New Student"
-        subtitle="Student details and recurring fee concession tag."
-        footer={
+    <>
+      <AdHead
+        school={v.school}
+        campus={v.campusName}
+        title="Students And Admissions"
+        sub="Every enrolled student, monthly admissions, class-wise breakdown, attendance, fee standing, and exportable reports."
+        actions={
           <>
-            <Button variant="secondary" onClick={() => setDrawerOpen(false)}>
-              Cancel
-            </Button>
-            <Button id="sg-save-student-btn" onClick={handleAdmit}>
-              Save Admission
-            </Button>
+            <AdExportBtn onClick={exportModal} />
+            <button type="button" className="btn" onClick={exportCSV}>
+              <Icon name="download" size={14} />
+              CSV
+            </button>
+            <button type="button" className="btn" onClick={exportPDF}>
+              <Icon name="file" size={14} />
+              PDF
+            </button>
+            <button type="button" className="btn btn-primary" onClick={() => open({ kind: "add-student" })}>
+              <Icon name="user-plus" size={15} />
+              Add Student
+            </button>
           </>
         }
-      >
-        <div className="space-y-5">
-          {/* Student Photo Upload (Auto-Compressed WebP) */}
-          <div className="flex flex-wrap items-center gap-4 rounded-xl border border-line bg-fill-2 p-3.5">
-            {photoResult ? (
-              <img
-                src={photoResult.dataUrl}
-                alt="Student preview"
-                className="h-14 w-14 shrink-0 rounded-full border border-line object-cover shadow-sg-xs"
-              />
-            ) : (
-              <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-dashed border-[#CBD5E1] bg-surface text-ink-muted">
-                <Camera className="h-5 w-5" />
-              </div>
-            )}
-            <div className="min-w-0 flex-1">
-              <div className="text-[13px] font-semibold text-ink">
-                Student Photo <span className="font-normal text-ink-muted">(Optional)</span>
-              </div>
-              <div className="mt-0.5 text-[11.5px] text-ink-muted">
-                {photoResult
-                  ? `Compressed WebP: ${formatBytes(photoResult.originalBytes)} → ${formatBytes(photoResult.compressedBytes)} (${photoResult.width}×${photoResult.height}px)`
-                  : "Auto-compressed to 400×400 WebP (~20–35 KB) before saving."}
-              </div>
-              <div className="mt-2 flex flex-wrap items-center gap-2">
-                <input
-                  ref={photoInputRef}
-                  id="sg-stu-photo"
-                  type="file"
-                  accept="image/png,image/jpeg,image/webp"
-                  onChange={handlePhotoUpload}
-                  className="hidden"
-                />
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  disabled={photoCompressing}
-                  onClick={() => photoInputRef.current?.click()}
-                >
-                  <Camera className="h-3.5 w-3.5" />
-                  {photoCompressing
-                    ? "Compressing…"
-                    : photoResult
-                    ? "Change Photo"
-                    : "Upload Photo"}
-                </Button>
-                {photoResult ? (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setPhotoResult(null)}
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                    Remove
-                  </Button>
-                ) : null}
-              </div>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div>
-              <label
-                htmlFor="sg-stu-name"
-                className="mb-1.5 block text-[12.5px] font-semibold text-ink-2"
-              >
-                Student Full Name
-              </label>
-              <input
-                id="sg-stu-name"
-                type="text"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                className="sg-modal-input"
-                placeholder="e.g. Hiba Naqvi"
-              />
-            </div>
-            <div>
-              <label
-                htmlFor="sg-stu-cls"
-                className="mb-1.5 block text-[12.5px] font-semibold text-ink-2"
-              >
-                Class &amp; Section
-              </label>
-              <select
-                id="sg-stu-cls"
-                value={className}
-                onChange={(e) => setClassName(e.target.value)}
-                className="sg-modal-input"
-              >
-                {classOptions.map((cls) => (
-                  <option key={cls} value={cls}>
-                    {cls}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label
-                htmlFor="sg-stu-gname"
-                className="mb-1.5 block text-[12.5px] font-semibold text-ink-2"
-              >
-                Guardian Name
-              </label>
-              <input
-                id="sg-stu-gname"
-                type="text"
-                value={guardianName}
-                onChange={(e) => setGuardianName(e.target.value)}
-                className="sg-modal-input"
-                placeholder="e.g. Asim Naqvi"
-              />
-            </div>
-            <div>
-              <label
-                htmlFor="sg-stu-gphone"
-                className="mb-1.5 block text-[12.5px] font-semibold text-ink-2"
-              >
-                Guardian Phone
-              </label>
-              <input
-                id="sg-stu-gphone"
-                type="tel"
-                value={guardianPhone}
-                onChange={(e) => setGuardianPhone(e.target.value)}
-                className="sg-modal-input"
-                placeholder="+92 300 000 0000"
-              />
-            </div>
-          </div>
-
-          {/* Fee Concession Section */}
-          <div className="rounded-xl border border-line bg-fill-2 p-4">
-            <div className="mb-3 text-[12px] font-bold uppercase tracking-wider text-ink-muted">
-              Fee Concession (Auto-Applied Monthly)
-            </div>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div>
-                <label
-                  htmlFor="sg-stu-conc-type"
-                  className="mb-1.5 block text-[12.5px] font-semibold text-ink-2"
-                >
-                  Concession Type
-                </label>
-                <select
-                  id="sg-stu-conc-type"
-                  value={concessionType}
-                  onChange={(e) =>
-                    handleConcessionTypeChange(e.target.value as FeeDiscountType)
-                  }
-                  className="sg-modal-input"
-                >
-                  <option value="None">None</option>
-                  <option value="Sibling">
-                    Sibling ({discountRules.siblingSecondChildPct}%)
-                  </option>
-                  <option value="Teacher Child">
-                    Teacher Child ({discountRules.teacherChildPct}%)
-                  </option>
-                  <option value="Merit">
-                    Merit ({discountRules.meritDefaultPct}%)
-                  </option>
-                  <option value="Reference">
-                    Reference ({discountRules.referenceDefaultPct}%)
-                  </option>
-                  <option value="Custom">Custom Discount</option>
-                </select>
-              </div>
-              <div>
-                <label
-                  htmlFor="sg-stu-conc-val"
-                  className="mb-1.5 block text-[12.5px] font-semibold text-ink-2"
-                >
-                  Discount (%)
-                </label>
-                <input
-                  id="sg-stu-conc-val"
-                  type="number"
-                  min={0}
-                  max={100}
-                  disabled={concessionType === "None"}
-                  value={concessionValue}
-                  onChange={(e) => setConcessionValue(Number(e.target.value))}
-                  className="sg-modal-input font-mono disabled:opacity-55"
-                />
-              </div>
-              <div className="sm:col-span-2">
-                <label
-                  htmlFor="sg-stu-conc-note"
-                  className="mb-1.5 block text-[12.5px] font-semibold text-ink-2"
-                >
-                  Reference / Teacher Name Note
-                </label>
-                <input
-                  id="sg-stu-conc-note"
-                  type="text"
-                  value={concessionNote}
-                  onChange={(e) => setConcessionNote(e.target.value)}
-                  className="sg-modal-input"
-                  placeholder="e.g. Ms. Sarah Ahmed (Teacher) / Principal Reference"
-                />
-              </div>
-            </div>
+      />
+      <div className="card filterbar mb">
+        <div className="fb-row">
+          <span className="fb-title">
+            <Icon name="sliders" size={15} />
+            Filters {activeFilters ? <span className="pill-n b">{activeFilters}</span> : null}
+          </span>
+          <Segx
+            cur={ui.stuCls}
+            onPick={(x) => setUi({ stuCls: x })}
+            opts={[["all", <><Icon name="layers" size={13} />All classes</>, allN], ...v.classLabels.map((k) => [k, k.replace("-A", ""), counts[k]] as [string, React.ReactNode, number])]}
+          />
+        </div>
+        <div className="fb-row">
+          {fsel("stuGender", "Gender", "users", [["all", "All genders"], ["Female", "Girls"], ["Male", "Boys"]])}
+          {feat("fees") ? fsel("stuFee", "Fee status", "wallet", [["all", "Any fee status"], ["Paid", "Paid"], ["Partial", "Partial"], ["Due", "Due"], ["Overdue", "Overdue"]]) : null}
+          {feat("attendance") ? fsel("stuAtt", "Attendance", "check", [["all", "Any attendance"], ["low", "Below 85%"], ["mid", "85–95%"], ["high", "95% and above"]]) : null}
+          {fsel("stuAdm", "Admission", "user-plus", [["all", "All admissions"], ["month", `Enrolled this month (${monthLabel(thisMonth)})`], ["new", "New this session"]])}
+          <DateWrap
+            type="month"
+            title="Filter by specific admission month"
+            ariaLabel="Filter by admission month"
+            width={148}
+            value={ui.stuMonth}
+            label={ui.stuMonth ? monthLabel(ui.stuMonth) : "Select Month"}
+            onChange={(x) => setUi(x ? { stuMonth: x, stuAdm: "all" } : { stuMonth: "" })}
+          />
+          {fsel("stuSch", "Scholarship", "award", [["all", "Any scholarship"], ["yes", "With scholarship"]])}
+          <span className="grow" />
+          {activeFilters ? (
+            <button
+              className="btn btn-sm btn-ghost"
+              onClick={() => setUi({ stuCls: "all", stuGender: "all", stuFee: "all", stuAdm: "all", stuSch: "all", stuAtt: "all", stuMonth: "", stuQ: "" })}
+            >
+              <Icon name="x" size={14} />
+              Clear filters
+            </button>
+          ) : null}
+        </div>
+      </div>
+      <div className="stats">
+        <StatClick title="Show all enrolled students" onClick={() => cardFilter("all")}>
+          <AdStat label="Students enrolled" value={<Tween k="st-n" val={scope.length} />} sub={activeFilters ? `${scopeLbl} · filtered` : scopeLbl} />
+        </StatClick>
+        <StatClick title={`Filter students enrolled in ${monthLabel(activeMo)}`} onClick={() => cardFilter("month")}>
+          <AdStat label={`Enrolled (${monthLabel(activeMo)})`} value={<Tween k="st-new" val={enrolledInMo} />} sub={`${newSess} new this session · click to filter`} />
+        </StatClick>
+        {feat("attendance") ? (
+          <StatClick title="Filter students with attendance below 85%" onClick={() => cardFilter("low-att")}>
+            <AdStat label="Average attendance" value={`${avg}%`} sub={`${pcts.filter((x) => x < 85).length} below 85% · click to filter`} />
+          </StatClick>
+        ) : null}
+        {feat("fees") ? (
+          <StatClick title="Filter students with overdue fees" onClick={() => cardFilter("overdue")}>
+            <AdStat label="Overdue fees" value={<Tween k="st-od" val={scope.filter(overdue).length} />} sub={`${usd(odAmt(scope))} outstanding`} />
+          </StatClick>
+        ) : null}
+      </div>
+      <div className="card mb">
+        <div className="card-head">
+          <div>
+            <h3>
+              <span className="h-ic t-blue">
+                <Icon name="grid" size={15} />
+              </span>
+              Class-wise summary
+            </h3>
+            <p>
+              Enrolment, admissions, attendance and fees for every class
+              {filtersApplied ? (
+                <>
+                  {" "}
+                  · <strong>filters applied</strong>
+                </>
+              ) : null}{" "}
+              · click a class to filter
+            </p>
           </div>
         </div>
-      </Drawer>
-    </div>
+        <div className="table-wrap">
+          <table className="table cs-table">
+            <thead>
+              <tr>
+                <th>Class</th>
+                <th className="r">Enrolled</th>
+                <th className="r">New</th>
+                <th className="r">Girls / Boys</th>
+                {feat("attendance") ? (
+                  <>
+                    <th className="r">Avg attendance</th>
+                    <th className="r">Below 85%</th>
+                  </>
+                ) : null}
+                {feat("fees") ? <th className="r">Overdue fees</th> : null}
+                <th className="r">Scholarships</th>
+              </tr>
+            </thead>
+            <tbody>
+              {classes.map((c) => {
+                const k = v.classLabel(c);
+                return summaryRow(
+                  k,
+                  <div className="person">
+                    <span className="cls-ic">
+                      {CLASS_CODE[c.grade] || ""}
+                      {c.section}
+                    </span>
+                    <div>
+                      <div className="cell-title">{k}</div>
+                      <div className="cell-sub">{c.teacher}</div>
+                    </div>
+                  </div>,
+                  sumList.filter((s) => s.className === k),
+                  c.capacity || 28
+                );
+              })}
+            </tbody>
+            <tfoot>
+              {summaryRow(
+                null,
+                <div className="person">
+                  <span className="cls-ic all">
+                    <Icon name="layers" size={14} />
+                  </span>
+                  <div>
+                    <div className="cell-title">All classes</div>
+                    <div className="cell-sub">{classes.length} sections</div>
+                  </div>
+                </div>,
+                sumList,
+                totalCap
+              )}
+            </tfoot>
+          </table>
+        </div>
+      </div>
+      <div className="card mb" id="stu-list-card">
+        <div className="toolbar">
+          <div className="search">
+            <Icon name="search" size={15} />
+            <input type="search" placeholder="Search name, admission no. or guardian" value={ui.stuQ} onChange={(e) => setUi({ stuQ: e.target.value })} aria-label="Search students" />
+          </div>
+          <span className="grow" />
+          <span className="sm muted" id="stu-count">
+            {list.length} of {S.length} students
+          </span>
+          <Segx
+            cur={ui.stuView}
+            onPick={(x) => setUi({ stuView: x })}
+            opts={[
+              ["list", <><Icon name="list" size={14} />List</>],
+              ["cards", <><Icon name="grid" size={14} />Cards</>],
+            ]}
+          />
+        </div>
+        {ui.stuView === "cards" ? (
+          <div className="stu-grid" id="stu-body">
+            {list.length ? (
+              list.map((s, i) => {
+                const ch = chOf(s)[0], p = pct(s), ini = initials(s.name);
+                return (
+                  <button className="stu-card" key={s.id} style={{ ["--k" as string]: Math.min(i, 14) }} onClick={() => open({ kind: "student", id: s.id })}>
+                    <span className="avatar lg" data-tone={avatarTone(ini)}>
+                      {ini}
+                    </span>
+                    <span className="sc-name">{s.name}</span>
+                    <span className="sc-id mono">{s.id}</span>
+                    <span className="sc-tags">
+                      <span className="chip">
+                        <Icon name="grid" size={11} />
+                        {s.className}
+                      </span>
+                      {feat("fees") && ch ? <AdBadge t={cStatus(ch)} /> : null}
+                    </span>
+                    {feat("attendance") ? (
+                      <>
+                        <span className="sc-att">
+                          <span>Attendance</span>
+                          <b>{p === null ? "—" : `${p}%`}</b>
+                        </span>
+                        <span className={attBar(p)}>
+                          <span style={{ width: `${p || 0}%` }} />
+                        </span>
+                      </>
+                    ) : null}
+                    <span className="sc-g">
+                      <Icon name="user" size={12} />
+                      {s.guardianName}
+                    </span>
+                  </button>
+                );
+              })
+            ) : (
+              <div className="empty-row" style={{ gridColumn: "1/-1" }}>
+                No students match these filters.
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="table-wrap">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>Student</th>
+                  <th>Class</th>
+                  <th>Guardian</th>
+                  <th>Scholarship</th>
+                  {feat("fees") ? <th>Fee status</th> : null}
+                  {feat("attendance") ? <th className="r">Attendance</th> : null}
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="stu-body">
+                {list.length ? (
+                  list.map((s) => {
+                    const ch = chOf(s)[0], p = pct(s), sch = scholarship(s);
+                    return (
+                      <tr className="clickable" key={s.id} onClick={() => open({ kind: "student", id: s.id })}>
+                        <td>
+                          <Person name={s.name} sub={`${s.id} · Roll ${pad(s.roll)}`} />
+                        </td>
+                        <td className="nw">
+                          <span className="chip">
+                            <Icon name="grid" size={11} />
+                            &nbsp;{s.className}
+                          </span>
+                        </td>
+                        <td>
+                          <div className="nw">{s.guardianName}</div>
+                          <div className="cell-sub nw">
+                            <Icon name="phone" size={12} />
+                            {s.guardianPhone}
+                          </div>
+                        </td>
+                        <td>
+                          {sch !== "None" ? (
+                            <span className="tag capex">
+                              <Icon name="award" size={12} />
+                              &nbsp;{sch}
+                            </span>
+                          ) : (
+                            <span className="muted">—</span>
+                          )}
+                        </td>
+                        {feat("fees") ? <td>{ch ? <AdBadge t={feeState(s)} /> : <span className="muted">—</span>}</td> : null}
+                        {feat("attendance") ? (
+                          <td className="r">
+                            <div className="att-cell">
+                              <span>{p === null ? "—" : `${p}%`}</span>
+                              <span className={attBar(p)}>
+                                <span style={{ width: `${p || 0}%` }} />
+                              </span>
+                            </div>
+                          </td>
+                        ) : null}
+                        <td className="r">
+                          <span className="muted">
+                            <Icon name="chevR" size={16} />
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })
+                ) : (
+                  <tr>
+                    <td colSpan={cols}>
+                      <div className="empty-row">No students match these filters.</div>
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </>
   );
 }

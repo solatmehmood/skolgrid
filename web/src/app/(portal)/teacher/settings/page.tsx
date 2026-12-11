@@ -1,6 +1,6 @@
 import React from "react";
-import { AccountSettingsView } from "@/components/shared/AccountSettingsView";
+import { TeacherAccountView } from "@/components/teacher/TeacherAccountView";
 
 export default function TeacherSettingsPage() {
-  return <AccountSettingsView />;
+  return <TeacherAccountView />;
 }

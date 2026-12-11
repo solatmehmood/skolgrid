@@ -1,12 +1,14 @@
 {
-  "name": "skolgrid-web",
+  "name": "ilmchain-web",
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev --port 3010",
+    "dev": "NODE_ENV=development next dev --port 3010",
     "build": "next build",
     "start": "next start --port 3010",
     "lint": "next lint",
+    "lint:tokens": "node scripts/check-tokens.mjs",
+    "verify": "npm run typecheck && npm run lint:tokens",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

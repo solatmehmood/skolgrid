@@ -1,15 +1,15 @@
 /* =====================================================================
-   SkolGrid Locked Design Tokens & Global Standards
-   Canonical Reference: reference/skolgrid-claude-mockup.html
+   Ilmchain Locked Design Tokens & Global Standards
+   Canonical Reference: reference/ilmchain-claude-mockup.html
    ===================================================================== */
 :root {
-  --navy: #162B4D;
-  --navy-2: #1C365E;
+  --navy: #0E1F3D;
+  --navy-2: #16294D;
   --navy-3: #24446F;
   --navy-soft: #E8EDF5;
 
-  --blue: #2563EB;
-  --blue-h: #1D4ED8;
+  --blue: #1F3A73;
+  --blue-h: #16294D;
   --blue-soft: #EFF4FF;
   --blue-line: #BFD1FB;
 
@@ -18,17 +18,19 @@
   --rose: #DC2626;
   --gold: #FBBF24;
 
-  --bg: #F4F6F9;
+  --bg: #F5F6F8;
   --surface: #FFFFFF;
   --fill: #F1F5F9;
   --fill-2: #F8FAFC;
-  --border: #E2E8F0;
-  --border-2: #CBD5E1;
+  --border: #E4E7EC;
+  --border-2: #D0D5DD;
 
   /* Strictly Locked High-Contrast Typography Colors */
-  --text: #0F172A;
-  --text-2: #475569;
-  --muted: #64748B;
+  --text: #101828;
+  --text-2: #475467;
+  --muted: #667085;
+  --btn-text: #344054;
+  --heading: #0E1F3D;
 
   /* Status Pill Tokens */
   --green-bg: #ECFDF5;
@@ -47,12 +49,153 @@
   /* Branded School Accent (header + Sign In CTA only) */
   --school-accent: #162B4D;
 
-  --radius: 10px;
+  --radius: 12px;
   --r-sm: 8px;
   --header: 60px;
   --footer: 40px;
   --side: 248px;
   --side-c: 68px;
+
+  /* =====================================================================
+     APP SHELL — SINGLE SOURCE OF TRUTH (applies to every portal)
+     Change these tokens here and the sidebar/topbar/layout update everywhere.
+     ===================================================================== */
+  --shell-sidebar-bg: #0E1F3D;
+  --shell-sidebar-border: rgba(255, 255, 255, 0.09);
+  --shell-sidebar-pill: rgba(255, 255, 255, 0.04);
+  --shell-sidebar-crest: #1E3A8A;
+  --shell-sidebar-text: #FFFFFF;
+  --shell-sidebar-link: #CBD5E1;
+  --shell-sidebar-muted: rgba(226, 232, 247, 0.62);
+  --shell-sidebar-label: rgba(203, 213, 225, 0.55);
+  --shell-sidebar-icon: #94A3B8;
+  --shell-sidebar-hover: rgba(255, 255, 255, 0.05);
+  --shell-sidebar-active: rgba(255, 255, 255, 0.09);
+  --shell-sidebar-active-bar: #C9972F;
+  --shell-sidebar-domain: rgba(203, 213, 225, 0.85);
+  --shell-nav-count-bg: rgba(255, 255, 255, 0.1);
+  --shell-nav-count-text: #E2E8F0;
+  --shell-nav-count-red: #E11D48;
+  --shell-nav-count-amber: #F59E0B;
+  --shell-nav-count-amber-text: #0F172A;
+  --crest-ink: #422006;
+  /* School crest (design-preview .crest-svg) */
+  --crest-shield-top: #1E3A8A;
+  --crest-shield-bottom: #0F172A;
+  --crest-gold: #D97706;
+  --crest-flame: #FBBF24;
+  --crest-flame-core: #FFF3C4;
+  /* Topbar (design-preview .menu-btn / .dotc) */
+  --topbar-avatar-bg: #CCFBF1;
+  --topbar-avatar-text: #0F766E;
+  --topbar-dot: #B42318;
+  /* Events ticker (design-preview .ticker) */
+  --ticker-label-bg: #0F172A;
+  --ticker-ic-bg: #EEF2FA;
+  --ticker-ic-text: #1F3A73;
+  --ticker-date-bg: #FBF6EA;
+  --ticker-date-text: #A8792A;
+  --ticker-date-border: #EED9A6;
+  --ticker-sep: #C9972F;
+  --ticker-dot: #FBBF24;
+  --shell-sidebar-foot: rgba(226, 232, 247, 0.6);
+  --shell-topbar-bg: rgba(255, 255, 255, 0.92);
+  --shell-content-max: 1280px; /* 1560px from 1700px wide — see media rule below */
+  --shell-bottom-nav: 74px;
+  --shell-content-gutter: 16px;
+  --shell-content-gutter-sm: 24px;
+  --shell-content-gutter-lg: 36px;
+  --shell-content-py: 20px;
+  --shell-content-py-sm: 24px;
+  --shell-content-py-lg: 28px;
+  --shell-content-pb: 32px;
+  --shell-content-pb-sm: 32px;
+  --shell-content-pb-lg: 48px;
+  --focus-ring: #93B4F8;
+  --focus-ring-soft: rgba(37, 99, 235, 0.15);
+
+  /* App backdrop glow (design-preview body) */
+  --bg-glow-1: radial-gradient(1100px 520px at 78% -8%, rgba(59, 130, 246, 0.1), transparent 62%);
+  --bg-glow-2: radial-gradient(900px 480px at 8% -12%, rgba(14, 165, 233, 0.08), transparent 60%);
+
+  /* Shared surface & overlay tokens */
+  --card-bg: var(--surface);
+  --card-border: var(--border);
+  --card-shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 1px 3px rgba(16, 24, 40, 0.04);
+  --card-radius: 12px;
+  --shadow-hover: 0 2px 4px rgba(15, 23, 42, 0.05), 0 18px 36px -16px rgba(15, 23, 42, 0.24);
+  --card-pad: 18px 22px;
+  --card-head-pad: 16px 18px;
+  --card-gap: 18px;
+  --kpi-gap: 16px;
+  /* Compact density scale: intentional tightening for a cleaner, less airy UI */
+  --card-pad-tight: 14px 16px;
+  --card-gap-tight: 14px;
+  --kpi-gap-tight: 12px;
+  --table-cell-y: 10px;
+  --table-cell-x: 14px;
+  --table-head-y: 9px;
+  --row-line: var(--border);
+  --table-head: #667085;
+  --table-head-bg: #F9FAFB;
+  --overlay-soft: rgba(15, 23, 42, 0.45);
+  --overlay: rgba(15, 23, 42, 0.5);
+  --input-border: #DDE3EC;
+  --input-bg: #FBFCFE;
+  --red-bg-hover: #FEE2E2;
+
+  /* Invoiced vs collected chart (design-preview sa-overview) */
+  --chart-invoiced: #2563EB;
+  --chart-collected: #162B4D;
+  /* Switch (design-preview .switch) */
+  --switch-off: #CBD5E1;
+  --switch-on: var(--navy);
+  /* How To Use thumbnails (design-preview .vg-thumb t0–t5) */
+  --vg-t0: var(--navy-soft);
+  --vg-t1: #EEF1F7;
+  --vg-t2: #EEF2FA;
+  --vg-t3: #F2F4F7;
+  --vg-t4: #FBF6EA;
+  --vg-t5: #ECF5F3;
+  --vg-line: #EAECF0;
+  --chip-on: #0F172A;
+  /* Card-title icon tile (design-preview .h-ic) */
+  --h-ic-navy-bg: #EEF1F7;
+  --h-ic-navy-fg: var(--navy);
+  /* Plan badges (design-preview .sg-plan-badge) */
+  --plan-starter-bg: #ECFDF5;
+  --plan-starter-tx: #047857;
+  --plan-starter-bd: #A7F3D0;
+  --plan-growth-bg: #EFF6FF;
+  --plan-growth-tx: #1D4ED8;
+  --plan-growth-bd: #BFDBFE;
+  --plan-enterprise-bg: #162B4D;
+  --plan-enterprise-tx: #FBBF24;
+  --plan-enterprise-bd: #1C365E;
+  /* Stat icon gradients (design-preview .stat-ic) */
+  --stat-ic-navy-bg: #EEF2FF;
+  --stat-ic-navy-fg: #1E3A8A;
+  --stat-ic-blue-bg: var(--blue-bg);
+  --stat-ic-blue-fg: var(--blue);
+  --stat-ic-green-bg: var(--green-bg);
+  --stat-ic-green-fg: var(--emerald);
+  --stat-ic-amber-bg: var(--amber-bg);
+  --stat-ic-amber-fg: var(--amber);
+  --stat-ic-red-bg: var(--red-bg);
+  --stat-ic-red-fg: var(--rose);
+  /* Card-header icon tile (.h-ic), tone-driven */
+  --h-ic-size: 32px;
+  --grad-navy: linear-gradient(135deg, #475569, #1E293B);
+  --grad-brand: linear-gradient(135deg, #1E3A8A, #2563EB);
+  --grad-blue: linear-gradient(135deg, #60A5FA, #2563EB);
+  --grad-green: linear-gradient(135deg, #34D399, #059669);
+  --grad-amber: linear-gradient(135deg, #FBBF24, #D97706);
+  --grad-red: linear-gradient(135deg, #F87171, #DC2626);
+
+  /* Assistant mascot palette */
+  --bot-gold: #FBBF24;
+  --bot-amber: #F59E0B;
+  --bot-accent: #38BDF8;
 
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --t-fast: 160ms;
@@ -63,19 +206,33 @@
   --font: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-xs: 0 1px 2px rgba(16, 24, 40, 0.04), 0 1px 3px rgba(16, 24, 40, 0.04);
   --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.03);
   --shadow-md: 0 6px 16px -4px rgba(15, 23, 42, 0.08), 0 2px 4px rgba(15, 23, 42, 0.03);
   --shadow-lg: 0 24px 56px -12px rgba(15, 23, 42, 0.22);
+  --shadow-drawer: 0 24px 56px -12px rgba(15, 23, 42, 0.22);
+  --shadow-modal: 0 40px 80px -24px rgba(15, 23, 42, 0.45);
+  /* Overlay surfaces (reference mockup modal / drawer) */
+  --overlay-head-bg: #0E1F3D;
+  --overlay-body-bg: #FFFFFF;
+  --overlay-sub: rgba(232, 237, 248, 0.78);
+  --overlay-icon-bg: rgba(255, 255, 255, 0.08);
+}
+
+/* Root scale stays at 16px so Tailwind rem spacing matches the CSS px it
+   was designed against; body text remains the locked 14px. */
+html {
+  font-size: 16px;
 }
 
 html, body {
   margin: 0;
   padding: 0;
   background-color: var(--bg);
+  background-image: var(--bg-glow-1), var(--bg-glow-2);
+  background-attachment: fixed;
   color: var(--text);
   font-family: var(--font);
-  font-size: 14px;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -83,10 +240,26 @@ html, body {
   font-feature-settings: "tnum" 1, "cv11" 1;
 }
 
+body {
+  font-size: 14px;
+}
+
+/* Portal backdrop (all roles) */
+.sg-app-bg {
+  background-color: var(--bg);
+  background-image: var(--bg-glow-1), var(--bg-glow-2);
+  background-attachment: fixed;
+}
+
 h1, h2, h3, h4 {
   font-family: var(--display);
   letter-spacing: -0.015em;
   color: var(--text);
+  text-transform: capitalize;
+}
+
+h1 {
+  line-height: 1.2;
 }
 
 /* Global Center-Aligned Table Standard */
@@ -101,7 +274,7 @@ h1, h2, h3, h4 {
   width: 100%;
   height: 42px;
   padding: 0 12px;
-  border-radius: 10px;
+  border-radius: 8px;
   border: 1px solid #DDE3EC;
   background-color: #FBFCFE;
   color: var(--text);
@@ -183,6 +356,44 @@ h1, h2, h3, h4 {
 
 .sg-marquee-wrap:hover .sg-marquee-track {
   animation-play-state: paused;
+}
+
+/* Events ticker (design-preview .ticker / .tk-*) */
+.sg-ticker-label {
+  clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+}
+.sg-ticker-view {
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 40px, #000 calc(100% - 40px), transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 40px, #000 calc(100% - 40px), transparent);
+}
+.sg-ticker-track {
+  display: flex;
+  width: max-content;
+  animation: sgMarquee var(--dur, 63s) linear infinite;
+}
+.sg-ticker-view:hover .sg-ticker-track,
+.sg-ticker.paused .sg-ticker-track {
+  animation-play-state: paused;
+}
+@keyframes sgTickerPulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(242, 201, 76, 0.7);
+  }
+  70% {
+    box-shadow: 0 0 0 7px rgba(242, 201, 76, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(242, 201, 76, 0);
+  }
+}
+.sg-ticker-dot {
+  animation: sgTickerPulse 1.8s ease-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sg-ticker-track,
+  .sg-ticker-dot {
+    animation: none;
+  }
 }
 
 /* SkolBuddy Chatbot Animations */
@@ -267,5 +478,12 @@ h1, h2, h3, h4 {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+/* design-preview: .content widens to 1560px on screens ≥1700px */
+@media (min-width: 1700px) {
+  :root {
+    --shell-content-max: 1560px;
   }
 }

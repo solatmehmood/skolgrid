@@ -1,6 +1,6 @@
 import React from "react";
-import { HowToUseView } from "@/components/shared/HowToUseView";
+import { AdminGuidesView } from "@/components/admin/AdminGuidesView";
 
 export default function AdminGuidesPage() {
-  return <HowToUseView />;
+  return <AdminGuidesView />;
 }

@@ -6,8 +6,18 @@ import React, {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
+import { useAuth } from "@/components/auth/AuthProvider";
+import { DEMO_TODAY } from "@/lib/services/authService";
+import {
+  buildGpCampus,
+  campusView,
+  type CampusExpenseRow,
+  type CampusView,
+  type GpCampus,
+} from "@/lib/services/executiveCampus";
 
 export type StaffRoleLabel = "School Admin" | "Accountant" | "Teacher";
 
@@ -276,29 +286,114 @@ const INITIAL_ISSUES: ExecutiveIssue[] = [
   },
 ];
 
-const EX_STAFF_KEY = "skolgrid_ex_staff_v1";
-const EX_NOTICES_KEY = "skolgrid_ex_notices_v1";
-const EX_ISSUES_KEY = "skolgrid_ex_issues_v1";
+const EX_STAFF_KEY = "ilmchain_ex_staff_v1";
+const EX_NOTICES_KEY = "ilmchain_ex_notices_v1";
+const EX_ISSUES_KEY = "ilmchain_ex_issues_v1";
+const EX_CAMPUS_KEY = "ilmchain_ex_campus_overrides_v1";
+const EX_EXPENSES_KEY = "ilmchain_ex_expenses_v1";
+
+export type AddedExpense = CampusExpenseRow & { id: string; campus_id: string; by: string };
+
+/**
+ * Design `ui` state for the Executive Principal portal (gp-campus levels, filters, bell reads).
+ * Lives in the provider so it survives page changes exactly like the design's global `ui`.
+ */
+export interface ExecutiveUi {
+  gpCampusOpen: boolean;
+  gpCampus: string | null;
+  gpCampusSub: null | "students" | "staff" | "fees" | "expenses" | "attendance" | "results";
+  gpCampQ: string;
+  gpCampSt: string;
+  gpCampPerf: string;
+  gpTerm: string;
+  gpStuCls: string;
+  gpStuStand: string;
+  gpStuQ: string;
+  gpStRole: string;
+  gpStQ: string;
+  gpCampRevMon: string;
+  gpExp: string;
+  gpCf: string;
+  tkPaused: boolean;
+  /** Staff Directory campus filter (design ui.gsCampus, set by the org chart). */
+  gsCampus: string;
+  /** Staff Directory search + role segx (design ui.gsQ / ui.gsRole). */
+  gsQ: string;
+  gsRole: string;
+  /** Fees & Expenses filters (design ui.gpFinMon / gpFinCamp / gpFinType). */
+  gpFinMon: string;
+  gpFinCamp: string;
+  gpFinType: string;
+  /** Attendance & Issues filters (design ui.gpOpsCamp / gpOpsStat / gpOpsTab / gpOpsQ). */
+  gpOpsCamp: string;
+  gpOpsStat: string;
+  gpOpsTab: string;
+  gpOpsQ: string;
+  /** App-only Complaints And Feedback page filters. */
+  cfType: string;
+  cfCamp: string;
+  /** Announcements scope filter (design ui.gpNotScope). */
+  gpNotScope: string;
+}
+
+const INITIAL_UI: ExecutiveUi = {
+  gpCampusOpen: false, gpCampus: null, gpCampusSub: null, gpCampQ: "", gpCampSt: "all", gpCampPerf: "all",
+  gpTerm: "First Term", gpStuCls: "all", gpStuStand: "all", gpStuQ: "", gpStRole: "all", gpStQ: "",
+  gpCampRevMon: "2026-12", gpExp: "all", gpCf: "all", tkPaused: false, gsCampus: "all",
+  gsQ: "", gsRole: "all", gpFinMon: "2026-12", gpFinCamp: "all", gpFinType: "all",
+  gpOpsCamp: "all", gpOpsStat: "all", gpOpsTab: "all", gpOpsQ: "", cfType: "all", cfCamp: "all", gpNotScope: "all",
+};
 
 interface ExecutiveContextValue {
   campusStats: CampusFinanceSummary[];
   staff: ExecutiveStaffMember[];
   notices: ExecutiveNotice[];
   issues: ExecutiveIssue[];
+  addedExpenses: AddedExpense[];
+  campusOverrides: Record<string, Partial<GpCampus>>;
+  sessionName: string;
+  ui: ExecutiveUi;
+  readNotifs: Record<string, boolean>;
+  setUi: (patch: Partial<ExecutiveUi>) => void;
+  setSessionName: (name: string) => void;
+  markNotifsRead: (ids: string[]) => void;
   addStaffMember: (member: Omit<ExecutiveStaffMember, "id" | "school_id">) => void;
+  updateStaffMember: (id: string, patch: Partial<Omit<ExecutiveStaffMember, "id" | "school_id">>) => void;
+  /** Removes a staff member; returns what Undo needs to restore it. */
+  deleteStaffMember: (id: string) => { member: ExecutiveStaffMember; index: number } | null;
+  restoreStaffMember: (member: ExecutiveStaffMember, index: number) => void;
   addNotice: (notice: Omit<ExecutiveNotice, "id" | "school_id">) => void;
   updateIssue: (
     id: string,
     patch: { status: IssueStatus; response: string }
   ) => void;
+  updateCampusInfo: (campusId: string, patch: Partial<GpCampus>) => void;
+  addExpense: (row: Omit<AddedExpense, "id">) => void;
 }
 
 const ExecutiveContext = createContext<ExecutiveContextValue | null>(null);
+
+function persist(key: string, value: unknown) {
+  try {
+    window.localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Ignore quota errors
+  }
+}
 
 export function ExecutiveProvider({ children }: { children: React.ReactNode }) {
   const [staff, setStaff] = useState<ExecutiveStaffMember[]>(INITIAL_STAFF);
   const [notices, setNotices] = useState<ExecutiveNotice[]>(INITIAL_NOTICES);
   const [issues, setIssues] = useState<ExecutiveIssue[]>(INITIAL_ISSUES);
+  const [addedExpenses, setAddedExpenses] = useState<AddedExpense[]>([]);
+  const [campusOverrides, setCampusOverrides] = useState<Record<string, Partial<GpCampus>>>({});
+  const [sessionName, setSessionName] = useState("2026–27");
+  const [ui, setUiState] = useState<ExecutiveUi>(INITIAL_UI);
+  const [readNotifs, setReadNotifs] = useState<Record<string, boolean>>({});
+
+  // Callbacks read the latest lists through refs so actions fired later (toast Undo) never use stale state.
+  const staffRef = useRef(staff);
+  staffRef.current = staff;
 
   useEffect(() => {
     try {
@@ -317,27 +412,62 @@ export function ExecutiveProvider({ children }: { children: React.ReactNode }) {
         const parsed = JSON.parse(iRaw) as ExecutiveIssue[];
         if (Array.isArray(parsed) && parsed.length > 0) setIssues(parsed);
       }
+      const cRaw = window.localStorage.getItem(EX_CAMPUS_KEY);
+      if (cRaw) setCampusOverrides(JSON.parse(cRaw) as Record<string, Partial<GpCampus>>);
+      const eRaw = window.localStorage.getItem(EX_EXPENSES_KEY);
+      if (eRaw) {
+        const parsed = JSON.parse(eRaw) as AddedExpense[];
+        if (Array.isArray(parsed)) setAddedExpenses(parsed);
+      }
     } catch {
       // Ignore storage errors
     }
   }, []);
 
+  const setUi = useCallback((patch: Partial<ExecutiveUi>) => setUiState((u) => ({ ...u, ...patch })), []);
+  const markNotifsRead = useCallback(
+    (ids: string[]) => setReadNotifs((r) => ({ ...r, ...Object.fromEntries(ids.map((id) => [id, true])) })),
+    []
+  );
+
+  const writeStaff = useCallback((next: ExecutiveStaffMember[]) => {
+    staffRef.current = next;
+    setStaff(next);
+    persist(EX_STAFF_KEY, next);
+  }, []);
+
   const addStaffMember = useCallback(
     (member: Omit<ExecutiveStaffMember, "id" | "school_id">) => {
-      setStaff((prev) => {
-        const next: ExecutiveStaffMember[] = [
-          { ...member, id: `stf-${Date.now()}`, school_id: "sch-1" },
-          ...prev,
-        ];
-        try {
-          window.localStorage.setItem(EX_STAFF_KEY, JSON.stringify(next));
-        } catch {
-          // Ignore quota errors
-        }
-        return next;
-      });
+      writeStaff([{ ...member, id: `stf-${Date.now()}`, school_id: "sch-1" }, ...staffRef.current]);
     },
-    []
+    [writeStaff]
+  );
+
+  const updateStaffMember = useCallback(
+    (id: string, patch: Partial<Omit<ExecutiveStaffMember, "id" | "school_id">>) => {
+      writeStaff(staffRef.current.map((s) => (s.id === id ? { ...s, ...patch } : s)));
+    },
+    [writeStaff]
+  );
+
+  const deleteStaffMember = useCallback(
+    (id: string) => {
+      const index = staffRef.current.findIndex((s) => s.id === id);
+      if (index < 0) return null;
+      const member = staffRef.current[index]!;
+      writeStaff(staffRef.current.filter((s) => s.id !== id));
+      return { member, index };
+    },
+    [writeStaff]
+  );
+
+  const restoreStaffMember = useCallback(
+    (member: ExecutiveStaffMember, index: number) => {
+      const next = staffRef.current.filter((s) => s.id !== member.id);
+      next.splice(Math.min(index, next.length), 0, member);
+      writeStaff(next);
+    },
+    [writeStaff]
   );
 
   const addNotice = useCallback(
@@ -347,11 +477,7 @@ export function ExecutiveProvider({ children }: { children: React.ReactNode }) {
           { ...notice, id: `not-${Date.now()}`, school_id: "sch-1" },
           ...prev,
         ];
-        try {
-          window.localStorage.setItem(EX_NOTICES_KEY, JSON.stringify(next));
-        } catch {
-          // Ignore quota errors
-        }
+        persist(EX_NOTICES_KEY, next);
         return next;
       });
     },
@@ -364,16 +490,28 @@ export function ExecutiveProvider({ children }: { children: React.ReactNode }) {
         const next = prev.map((item) =>
           item.id === id ? { ...item, ...patch } : item
         );
-        try {
-          window.localStorage.setItem(EX_ISSUES_KEY, JSON.stringify(next));
-        } catch {
-          // Ignore quota errors
-        }
+        persist(EX_ISSUES_KEY, next);
         return next;
       });
     },
     []
   );
+
+  const updateCampusInfo = useCallback((campusId: string, patch: Partial<GpCampus>) => {
+    setCampusOverrides((prev) => {
+      const next = { ...prev, [campusId]: { ...prev[campusId], ...patch } };
+      persist(EX_CAMPUS_KEY, next);
+      return next;
+    });
+  }, []);
+
+  const addExpense = useCallback((row: Omit<AddedExpense, "id">) => {
+    setAddedExpenses((prev) => {
+      const next = [{ ...row, id: `EXP-${Date.now() % 10000}` }, ...prev];
+      persist(EX_EXPENSES_KEY, next);
+      return next;
+    });
+  }, []);
 
   const value = useMemo<ExecutiveContextValue>(
     () => ({
@@ -381,11 +519,25 @@ export function ExecutiveProvider({ children }: { children: React.ReactNode }) {
       staff,
       notices,
       issues,
+      addedExpenses,
+      campusOverrides,
+      sessionName,
+      ui,
+      readNotifs,
+      setUi,
+      setSessionName,
+      markNotifsRead,
       addStaffMember,
+      updateStaffMember,
+      deleteStaffMember,
+      restoreStaffMember,
       addNotice,
       updateIssue,
+      updateCampusInfo,
+      addExpense,
     }),
-    [addNotice, addStaffMember, issues, notices, staff, updateIssue]
+    [staff, notices, issues, addedExpenses, campusOverrides, sessionName, ui, readNotifs, setUi, markNotifsRead,
+      addStaffMember, updateStaffMember, deleteStaffMember, restoreStaffMember, addNotice, updateIssue, updateCampusInfo, addExpense]
   );
 
   return (
@@ -401,4 +553,31 @@ export function useExecutive() {
     throw new Error("useExecutive must be used inside <ExecutiveProvider>");
   }
   return ctx;
+}
+
+/**
+ * Design gpCampuses() + cv(): the tenant's campuses (AuthProvider activeSchool, with
+ * Executive edits applied) and their view models. Also design sfeat()/cfeat().
+ */
+export function useGpCampuses(): {
+  C: GpCampus[];
+  V: CampusView[];
+  sfeat: (k: string) => boolean;
+  cfeat: (c: GpCampus, k: string) => boolean;
+} {
+  const { activeSchool } = useAuth();
+  const { campusStats, staff, issues, addedExpenses, campusOverrides } = useExecutive();
+  return useMemo(() => {
+    const campuses = activeSchool?.campuses ?? [];
+    const C = campuses.map((campus, index) =>
+      buildGpCampus({ campus, index, staff, override: campusOverrides[campus.id] })
+    );
+    const V = C.map((c) =>
+      campusView(c, DEMO_TODAY, campusStats.find((s) => s.campus_id === c.id), staff, issues, addedExpenses)
+    );
+    const feats = (activeSchool?.features ?? {}) as Record<string, boolean>;
+    const sfeat = (k: string) => !!feats[k];
+    const cfeat = (c: GpCampus, k: string) => !!feats[k] && c.features[k] !== false;
+    return { C, V, sfeat, cfeat };
+  }, [activeSchool, campusStats, staff, issues, addedExpenses, campusOverrides]);
 }

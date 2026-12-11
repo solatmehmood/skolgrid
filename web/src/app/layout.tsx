@@ -5,7 +5,7 @@ import { AuthProvider } from "@/components/auth/AuthProvider";
 import { ShellProvider } from "@/lib/services/shellStore";
 
 export const metadata: Metadata = {
-  title: "SkolGrid · Multi-Campus School Management SaaS",
+  title: "Ilmchain · Multi-Campus School Management SaaS",
   description:
     "Multi-year, multi-session school management platform defaulting to Session 2026–27.",
 };

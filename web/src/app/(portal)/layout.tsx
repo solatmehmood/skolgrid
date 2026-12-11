@@ -1,10 +1,15 @@
 import React from "react";
-import { AppShell } from "@/components/layout/AppShell";
+import { PortalShell } from "@/components/layout/PortalShell";
+import { SuperAdminProvider } from "@/lib/services/superAdminStore";
 
 export default function PortalLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  return <AppShell>{children}</AppShell>;
+  return (
+    <SuperAdminProvider>
+      <PortalShell>{children}</PortalShell>
+    </SuperAdminProvider>
+  );
 }

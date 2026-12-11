@@ -1,6 +1,6 @@
 import React from "react";
-import { HowToUseView } from "@/components/shared/HowToUseView";
+import { AccountantGuidesView } from "@/components/accountant/AccountantGuidesView";
 
 export default function AccountantGuidesPage() {
-  return <HowToUseView />;
+  return <AccountantGuidesView />;
 }

@@ -1,90 +1,78 @@
 import React from "react";
 import {
-  Activity,
   AlertCircle,
   Award,
+  BarChart2,
+  Bell,
   BookOpen,
-  Building2,
-  CalendarCheck,
+  Box,
+  Briefcase,
+  Building,
+  Calendar as CalendarGlyph,
+  CheckSquare,
   ClipboardList,
   CreditCard,
-  FileBarChart,
+  FileText,
   GraduationCap,
-  Layers,
-  LayoutDashboard,
-  MapPin,
-  Megaphone,
+  HelpCircle,
+  Home,
+  Inbox,
+  LayoutGrid,
+  Link2,
+  Mail,
   MessageSquare,
-  PlayCircle,
-  Receipt,
   Settings,
-  ShieldAlert,
-  Sliders,
+  SlidersHorizontal,
+  Sun,
+  ToggleLeft,
   Trash2,
-  TrendingUp,
   Users,
   Video,
   Wallet,
+  type LucideIcon,
 } from "lucide-react";
-import type { NavIconName } from "@/lib/config/navigation";
+import type { NavIconName, TickerIcon } from "@/lib/config/navigation";
+
+// Glyphs match the design-preview sidebar set (feather-style, 1.75 stroke).
+const ICONS: Record<NavIconName | TickerIcon, LucideIcon> = {
+  home: Home,
+  chart: BarChart2,
+  grid: LayoutGrid,
+  box: Box,
+  toggle: ToggleLeft,
+  sliders: SlidersHorizontal,
+  trash: Trash2,
+  help: HelpCircle,
+  settings: Settings,
+  building: Building,
+  users: Users,
+  wallet: Wallet,
+  alert: AlertCircle,
+  mail: Mail,
+  message: MessageSquare,
+  link: Link2,
+  video: Video,
+  clip: ClipboardList,
+  calendar: CalendarGlyph,
+  file: FileText,
+  briefcase: Briefcase,
+  inbox: Inbox,
+  check: CheckSquare,
+  book: BookOpen,
+  award: Award,
+  card: CreditCard,
+  graduation: GraduationCap,
+  sun: Sun,
+  bell: Bell,
+};
 
 export function NavIcon({
   name,
-  className = "h-[18px] w-[18px]",
+  className = "h-4 w-4",
 }: {
-  name: NavIconName;
+  name: NavIconName | TickerIcon;
   className?: string;
 }) {
-  switch (name) {
-    case "layout-dashboard":
-      return <LayoutDashboard className={className} />;
-    case "trending-up":
-      return <TrendingUp className={className} />;
-    case "building-2":
-      return <Building2 className={className} />;
-    case "credit-card":
-      return <CreditCard className={className} />;
-    case "sliders":
-      return <Sliders className={className} />;
-    case "shield-alert":
-      return <ShieldAlert className={className} />;
-    case "trash-2":
-      return <Trash2 className={className} />;
-    case "play-circle":
-      return <PlayCircle className={className} />;
-    case "settings":
-      return <Settings className={className} />;
-    case "map-pin":
-      return <MapPin className={className} />;
-    case "users":
-      return <Users className={className} />;
-    case "wallet":
-      return <Wallet className={className} />;
-    case "activity":
-      return <Activity className={className} />;
-    case "megaphone":
-      return <Megaphone className={className} />;
-    case "message-square":
-      return <MessageSquare className={className} />;
-    case "graduation-cap":
-      return <GraduationCap className={className} />;
-    case "calendar-check":
-      return <CalendarCheck className={className} />;
-    case "video":
-      return <Video className={className} />;
-    case "clipboard-list":
-      return <ClipboardList className={className} />;
-    case "file-bar-chart":
-      return <FileBarChart className={className} />;
-    case "receipt":
-      return <Receipt className={className} />;
-    case "book-open":
-      return <BookOpen className={className} />;
-    case "award":
-      return <Award className={className} />;
-    case "alert-circle":
-      return <AlertCircle className={className} />;
-    case "layers":
-      return <Layers className={className} />;
-  }
+  const Icon = ICONS[name];
+  return <Icon className={className} strokeWidth={1.75} aria-hidden="true" />;
 }

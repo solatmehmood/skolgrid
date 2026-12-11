@@ -1,194 +1,348 @@
 "use client";
 
+/** School Admin Overview — exact port of design P['ad-overview'] (school-admin-locked.html). */
+
 import React from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  CalendarCheck,
-  ClipboardList,
-  GraduationCap,
-  MessageSquare,
-  Plus,
-  Users,
-  Wallet,
-} from "lucide-react";
-import { useAdmin, type AdminStudent } from "@/lib/services/adminStore";
-import { DEFAULT_SESSION } from "@/lib/services/mockData";
-import { formatPKR, getGreeting } from "@/lib/utils/format";
-import { useAuth } from "@/components/auth/AuthProvider";
-import { Badge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
-import { DataTable, type Column } from "@/components/ui/DataTable";
-import { StatCard } from "@/components/ui/StatCard";
+import { Icon } from "@/components/design/Icon";
+import { Chart, Tween } from "@/components/design/kit";
+import { colChart, daysBetween, fdate, monthLabel, SER, tipAttr, tipHTML, usd } from "@/lib/design/charts";
+import { AdHead, AdStat, CardHead, StatClick, WEEKDAY, greet, kTick } from "@/components/admin/adKit";
+import { useAdminUi, useAdminView, type AdEvent } from "@/components/admin/adminUi";
+import { famSuggestions, testClashDays } from "@/components/admin/adDerive";
+
+const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const CLASS_CODE: Record<string, string> = { Nursery: "N", Prep: "P", "Class One": "1", "Class Two": "2", "Class Three": "3" };
+const EV_META: Record<string, [string, string]> = { Exam: ["award", "t-amber"], Event: ["users", "t-blue"], Holiday: ["sun", "t-green"], Academic: ["book", "t-navy"] };
+const dow = (iso: string) => new Date(`${iso}T00:00:00`).getDay();
+const gradeNum = (g: string) => (g === "Nursery" ? 0 : g === "Prep" ? 0.5 : Object.keys(CLASS_CODE).indexOf(g) - 1);
+/** Design cTotal(): billed amount of a challan. */
+export const cTotal = (c: { tuition: number; activity: number; computer: number; discountAmount: number; fine: number; extraCharges?: Array<{ amount: number }> }) =>
+  c.tuition + c.activity + c.computer + (c.extraCharges ?? []).reduce((a, x) => a + x.amount, 0) - c.discountAmount + c.fine;
+
+/** Design upcomingHTML(ro): next 6 calendar events. `onDel` adds the remove button (School Setup). */
+export function UpcomingList({ events, today, onDel }: { events: AdEvent[]; today: string; onDel?: (e: AdEvent) => void }) {
+  const list = events.filter((e) => e.date >= today).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 6);
+  if (!list.length) return <div className="empty-row">Nothing scheduled. Add exams, events and holidays to the calendar.</div>;
+  return (
+    <>
+      {list.map((e) => {
+        const [, m, d] = e.date.split("-");
+        const [ic, tone] = EV_META[e.type] ?? ["calendar", "t-blue"];
+        const inD = daysBetween(today, e.date);
+        return (
+          <div className="ev" key={e.id}>
+            <div className="ev-date">
+              <span>{MON[+m! - 1]}</span>
+              <b>{+d!}</b>
+            </div>
+            <div className="ev-txt">
+              <div className="cell-title">{e.title}</div>
+              <div className="cell-sub">
+                {WEEKDAY[dow(e.date)]} · {inD === 0 ? "today" : inD === 1 ? "tomorrow" : `in ${inD} days`} · {e.who || ""}
+              </div>
+            </div>
+            <span className={`ev-type ${tone}`}>
+              <Icon name={ic} size={12} />
+              {e.type}
+            </span>
+            {onDel ? (
+              <button className="icon-btn danger ev-x" onClick={() => onDel(e)} title="Remove from calendar" aria-label={`Remove ${e.title}`}>
+                <Icon name="trash" size={15} />
+              </button>
+            ) : null}
+          </div>
+        );
+      })}
+    </>
+  );
+}
 
 export function AdminOverview() {
   const router = useRouter();
-  const { session, activeSchool } = useAuth();
-  const { students, staff, tests, issues, expenses } = useAdmin();
+  const { open } = useAdminUi();
+  const v = useAdminView();
+  const { sess, today, students: S, staff, classes, feat } = v;
+  const go = (p: string) => router.push(p);
 
-  const activeTeachers = staff.filter(
-    (s) => s.role === "Teacher" && s.status === "Active"
-  ).length;
-  const openIssues = issues.filter((i) => i.status !== "Resolved").length;
-  const scheduledTests = tests.filter((t) => t.status === "Scheduled").length;
-  const avgAtt = (
-    students.reduce((a, s) => a + s.attendancePct, 0) /
-    Math.max(1, students.length)
-  ).toFixed(1);
-  const decExpenses = expenses
-    .filter((e) => e.month === "2026-12")
-    .reduce((a, e) => a + e.amountPKR, 0);
+  const wk = Math.floor(daysBetween(sess.startDate, today) / 7) + 1;
+  const totWk = Math.ceil(daysBetween(sess.startDate, sess.endDate) / 7);
+  const teachers = staff.filter((s) => s.role === "Teacher").length;
+  const seats = classes.reduce((a, c) => a + (c.capacity || 0), 0);
+  const cls = v.classLabels;
 
-  const studentColumns: Column<AdminStudent>[] = [
-    {
-      key: "name",
-      header: "Student",
-      render: (s) => (
-        <div>
-          <div className="font-semibold text-ink">{s.name}</div>
-          <div className="font-mono text-[11.5px] text-ink-muted">{s.id}</div>
-        </div>
-      ),
-    },
-    {
-      key: "class",
-      header: "Class",
-      render: (s) => <Badge tone="navy">{s.className}</Badge>,
-    },
-    {
-      key: "concession",
-      header: "Fee Concession",
-      render: (s) =>
-        s.concessionType && s.concessionType !== "None" ? (
-          <Badge tone="green">
-            {s.concessionType}
-            {s.concessionValue ? ` (${s.concessionValue}%)` : ""}
-          </Badge>
-        ) : (
-          <span className="text-[12.5px] text-ink-muted">Standard</span>
-        ),
-    },
-    {
-      key: "guardian",
-      header: "Guardian",
-      render: (s) => (
-        <span className="text-[12.5px] text-ink-2">{s.guardianName}</span>
-      ),
-    },
-    {
-      key: "att",
-      header: "Attendance",
-      render: (s) => (
-        <Badge tone={s.attendancePct >= 90 ? "green" : "amber"}>
-          {s.attendancePct.toFixed(1)}%
-        </Badge>
-      ),
-    },
+  const stats: React.ReactNode[] = [
+    <StatClick key="stu" title="Open Students & Admissions" onClick={() => go("/admin/students")}>
+      <AdStat label="Students enrolled" value={<Tween k="ad-stu" val={S.length} />} sub={`${cls.length} sections · ${Math.round((S.length / Math.max(1, seats)) * 100)}% of ${seats} seats`} />
+    </StatClick>,
+    <StatClick key="staff" title="Open School Setup & Staff" onClick={() => go("/admin/setup")}>
+      <AdStat label="Staff" value={<Tween k="ad-staff" val={staff.length} />} sub={`${teachers} teachers · ${staff.length - teachers} admin & accounts`} />
+    </StatClick>,
   ];
+  if (feat("attendance"))
+    // The app keeps no per-day register, so no section is marked today (design "—" branch).
+    stats.push(
+      <StatClick key="att" title="Open Attendance & School Reports" onClick={() => go("/admin/reports")}>
+        <AdStat label="Attendance today" value="—" sub={`0/${cls.length} sections marked`} />
+      </StatClick>
+    );
+  if (feat("fees")) {
+    const dec = v.challans.filter((c) => c.month === "2026-12");
+    const billed = dec.reduce((a, c) => a + cTotal(c), 0), got = dec.reduce((a, c) => a + Math.min(c.paid, cTotal(c)), 0);
+    stats.push(
+      <StatClick key="fee" title="Open Fee & School Reports" onClick={() => go("/admin/reports")}>
+        <AdStat label="December fee collection" value={usd(got)} sub={`${billed ? Math.round((got / billed) * 100) : 0}% of ${usd(billed)} billed`} />
+      </StatClick>
+    );
+  }
+  if (feat("expenses")) {
+    const m = v.expenses.filter((x) => x.date.startsWith(today.slice(0, 7)));
+    stats.push(
+      <StatClick key="exp" title="Open Expenses & Assets" onClick={() => go("/admin/expenses")}>
+        <AdStat label="Spend this month" value={usd(m.reduce((a, x) => a + x.amountPKR, 0))} sub={`${m.length} records · ${monthLabel(today.slice(0, 7))}`} />
+      </StatClick>
+    );
+  }
+  const C = v.issues, openN = C.filter((c) => c.status === "Open").length;
+  if (feat("complaints"))
+    stats.push(
+      <StatClick key="cmp" title="Open Complaints & Feedback" onClick={() => go("/admin/complaints")}>
+        <AdStat label="Open complaints & feedback" value={<Tween k="ad-open" val={C.filter((c) => c.status !== "Resolved").length} />} sub={`${openN} awaiting first response`} />
+      </StatClick>
+    );
+
+  const sorted = classes.slice().sort((a, b) => gradeNum(a.grade) - gradeNum(b.grade) || a.section.localeCompare(b.section));
+  const cl = sorted.map(v.classLabel);
+  const enr = cl.map((k) => S.filter((s) => s.className === k).length);
+  const cap = sorted.map((c) => c.capacity || 28);
+  const startMonth = sess.startDate.slice(0, 7);
+  const newAdm = cl.map((k) => S.filter((s) => s.className === k && s.admittedMonth >= startMonth).length);
+
+  const enrolCard = (
+    <div className="card">
+      <div className="card-head">
+        <div>
+          <h3>
+            <span className="h-ic t-blue">
+              <Icon name="grid" size={15} />
+            </span>
+            Enrolment by section
+          </h3>
+          <p>Students vs. seat capacity · {sess.name}</p>
+        </div>
+        <div className="ch-legend">
+          <span>
+            <i style={{ background: SER.a }} />
+            Returning
+          </span>
+          <span>
+            <i style={{ background: SER.b }} />
+            New
+          </span>
+        </div>
+      </div>
+      <div className="card-body">
+        <div className="cap-rows">
+          {sorted.map((c, i) => {
+            const ret = enr[i]! - newAdm[i]!;
+            const tipVal = tipHTML(cl[i]!, [
+              [SER.a, "Returning", String(ret)],
+              [SER.b, "New this session", String(newAdm[i])],
+              ["", "Seats", `${enr[i]} / ${cap[i]}`],
+              ["", "Seats free", String(Math.max(0, cap[i]! - enr[i]!))],
+            ]);
+            return (
+              <div className="cap-row" key={c.id} data-tip={tipVal}>
+                <div className="cap-top">
+                  <span className="cls-ic">
+                    {CLASS_CODE[c.grade] || gradeNum(cl[i]!)}
+                    {c.section}
+                  </span>
+                  <b>{cl[i]}</b>
+                  <span className="cap-n">
+                    <strong>{enr[i]}</strong> / {cap[i]}
+                  </span>
+                </div>
+                <div className="cap-bar">
+                  <span style={{ width: `${(ret / cap[i]!) * 100}%`, background: SER.a }} />
+                  <span style={{ width: `${(newAdm[i]! / cap[i]!) * 100}%`, background: SER.b }} />
+                </div>
+                <div className="cap-sub">
+                  {newAdm[i]} new · {Math.max(0, cap[i]! - enr[i]!)} seats free
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+
+  let rightChart: React.ReactNode;
+  if (feat("expenses")) {
+    // App expenses are operating costs (OpEx); asset purchases carry no date, so CapEx per month is 0.
+    const months = [...new Set(v.expenses.map((x) => x.date.slice(0, 7)))].sort();
+    const op = months.map((m) => v.expenses.filter((x) => x.date.startsWith(m)).reduce((a, x) => a + x.amountPKR, 0));
+    const cx = months.map(() => 0);
+    rightChart = (
+      <div className="card">
+        <CardHead
+          icon="receipt"
+          tone="t-amber"
+          title="Spending by month"
+          sub="Operating (OpEx) and capital (CapEx) · PKR"
+          right={
+            <div className="ch-legend">
+              <span>
+                <i style={{ background: SER.a }} />
+                OpEx
+              </span>
+              <span>
+                <i style={{ background: SER.b }} />
+                CapEx
+              </span>
+            </div>
+          }
+        />
+        <div className="card-body">
+          <Chart
+            svg={colChart({
+              labels: months.map((m) => MON[+m.slice(5) - 1]!),
+              series: [
+                { name: "OpEx", color: SER.a, data: op },
+                { name: "CapEx", color: SER.b, data: cx },
+              ],
+              stacked: true,
+              fmt: usd,
+              tickFmt: kTick,
+              tips: (i) => tipAttr(monthLabel(months[i]!), [[SER.a, "OpEx", usd(op[i]!)], [SER.b, "CapEx", usd(cx[i]!)], ["", "Total", usd(op[i]! + cx[i]!)]]),
+              aria: "Expenses by month, operating and capital stacked",
+            })}
+          />
+        </div>
+      </div>
+    );
+  } else {
+    rightChart = (
+      <div className="card">
+        <CardHead icon="check" tone="t-green" title="Today’s attendance by section" sub={`${fdate(today)} · present or late`} />
+        <div className="card-body">
+          {cls.map((c) => (
+            <div className="ins-row" key={c}>
+              <span className="ins-l">{c}</span>
+              <span className="bar">
+                <span style={{ width: 0 }} />
+              </span>
+              <span className="ins-v">
+                <span className="badge b-amber">Not marked</span>
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  // Design attentionItems() on app data.
+  const att: Array<{ pg: string; ic: string; tone: string; t: string; d: string }> = [];
+  if (feat("complaints") && openN)
+    att.push({ pg: "/admin/complaints", ic: "inbox", tone: "t-red", t: `${openN} complaint${openN > 1 ? "s" : ""} or feedback awaiting a reply`, d: "Parents and teachers are waiting for a first response" });
+  if (feat("fees")) {
+    const od = v.challans.filter((c) => c.status === "Overdue");
+    const n = new Set(od.map((c) => c.student_id)).size;
+    if (n) att.push({ pg: "/admin/students", ic: "wallet", tone: "t-red", t: `${n} student${n > 1 ? "s" : ""} with overdue fees`, d: `${usd(od.reduce((a, c) => a + Math.max(0, cTotal(c) - c.paid), 0))} outstanding` });
+  }
+  if (feat("testsched")) {
+    const c = testClashDays(v.tests).length;
+    if (c) att.push({ pg: "/admin/test-schedule", ic: "clip", tone: "t-amber", t: `${c} test clash${c > 1 ? "es" : ""} to resolve`, d: "Same class has two tests on one day" });
+  }
+  if (feat("siblings")) {
+    const g = famSuggestions(S).length;
+    if (g) att.push({ pg: "/admin/siblings", ic: "link", tone: "t-amber", t: `${g} possible sibling link${g > 1 ? "s" : ""}`, d: "Same guardian on separate student records" });
+  }
+  const nt = classes.filter((c) => !c.teacher || c.teacher === "Unassigned").length;
+  if (nt) att.push({ pg: "/admin/setup", ic: "grid", tone: "t-amber", t: `${nt} section${nt > 1 ? "s" : ""} without a class teacher`, d: "Assign a teacher in School Setup" });
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <div className="mb-1.5 flex flex-wrap items-center gap-2">
-            <Badge tone="navy">{activeSchool?.name ?? "Beaconwood Academy"}</Badge>
-            <Badge tone="blue">Campus 1 — DHA</Badge>
-            <Badge tone="gray">Session {DEFAULT_SESSION.name}</Badge>
-          </div>
-          <h1 className="font-display text-[22px] font-bold tracking-tight text-ink sm:text-[24px]">
-            {getGreeting()}, {session?.user.name ?? "School Admin"}
-          </h1>
-          <p className="mt-1 text-[13.5px] text-ink-2">
-            Campus operations, admissions, attendance, discount rules, and staff
-            coordination.
-          </p>
-        </div>
-
-        <Link href="/admin/students">
-          <Button id="sg-admin-admit-btn">
-            <Plus className="h-4 w-4" />
-            Admit Student
-          </Button>
-        </Link>
+    <>
+      <AdHead
+        school={v.school}
+        campus={v.campusName}
+        title={`${greet()}, ${v.greetName}`}
+        sub={`Everything happening at ${v.campusName}, at a glance.`}
+        extra={
+          <span className="greet-date">
+            <Icon name="calendar" size={13} />
+            {WEEKDAY[dow(today)]}, {fdate(today)} · Week {wk} of {totWk} · {sess.term}
+          </span>
+        }
+        actions={
+          <>
+            <button className="btn" onClick={() => go("/admin/setup")}>
+              <Icon name="building" size={14} />
+              School Setup
+            </button>
+            <button type="button" className="btn btn-primary" onClick={() => open({ kind: "add-student" })}>
+              <Icon name="user-plus" size={14} />
+              Admit Student
+            </button>
+          </>
+        }
+      />
+      <div className="stats ad-kpi-grid mb">{stats}</div>
+      <div className="grid-2 mb">
+        {enrolCard}
+        {rightChart}
       </div>
-
-      {/* Clean 3x2 Clickable KPI Grid (Term Progress excluded per locked spec) */}
-      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <StatCard
-          label="Students Enrolled"
-          value={`${students.length}`}
-          subtitle="Campus 1 — DHA · Active roster"
-          icon={<GraduationCap className="h-4 w-4" />}
-          tone="navy"
-          onClick={() => router.push("/admin/students")}
-        />
-        <StatCard
-          label="Campus Attendance"
-          value={`${avgAtt}%`}
-          subtitle="Daily homeroom average"
-          icon={<CalendarCheck className="h-4 w-4" />}
-          tone="green"
-          onClick={() => router.push("/admin/attendance")}
-        />
-        <StatCard
-          label="Active Teachers"
-          value={`${activeTeachers}`}
-          subtitle={`${staff.length} total campus staff`}
-          icon={<Users className="h-4 w-4" />}
-          tone="blue"
-          onClick={() => router.push("/admin/setup")}
-        />
-        <StatCard
-          label="Upcoming Tests"
-          value={`${scheduledTests}`}
-          subtitle={`${tests.length} total Term 2 tests`}
-          icon={<ClipboardList className="h-4 w-4" />}
-          tone="blue"
-          onClick={() => router.push("/admin/test-schedule")}
-        />
-        <StatCard
-          label="December Expenses"
-          value={formatPKR(decExpenses)}
-          subtitle="Campus operational spend"
-          icon={<Wallet className="h-4 w-4" />}
-          tone="amber"
-          onClick={() => router.push("/admin/expenses")}
-        />
-        <StatCard
-          label="Open Complaints"
-          value={`${openIssues}`}
-          subtitle="Parent & teacher feedback"
-          icon={<MessageSquare className="h-4 w-4" />}
-          tone="amber"
-          onClick={() => router.push("/admin/complaints")}
-        />
-      </section>
-
-      {/* Recent Admissions */}
-      <section className="rounded-2xl border border-line bg-surface p-5 shadow-sg-xs">
-        <div className="mb-4 flex items-center justify-between">
-          <div>
-            <h2 className="font-display text-[16px] font-bold text-ink">
-              Enrolled Students &amp; Concessions
-            </h2>
-            <p className="text-[12.5px] text-ink-2">
-              Recurring student discounts are auto-inherited by Accountant fee
-              challans.
-            </p>
+      <div className="grid-2">
+        <div className="card">
+          <CardHead
+            icon="alert"
+            tone="t-amber"
+            title="Needs attention today"
+            sub={att.length ? `${att.length} operational item${att.length === 1 ? "" : "s"} to review` : "All campus operations are on track"}
+          />
+          <div className="att-list">
+            {att.length ? (
+              att.map((a) => (
+                <div className="att-it" key={a.t}>
+                  <span className={`h-ic ${a.tone}`}>
+                    <Icon name={a.ic} size={15} />
+                  </span>
+                  <div className="att-t">
+                    <b>{a.t}</b>
+                    <span>{a.d}</span>
+                  </div>
+                  <button type="button" className="btn btn-sm" onClick={() => go(a.pg)}>
+                    Open
+                  </button>
+                </div>
+              ))
+            ) : (
+              <div className="empty-row">
+                <Icon name="check-circle" size={18} />
+                <div className="mt-s">Everything is caught up for today.</div>
+              </div>
+            )}
           </div>
-          <Link
-            href="/admin/students"
-            className="text-[12.5px] font-semibold text-brand hover:underline"
-          >
-            Manage Students
-          </Link>
         </div>
-        <DataTable
-          columns={studentColumns}
-          data={students}
-          rowKey={(s) => s.id}
-        />
-      </section>
-    </div>
+        <div className="card">
+          <CardHead
+            icon="calendar"
+            tone="t-blue"
+            title="Upcoming school calendar"
+            sub="Next exams, PTMs, and campus events"
+            right={
+              <button type="button" className="btn btn-sm" onClick={() => go("/admin/setup")}>
+                Manage
+              </button>
+            }
+          />
+          <div>
+            <UpcomingList events={v.events} today={today} />
+          </div>
+        </div>
+      </div>
+    </>
   );
 }

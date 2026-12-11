@@ -14,6 +14,7 @@ import {
   ROLE_LABELS,
 } from "@/lib/services/authService";
 import { getInitials } from "@/lib/utils/format";
+import { BRAND_MARK_SVG, BRAND_NAME } from "@/lib/design/markup";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useToast } from "@/components/ui/ToastProvider";
 
@@ -35,7 +36,7 @@ export function LoginCard({
 
   const [email, setEmail] = useState(defaultEmail);
   const [password, setPassword] = useState(
-    mode === "superadmin" ? "SkolGrid@2026" : "Beacons@2026"
+    mode === "superadmin" ? "Ilmchain@2026" : "Beacons@2026"
   );
   const [showPassword, setShowPassword] = useState(false);
   const [keepSignedIn, setKeepSignedIn] = useState(true);
@@ -50,7 +51,7 @@ export function LoginCard({
   }, [defaultEmail]);
 
   const headerBg =
-    mode === "superadmin" ? "#162B4D" : school?.accentColor || "#162B4D";
+    mode === "superadmin" ? "var(--navy)" : school?.accentColor || "var(--navy)";
 
   const trialExpired = school ? isSchoolTrialExpired(school, DEMO_TODAY) : false;
   const forceLocked =
@@ -91,14 +92,14 @@ export function LoginCard({
     <section
       aria-label={
         mode === "superadmin"
-          ? "SkolGrid Super Admin Sign In"
+          ? "Ilmchain Super Admin Sign In"
           : `${school?.name ?? "School"} Sign In`
       }
       className="flex min-h-screen w-full flex-col items-center justify-center overflow-y-auto bg-canvas bg-cover bg-center bg-no-repeat p-3.5 sm:p-6"
-      style={{ backgroundImage: "url('/assets/login-bg.jpg')" }}
+      style={{ backgroundImage: "url('/assets/login-bg-ilmchain.svg')" }}
     >
-      <div className="w-full max-w-[420px] overflow-hidden rounded-2xl border border-line bg-surface shadow-sg-lg">
-        {/* Card Header — Navy for Super Admin, Synced Accent Color for Branded School */}
+      <div className="w-full max-w-[420px] overflow-hidden rounded-[var(--card-radius)] border border-line bg-surface shadow-sg-lg">
+        {/* Card Header — Forest for Super Admin, Synced Accent Color for Branded School */}
         <div
           className="flex items-center justify-between gap-3 px-5 py-5 text-white transition-colors sm:px-7 sm:pt-[26px] sm:pb-6"
           style={{ backgroundColor: headerBg }}
@@ -109,32 +110,10 @@ export function LoginCard({
                 <div
                   aria-hidden="true"
                   className="grid h-[42px] w-[42px] shrink-0 place-items-center rounded-[10px] border border-white/[0.18] bg-white/[0.12]"
-                >
-                  <svg width="20" height="20" viewBox="0 0 14 14" fill="none">
-                    <rect x="1" y="1" width="5" height="5" rx="1" fill="#FBBF24" />
-                    <rect
-                      x="8"
-                      y="1"
-                      width="5"
-                      height="5"
-                      rx="1"
-                      fill="#fff"
-                      opacity=".6"
-                    />
-                    <rect
-                      x="1"
-                      y="8"
-                      width="5"
-                      height="5"
-                      rx="1"
-                      fill="#fff"
-                      opacity=".6"
-                    />
-                    <rect x="8" y="8" width="5" height="5" rx="1" fill="#fff" />
-                  </svg>
-                </div>
+                  dangerouslySetInnerHTML={{ __html: BRAND_MARK_SVG }}
+                />
                 <div className="font-display text-[18px] font-extrabold tracking-[-0.02em] text-white">
-                  SkolGrid
+                  {BRAND_NAME}
                 </div>
               </div>
               <span className="inline-flex items-center rounded-full border border-white/[0.16] bg-white/[0.11] px-2.5 py-1 text-[11.5px] font-semibold text-white/95 whitespace-nowrap">
@@ -150,7 +129,7 @@ export function LoginCard({
                   style={
                     school?.logoUrl
                       ? undefined
-                      : { backgroundColor: "#FBBF24", color: "#162B4D" }
+                      : { backgroundColor: "var(--gold)", color: "var(--navy)" }
                   }
                 >
                   {school?.logoUrl ? (
@@ -202,15 +181,15 @@ export function LoginCard({
           {trialExpired || forceLocked ? (
             <div
               role="alert"
-              className="mb-4 flex items-start gap-2.5 rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-3.5 py-2.5 text-[12.5px] text-[#991B1B]"
+              className="mb-4 flex items-start gap-2.5 rounded-xl border border-[var(--red-bd)] bg-[var(--red-bg)] px-3.5 py-2.5 text-[12.5px] text-[var(--red-tx)]"
             >
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#DC2626]" />
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[var(--rose)]" />
               <div>
                 <strong className="font-semibold">
                   {trialExpired ? "Trial Period Ended." : "Subscription Suspended."}
                 </strong>{" "}
                 {trialExpired
-                  ? "Activate a paid SkolGrid plan to restore portal sign-in."
+                  ? "Activate a paid Ilmchain plan to restore portal sign-in."
                   : "Sign-in is blocked until school billing is renewed."}
               </div>
             </div>
@@ -219,7 +198,7 @@ export function LoginCard({
           <div className="mb-4">
             <label
               htmlFor="sg-login-email"
-              className="mb-1.5 block text-[12.5px] font-semibold text-ink-2"
+              className="mb-1.5 block text-[13px] font-medium text-[var(--btn-text)]"
             >
               Email Address
             </label>
@@ -230,19 +209,19 @@ export function LoginCard({
               onChange={(e) => setEmail(e.target.value)}
               placeholder={
                 mode === "superadmin"
-                  ? "owner@skolgrid.com"
+                  ? "owner@ilmchain.com"
                   : `principal@${school?.slug ?? "school"}.edu`
               }
               autoComplete="username"
               required
-              className="block h-[42px] w-full rounded-[9px] border border-line-2 bg-surface px-[13px] text-[14px] text-ink transition-all duration-150 focus:border-brand focus:outline-none focus:ring-2 focus:ring-[#2563EB]/15"
+              className="block h-[42px] w-full rounded-[9px] border border-line-2 bg-surface px-[13px] text-[14px] text-ink transition-all duration-150 focus:border-brand focus:outline-none focus:ring-2 focus:ring-[var(--focus-ring-soft)]"
             />
           </div>
 
           <div className="mb-4">
             <label
               htmlFor="sg-login-pass"
-              className="mb-1.5 block text-[12.5px] font-semibold text-ink-2"
+              className="mb-1.5 block text-[13px] font-medium text-[var(--btn-text)]"
             >
               Password
             </label>
@@ -255,7 +234,7 @@ export function LoginCard({
                 placeholder="Enter your password"
                 autoComplete="current-password"
                 required
-                className="block h-[42px] w-full rounded-[9px] border border-line-2 bg-surface pl-[13px] pr-16 text-[14px] text-ink transition-all duration-150 focus:border-brand focus:outline-none focus:ring-2 focus:ring-[#2563EB]/15"
+                className="block h-[42px] w-full rounded-[9px] border border-line-2 bg-surface pl-[13px] pr-16 text-[14px] text-ink transition-all duration-150 focus:border-brand focus:outline-none focus:ring-2 focus:ring-[var(--focus-ring-soft)]"
               />
               <button
                 type="button"
@@ -274,14 +253,14 @@ export function LoginCard({
               type="checkbox"
               checked={keepSignedIn}
               onChange={(e) => setKeepSignedIn(e.target.checked)}
-              className="h-4 w-4 rounded accent-[#2563EB]"
+              className="h-4 w-4 rounded accent-[var(--blue)]"
             />
             <span>Keep me signed in on this device</span>
           </label>
 
           <button
             type="submit"
-            className="h-[42px] w-full rounded-lg text-[14px] font-semibold text-white shadow-sg-xs transition-all duration-150 hover:brightness-110 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#93B4F8] focus-visible:ring-offset-1"
+            className="h-[42px] w-full rounded-lg text-[14px] font-semibold text-white shadow-sg-xs transition-all duration-150 hover:brightness-110 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] focus-visible:ring-offset-1"
             style={{
               backgroundColor:
                 mode === "superadmin" ? "var(--blue)" : headerBg,
@@ -291,7 +270,7 @@ export function LoginCard({
           </button>
 
           <div className="mt-4 text-center text-[12px] text-ink-muted">
-            {mode === "superadmin" ? "SkolGrid Platform" : "Powered by SkolGrid"}
+            {mode === "superadmin" ? "Ilmchain Platform" : "Powered by Ilmchain"}
           </div>
         </form>
       </div>
@@ -309,16 +288,16 @@ export function TenantNotFoundCard({
   return (
     <section
       className="flex min-h-screen w-full flex-col items-center justify-center bg-canvas bg-cover bg-center bg-no-repeat p-4"
-      style={{ backgroundImage: "url('/assets/login-bg.jpg')" }}
+      style={{ backgroundImage: "url('/assets/login-bg-ilmchain.svg')" }}
     >
-      <div className="w-full max-w-[420px] rounded-2xl border border-line bg-surface p-7 text-center shadow-sg-lg">
+      <div className="w-full max-w-[420px] rounded-[var(--card-radius)] border border-line bg-surface p-7 text-center shadow-sg-lg">
         <h1 className="font-display text-[20px] font-bold text-ink">
           Portal Not Found
         </h1>
         <p className="mt-2 text-[13.5px] text-ink-2">
-          No registered SkolGrid portal matches{" "}
+          No registered Ilmchain portal matches{" "}
           <code className="rounded bg-fill px-1.5 py-0.5 font-mono text-[12.5px]">
-            skolgrid.com/{slug}
+            ilmchain.com/{slug}
             {campusSlug ? `/${campusSlug}` : ""}/login
           </code>
           .

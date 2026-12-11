@@ -41,11 +41,6 @@ export function ProfileMenu({ onOpenProfile }: ProfileMenuProps) {
 
   const roleLabel = ROLE_LABELS[session.user.role];
   const settingsHref = `${ROLE_HOME_ROUTE[session.user.role]}/settings`;
-  const accentBg =
-    session.user.role === "superadmin"
-      ? "#162B4D"
-      : activeSchool?.accentColor || "#162B4D";
-
   return (
     <div ref={wrapRef} className="relative">
       <button
@@ -54,24 +49,26 @@ export function ProfileMenu({ onOpenProfile }: ProfileMenuProps) {
         aria-expanded={open}
         aria-controls="profile-menu"
         onClick={() => setOpen((v) => !v)}
-        className="flex h-9 items-center gap-2 rounded-lg border border-line bg-surface pl-1.5 pr-2.5 text-left transition hover:border-line-2 hover:bg-fill-2"
+        className="flex h-[38px] items-center gap-[9px] rounded-full border border-line bg-surface pl-[5px] pr-[10px] text-left transition hover:border-line-2 hover:bg-fill-2"
       >
         {session.user.avatarUrl ? (
           <img
             src={session.user.avatarUrl}
             alt={session.user.name}
-            className="h-6 w-6 rounded-md object-cover"
+            className="h-7 w-7 rounded-full object-cover"
           />
         ) : (
-          <span
-            className="grid h-6 w-6 shrink-0 place-items-center rounded-md font-display text-[11px] font-bold text-white"
-            style={{ backgroundColor: accentBg }}
-          >
+          <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[var(--topbar-avatar-bg)] font-display text-[11px] font-bold text-[var(--topbar-avatar-text)]">
             {getInitials(session.user.name)}
           </span>
         )}
-        <span className="hidden max-w-[128px] truncate text-[12.5px] font-semibold text-ink sm:inline">
-          {session.user.name}
+        <span className="hidden min-w-0 flex-col leading-[1.15] sm:flex">
+          <b className="max-w-[140px] truncate text-[13px] font-semibold text-ink">
+            {session.user.name}
+          </b>
+          <span className="max-w-[140px] truncate text-[11.5px] text-[var(--muted)]">
+            {roleLabel}
+          </span>
         </span>
         <ChevronDown className="h-3.5 w-3.5 text-ink-muted" />
       </button>

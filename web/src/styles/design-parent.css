@@ -1,0 +1,142 @@
+/* Parent overrides on top of design.css (Super Admin verbatim base).
+   design-preview/parent-locked.html's <style> blocks are byte-identical to teacher-locked.html's, so this file is the
+   teacher override set (accountant/school-admin rules + the teacher/parent additions) copied verbatim.
+   Loaded after design.css by parent/layout.tsx. Re-derive with: diff of the <style> blocks vs super-admin-locked.html. */
+.sg-login-head{background:var(--school-accent, var(--navy));color:#fff;padding:26px 28px 24px;display:flex;align-items:center;justify-content:space-between;gap:12px;transition:background var(--t-fast) var(--ease)}
+.sg-login-btn{background:var(--school-accent, var(--navy)) !important;border-color:var(--school-accent, var(--navy)) !important;color:#fff !important;transition:filter var(--t-fast) var(--ease),background var(--t-fast) var(--ease)}
+.sg-login-btn:hover{filter:brightness(1.12)}
+.sg-login-preview-bar{margin-top:16px;display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;padding:8px 14px;border-radius:999px;background:rgba(255,255,255,.94);border:1px solid var(--border);box-shadow:var(--shadow-sm);max-width:100%}
+.sg-login-logo-img{width:100%;height:100%;object-fit:cover;border-radius:10px;display:block}
+.toasts{z-index:150 !important}
+@media (max-width:960px){.sg-ft-layout{grid-template-columns:1fr}.sg-ft-cards{grid-template-columns:1fr}.sg-life-grid{grid-template-columns:1fr}.sg-grid-3{grid-template-columns:repeat(2,minmax(0,1fr))}.stats{grid-template-columns:repeat(2,minmax(0,1fr)) !important}}
+@media (max-width:640px){
+  html,body,.main,.content{overflow-x:hidden;max-width:100vw}
+  .stats,.sg-grid-3,.sg-grid-2,.sg-boundary-grid,.grid-2,.grid-3{grid-template-columns:1fr !important}
+  .stats > *,.sg-grid-3 > *,.sg-grid-2 > *,.grid-2 > *,.grid-3 > *{min-width:0}
+  .page-head{flex-direction:column;align-items:stretch;gap:12px}
+  .page-actions{width:100%;justify-content:flex-start}
+  .gp-hero{flex-direction:column !important;align-items:flex-start !important;gap:12px !important}
+  .gh-acts{width:100%}
+  .org-body{overflow-x:auto}
+  .org-row{display:grid !important;grid-template-columns:1fr !important;gap:12px !important}
+  .card .search,.card select.input,.card input.input[type=search],.card input.input[type=month]{min-width:0 !important;width:100% !important}
+  .sg-marquee-bar{flex-direction:column;align-items:stretch;gap:8px;padding:10px 12px}
+  .sg-marquee-tag{width:fit-content}
+  .sg-login-page{padding:14px}
+  .sg-login-head,.sg-login-form{padding:20px}
+  .sg-rule-row{flex-wrap:wrap}
+}
+/* Prevent CSS grid blowout from wide charts or tables at any viewport */
+.grid-2 > *,.grid-3 > *,.sg-grid-2 > *,.sg-grid-3 > *,.stats > *{min-width:0}
+.chart svg{max-width:100%;height:auto}
+
+.stats.ad-kpi-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:960px){ .stats.ad-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))} }
+@media (max-width:640px){ .stats.ad-kpi-grid{grid-template-columns:1fr} }
+/* Neutralise the legacy global tokens.css .sg-date-wrap overlay (QA GAP-1); only the design rules below apply. */
+.sg-date-wrap{height:auto;min-width:0;border:0;border-radius:0;background:transparent;padding:0}
+.sg-date-wrap input[type="date"],.sg-date-wrap input[type="month"]{position:static;inset:auto;width:auto;height:34px;opacity:1;cursor:pointer}
+.sg-date-wrap{position:relative;display:inline-flex;align-items:center}
+.sg-date-wrap input{height:34px;padding:0 10px;border-radius:9px;font-size:13px;cursor:pointer;color:transparent !important;-webkit-text-fill-color:transparent !important}
+.sg-date-wrap input::-webkit-datetime-edit{color:transparent !important}
+.sg-date-ph{position:absolute;left:10px;top:50%;transform:translateY(-50%);font-size:13px;color:var(--muted);pointer-events:none;white-space:nowrap}
+.sg-date-ph.has-val{color:var(--navy);font-weight:600}
+.modal form > .field,.drawer form > .field,.modal .grid-2.g-tight + .field,.drawer .grid-2.g-tight + .field{margin-top:14px}
+.modal .field .lbl,.drawer .field .lbl{display:flex;align-items:center;gap:4px;min-height:18px;font-size:12.5px;font-weight:600;color:var(--text);line-height:1.3}
+.modal .field .hint,.drawer .field .hint{font-size:11.5px;line-height:1.4;color:var(--muted);margin-top:2px}
+.modal .inp-wrap,.drawer .inp-wrap{position:relative;display:block;width:100%}
+.modal .inp-wrap > .ic,.drawer .inp-wrap > .ic{position:absolute;left:12px;top:50%;transform:translateY(-50%);pointer-events:none}
+.modal textarea,.drawer textarea{width:100%;max-width:100%;min-height:92px;padding:10px 12px;border-radius:10px;font-size:13.5px;line-height:1.45;box-sizing:border-box;resize:vertical;background-color:#FBFCFE;border:1px solid #DDE3EC;color:var(--text)}
+.modal input::placeholder,.modal textarea::placeholder,.drawer input::placeholder,.drawer textarea::placeholder{color:#94A3B8;opacity:1;text-overflow:ellipsis}
+.modal .ro-val,.drawer .ro-val{height:42px;display:flex;align-items:center;gap:8px;padding:0 12px;border-radius:10px;background:var(--fill-2);border:1px solid var(--border);font-size:13.5px;color:var(--text-2);box-sizing:border-box}
+.modal .plan-pick,.drawer .plan-pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:stretch}
+.modal .rcard,.drawer .rcard{height:100%;align-items:flex-start;text-align:left}
+@media (max-width:640px){
+  .modal .form-grid,.drawer .form-grid,.modal .grid-2.g-tight,.drawer .grid-2.g-tight,.modal .plan-pick,.drawer .plan-pick{grid-template-columns:1fr}
+  .modal .m-head,.modal .m-body,.modal .m-foot,.drawer .d-head,.drawer .d-body,.drawer .d-foot{padding-left:16px;padding-right:16px}
+}
+
+/* ---- teacher-locked.html only ---- */
+.marks-in{width:96px !important;height:34px !important;text-align:center;font-weight:600;margin:0 auto;display:block;border-radius:8px}
+.modal input[type=url],.drawer input[type=url]{width:100%;max-width:100%;height:42px;line-height:1.35;padding:0 12px;border-radius:10px;font-size:13.5px;box-sizing:border-box;background-color:#FBFCFE;border:1px solid #DDE3EC;color:var(--text)}
+.modal .search,.drawer .search{width:100%;max-width:100%;display:block;position:relative}
+.modal .search input[type=search],.drawer .search input[type=search]{width:100% !important;padding-left:38px !important;padding-right:12px !important}
+.modal .search svg,.drawer .search svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);pointer-events:none;color:var(--muted)}
+/* Teacher Overview (Pass #5) — Clean Aligned Layout & Filter Bar */
+.t-ov-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 14px;margin-bottom:16px;border:1px solid var(--border);border-radius:12px;background:#fff;box-shadow:var(--shadow-card)}
+.t-ov-filters{display:flex;align-items:center;gap:10px;flex-wrap:wrap;flex:1;min-width:0}
+.t-ov-filters select{height:36px;min-width:170px;max-width:230px;padding:0 32px 0 12px;border-radius:9px;font-size:13px;background-color:#FBFCFE;border:1px solid #DDE3EC}
+.t-ov-scope{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;background:#F8FAFC;border:1px solid var(--border);font-size:12px;font-weight:600;color:var(--text-2);white-space:nowrap}
+.t-eq-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-bottom:18px;align-items:stretch}
+.t-eq-row > .card{display:flex;flex-direction:column;height:100%;margin:0;min-width:0}
+.t-eq-row > .card > .card-body,.t-eq-row > .card > .tday,.t-eq-row > .card > .att-list,.t-eq-row > .card > .tw-list{flex:1}
+.t-ov-tabs{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:10px 18px 0;border-bottom:1px solid var(--border)}
+.t-ov-tab{display:inline-flex;align-items:center;gap:7px;padding:9px 14px;border:0;border-bottom:2px solid transparent;background:transparent;color:var(--muted);font:inherit;font-size:13px;font-weight:600;cursor:pointer;margin-bottom:-1px;transition:color var(--t) var(--ease),border-color var(--t) var(--ease)}
+.t-ov-tab:hover{color:var(--text)}
+.t-ov-tab.on{color:#1E3A8A;border-bottom-color:#1E3A8A}
+.t-ov-tab .t-cnt{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:#F1F5F9;color:var(--text-2);font-size:11px;font-weight:700}
+.t-ov-tab.on .t-cnt{background:#EEF2FF;color:#1E3A8A}
+.t-click-row{cursor:pointer;border-radius:10px;transition:background var(--t) var(--ease)}
+.t-click-row:hover{background:#F8FAFC}
+/* Teacher Daily Attendance — Attractive Progress Bar, 2-Row Toolbar & Term Pill */
+.t-att-prog{padding:14px 18px;border-bottom:1px solid var(--border);background:linear-gradient(180deg,#FAFCFF 0%,#FFFFFF 100%);display:flex;flex-direction:column;gap:8px}
+.t-att-prog-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:12.5px}
+.t-att-prog-title{display:inline-flex;align-items:center;gap:8px;font-weight:600;color:var(--text)}
+.t-att-prog-meta{display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.t-att-prog-meta b{color:var(--text)}
+.t-att-track{display:flex;height:8px;width:100%;border-radius:999px;overflow:hidden;background:#EEF2F7;gap:2px}
+.t-att-seg{height:100%;transition:width .25s var(--ease)}
+.t-att-seg.p{background:#10B981}
+.t-att-seg.l{background:#F59E0B}
+.t-att-seg.lv{background:#3B82F6}
+.t-att-seg.a{background:#F43F5E}
+.t-att-tb1{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 18px;border-bottom:1px solid var(--border)}
+.t-att-tb1 select{height:36px;min-width:200px;padding:0 32px 0 12px;border-radius:9px;font-size:13px;background-color:#FBFCFE;border:1px solid #DDE3EC}
+.t-att-tb1 .search{flex:1;min-width:190px;max-width:300px}
+.t-att-tb2{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 18px;border-bottom:1px solid var(--border);background:#FAFBFD}
+.t-att-pct{display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.t-att-mini{width:54px;height:6px;border-radius:999px;background:#EEF2F7;overflow:hidden;display:inline-block}
+.t-att-mini > span{display:block;height:100%;border-radius:999px}
+.t-att-pill{display:inline-flex;align-items:center;justify-content:center;min-width:44px;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums}
+.t-att-pill.hi{background:#ECFDF5;color:#047857}
+.t-att-pill.mid{background:#FFFBEB;color:#B45309}
+.t-att-pill.lo{background:#FFF1F2;color:#BE123C}
+/* Teacher Daily Diary — Clean Single-Card Table & Detail Drawer */
+.t-diary-snip{max-width:340px;margin:2px auto 0;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t-diary-due{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;background:#FFFBEB;border:1px solid #FDE68A;color:#B45309;font-size:11.5px;font-weight:600;white-space:nowrap}
+.t-marks-tbl{table-layout:fixed;width:100%}
+.t-marks-tbl th:nth-child(1),.t-marks-tbl td:nth-child(1){width:7%;min-width:54px;padding-right:6px !important;text-align:center !important}
+.t-marks-tbl th:nth-child(2),.t-marks-tbl td:nth-child(2){width:20%;text-align:left !important;padding-left:10px !important}
+.t-marks-tbl td:nth-child(2) .person{justify-content:flex-start !important}
+.t-marks-tbl th:nth-child(3),.t-marks-tbl td:nth-child(3){width:20%}
+.t-marks-tbl th:nth-child(4),.t-marks-tbl td:nth-child(4){width:20%}
+.t-marks-tbl th:nth-child(5),.t-marks-tbl td:nth-child(5){width:17%}
+.t-marks-tbl th:nth-child(6),.t-marks-tbl td:nth-child(6){width:16%}
+.ptm-sec-head{display:flex;flex-direction:column;gap:3px;margin:16px 0 8px}
+.t-ptm-tbl{table-layout:fixed;width:100%}
+.t-ptm-tbl th:nth-child(1),.t-ptm-tbl td:nth-child(1){width:17%}
+.t-ptm-tbl th:nth-child(2),.t-ptm-tbl td:nth-child(2){width:21%}
+.t-ptm-tbl th:nth-child(3),.t-ptm-tbl td:nth-child(3){width:34%}
+.t-ptm-tbl th:nth-child(4),.t-ptm-tbl td:nth-child(4){width:14%}
+.t-ptm-tbl th:nth-child(5),.t-ptm-tbl td:nth-child(5){width:14%}
+.t-ptm-ell{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:768px){
+  .t-ptm-tbl{table-layout:auto}
+}
+.ptm-sec-head .ptm-sec-title{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:var(--text)}
+.ptm-sec-head .ptm-sec-sub{font-size:11.5px;color:var(--muted);line-height:1.4}
+#ptm-form .fam-pick{max-height:220px;padding:6px}
+#ptm-form .fp-row{min-width:0;flex-wrap:nowrap}
+#ptm-form .fp-t{min-width:0;overflow:hidden}
+#ptm-form .fp-t b,#ptm-form .fp-t small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:768px){
+  .t-marks-tbl{table-layout:auto}
+}
+@media (max-width:960px){
+  .t-eq-row{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:640px){
+  .menu, .menu.wide, #bell-menu, #profile-menu{position:fixed !important;top:calc(var(--header) + 6px) !important;left:10px !important;right:10px !important;width:auto !important;min-width:0 !important;max-width:none !important}
+  .t-ov-filters select{width:100%;max-width:none}
+  .t-ov-bar{padding:10px 12px}
+}

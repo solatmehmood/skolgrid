@@ -1,6 +1,6 @@
 import React from "react";
-import { AccountSettingsView } from "@/components/shared/AccountSettingsView";
+import { ParentAccountView } from "@/components/parent/ParentAccountView";
 
 export default function ParentSettingsPage() {
-  return <AccountSettingsView />;
+  return <ParentAccountView />;
 }

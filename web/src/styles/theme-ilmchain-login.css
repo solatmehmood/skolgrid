@@ -1,0 +1,7 @@
+/*
+ * Ilmchain theme for the login pages (/login, /<school>/login, /<school>/<campus>/login).
+ * No colour values here: everything points at src/styles/ilmchain-palette.css (the ONE file to edit).
+ * Loaded by app/(auth)/layout.tsx, before ilmchain-palette.css.
+ */
+/* Design-navy school accent (#162B4D, written inline by LoginCard) -> brand forest, same as the app theme. */
+section[aria-label] [style*="rgb(22, 43, 77)"],section[aria-label] [style*="#162B4D" i]{background-color:var(--navy) !important}

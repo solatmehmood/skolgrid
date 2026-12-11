@@ -298,7 +298,7 @@ export async function POST(request: Request) {
       school,
       campuses: createdCampuses ?? [],
       onboarding: {
-        loginUrl: `${process.env.NEXT_PUBLIC_APP_URL || "https://skolgrid.com"}/${slug}/login`,
+        loginUrl: `${process.env.NEXT_PUBLIC_APP_URL || "https://ilmchain.com"}/${slug}/login`,
         principalEmail,
         mustChangePassword: true,
       },

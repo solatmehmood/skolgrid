@@ -6,6 +6,7 @@ import { formatDate } from "@/lib/utils/format";
 import { ChildSwitcher } from "@/components/parent/ChildSwitcher";
 import { Badge } from "@/components/ui/Badge";
 import { DataTable, type Column } from "@/components/ui/DataTable";
+import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 
 export function ParentExamsView() {
   const { activeChild, testsList } = useParent();
@@ -47,13 +48,14 @@ export function ParentExamsView() {
   ];
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
+    <div className="space-y-[18px]">
+      <div className="flex flex-wrap items-end justify-between gap-4 pb-[4px]">
         <div>
-          <h1 className="font-display text-[22px] font-bold tracking-tight text-ink sm:text-[24px]">
+          <Breadcrumbs items={["Beaconwood Academy", "DHA Campus", "Parent Portal"]} />
+          <h1 className="font-display text-[26px] font-bold leading-[1.2] tracking-[-0.02em] text-ink">
             Tests &amp; Exams
           </h1>
-          <p className="mt-1 text-[13.5px] text-ink-2">
+          <p className="mt-[6px] max-w-[760px] text-[14px] leading-[21px] text-[var(--text-2)]">
             Upcoming class tests and graded quiz results for{" "}
             <strong>{activeChild.name}</strong>.
           </p>
@@ -61,7 +63,7 @@ export function ParentExamsView() {
         <ChildSwitcher />
       </div>
 
-      <section className="rounded-2xl border border-line bg-surface p-5 shadow-sg-xs">
+      <section className="rounded-[var(--card-radius)] border border-line bg-surface px-[20px] py-[18px] shadow-sg-xs">
         <DataTable columns={columns} data={testsList} rowKey={(t) => t.id} />
       </section>
     </div>

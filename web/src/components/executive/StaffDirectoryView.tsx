@@ -1,321 +1,242 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
-import { Plus, Search } from "lucide-react";
-import {
-  useExecutive,
-  type ExecutiveStaffMember,
-  type StaffRoleLabel,
-} from "@/lib/services/executiveStore";
-import { Badge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
-import { DataTable, type Column } from "@/components/ui/DataTable";
-import { Drawer } from "@/components/ui/Drawer";
-import { useToast } from "@/components/ui/ToastProvider";
+/**
+ * Exact port of design P['gp-staff'] + gsBlocks() (executive-principal-locked.html):
+ * KPI stats, School Admins strip (Edit / Replace / Assign), filter bar (search, campus, role segx)
+ * and one staff table per campus. Overlays: StaffFormDrawer, StaffDeleteModal, ReplaceAdminModal.
+ */
+
+import React, { useState } from "react";
+import { useExecutive, useGpCampuses, type StaffRoleLabel } from "@/lib/services/executiveStore";
+import { Icon } from "@/components/design/Icon";
+import { EmptyState, Tween } from "@/components/design/kit";
+import { downloadCSV } from "@/lib/utils/format";
+import { designToast } from "@/lib/design/toasts";
+import { CTONE } from "@/lib/services/executiveCampus";
+import { ExportBtn, GpBadge, GpHead, GpStat, Person, RoleBadge, Segx, tblEmpty } from "@/components/executive/gpKit";
+import { ReplaceAdminModal, StaffDeleteModal, StaffFormDrawer, useGuard, useReplaceCheck, useStaffDeleteCheck } from "@/components/executive/ExecutiveOverlays";
+
+const GS_ORDER: Record<string, number> = { "School Admin": 0, Accountant: 1, Teacher: 2 };
 
 export function StaffDirectoryView() {
-  const { campusStats, staff, addStaffMember } = useExecutive();
-  const { toast } = useToast();
+  const { staff, ui, setUi } = useExecutive();
+  const { C } = useGpCampuses();
+  const guard = useGuard();
+  const delCheck = useStaffDeleteCheck();
+  const repCheck = useReplaceCheck();
+  const [form, setForm] = useState<{ cid: string; id?: string; role?: StaffRoleLabel } | null>(null);
+  const [delId, setDelId] = useState<string | null>(null);
+  const [repCid, setRepCid] = useState<string | null>(null);
 
-  const [campusFilter, setCampusFilter] = useState("All");
-  const [roleFilter, setRoleFilter] = useState<StaffRoleLabel | "All">("All");
-  const [query, setQuery] = useState("");
+  const people = (cid: string) => staff.filter((s) => s.campus_id === cid);
+  const adminOf = (cid: string) => people(cid).find((s) => s.role === "School Admin");
+  const all = C.flatMap((c) => people(c.id).map((s) => ({ s, c })));
+  const n = (r: string) => all.filter((x) => x.s.role === r).length;
+  const covered = C.filter((c) => adminOf(c.id)).length;
+  const add = (cid: string, role?: StaffRoleLabel) => guard() && setForm({ cid, role });
+  const edit = (cid: string, id: string) => guard() && setForm({ cid, id });
+  const q = ui.gsQ.trim().toLowerCase();
 
-  const [drawerOpen, setDrawerOpen] = useState(false);
-  const [name, setName] = useState("");
-  const [role, setRole] = useState<StaffRoleLabel>("School Admin");
-  const [campusId, setCampusId] = useState("cmp-1");
-  const [assignment, setAssignment] = useState("");
-  const [email, setEmail] = useState("");
-  const [phone, setPhone] = useState("");
-
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return staff.filter((s) => {
-      if (campusFilter !== "All" && s.campus_id !== campusFilter) return false;
-      if (roleFilter !== "All" && s.role !== roleFilter) return false;
-      if (
-        q &&
-        !s.name.toLowerCase().includes(q) &&
-        !s.email.toLowerCase().includes(q) &&
-        !s.assignment.toLowerCase().includes(q)
-      ) {
-        return false;
-      }
-      return true;
-    });
-  }, [campusFilter, query, roleFilter, staff]);
-
-  const schoolAdminsCount = staff.filter((s) => s.role === "School Admin").length;
-
-  const handleAssign = () => {
-    if (!name.trim() || !email.trim()) {
-      toast("Staff Name and Email are required.", "error");
-      return;
-    }
-    const cmp = campusStats.find((c) => c.campus_id === campusId);
-    addStaffMember({
-      campus_id: campusId,
-      campusName: cmp?.campusName ?? "Campus 1 — DHA",
-      name: name.trim(),
-      role,
-      assignment: assignment.trim() || `${role} · ${cmp?.campusName ?? ""}`,
-      email: email.trim().toLowerCase(),
-      phone: phone.trim() || "+92 300 000 0000",
-      status: "Active",
-    });
-    toast(`Assigned ${name.trim()} as ${role}.`, "ok");
-    setName("");
-    setAssignment("");
-    setEmail("");
-    setPhone("");
-    setDrawerOpen(false);
+  // EXPORTS.gpstaff has one option, so the design's openExport() downloads straight away.
+  const exportStaff = () => {
+    downloadCSV("staff-directory-all-campuses.csv", [
+      ["Campus", "Name", "Role", "Assignment", "Email", "Phone", "Status"],
+      ...all.map(({ s, c }) => [c.name, s.name, s.role, s.assignment || "", s.email, s.phone || "", s.status]),
+    ]);
+    designToast("Report exported", "ok", `staff-directory-all-campuses.csv · ${all.length} row${all.length === 1 ? "" : "s"}`);
   };
 
-  const columns: Column<ExecutiveStaffMember>[] = [
-    {
-      key: "name",
-      header: "Staff Member",
-      render: (s) => (
-        <div>
-          <div className="font-semibold text-ink">{s.name}</div>
-          <div className="font-mono text-[11.5px] text-ink-muted">{s.email}</div>
+  const blocks = C.filter((c) => ui.gsCampus === "all" || c.id === ui.gsCampus).map((c) => {
+    const list = people(c.id);
+    const L = list
+      .filter((s) => (ui.gsRole === "all" || s.role === ui.gsRole) && (!q || `${s.name} ${s.email} ${s.assignment || ""} ${s.role}`.toLowerCase().includes(q)))
+      .sort((a, b) => (GS_ORDER[a.role] ?? 3) - (GS_ORDER[b.role] ?? 3) || a.name.localeCompare(b.name));
+    return (
+      <div key={c.id} className="card mb">
+        <div className="card-head">
+          <div>
+            <h3>
+              <span className={`h-ic ${CTONE[C.indexOf(c) % 5]} gs-code`}>{c.code}</span>
+              {c.name}
+            </h3>
+            <p>
+              {L.length} of {list.length} staff shown · principal {c.head}
+            </p>
+          </div>
+          <button type="button" className="btn btn-sm" data-write="" onClick={() => add(c.id)}>
+            <Icon name="user-plus" size={14} />
+            Add Staff
+          </button>
         </div>
-      ),
-    },
-    {
-      key: "role",
-      header: "Role",
-      render: (s) => (
-        <Badge
-          tone={
-            s.role === "School Admin"
-              ? "navy"
-              : s.role === "Accountant"
-              ? "green"
-              : "amber"
-          }
-        >
-          {s.role}
-        </Badge>
-      ),
-    },
-    {
-      key: "campus",
-      header: "Campus",
-      render: (s) => <span className="font-medium text-ink">{s.campusName}</span>,
-    },
-    {
-      key: "assign",
-      header: "Assignment",
-      render: (s) => <span className="text-[12.5px] text-ink-2">{s.assignment}</span>,
-    },
-    {
-      key: "phone",
-      header: "Contact",
-      render: (s) => <span className="font-mono text-[12px] text-ink-2">{s.phone}</span>,
-    },
-    {
-      key: "status",
-      header: "Status",
-      render: (s) => (
-        <Badge tone={s.status === "Active" ? "green" : "amber"}>{s.status}</Badge>
-      ),
-    },
-  ];
+        <div className="table-wrap">
+          <table className="table">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Role</th>
+                <th>Assignment</th>
+                <th>Status</th>
+                <th className="r">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {L.length
+                ? L.map((s) => (
+                    <tr key={s.id}>
+                      <td>
+                        <Person name={s.name} sub={s.email} />
+                      </td>
+                      <td>
+                        <RoleBadge role={s.role} />
+                      </td>
+                      <td className="sm gs-assign">{s.assignment || "—"}</td>
+                      <td>
+                        <GpBadge t={s.status} kind={s.status === "Active" ? "green" : "amber"} />
+                      </td>
+                      <td className="r nw">
+                        <button type="button" className="btn btn-sm" data-write="" onClick={() => edit(c.id, s.id)}>
+                          <Icon name="edit" size={13} />
+                          Edit
+                        </button>{" "}
+                        <button type="button" className="btn btn-sm btn-ghost gs-del" data-write="" aria-label={`Delete ${s.name}`} onClick={() => delCheck(s) && setDelId(s.id)}>
+                          <Icon name="trash" size={13} />
+                          Delete
+                        </button>
+                      </td>
+                    </tr>
+                  ))
+                : tblEmpty(5, list.length ? "No staff match these filters." : "No staff yet — add the campus team.")}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    );
+  });
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="font-display text-[22px] font-bold tracking-tight text-ink sm:text-[24px]">
-            Staff Directory
-          </h1>
-          <p className="mt-1 text-[13.5px] text-ink-2">
-            School Admins ({schoolAdminsCount}), Accountants, and Teachers across
-            all campuses.
-          </p>
-        </div>
-        <Button id="sg-assign-staff-btn" onClick={() => setDrawerOpen(true)}>
-          <Plus className="h-4 w-4" />
-          Assign School Admin
-        </Button>
+    <>
+      <GpHead
+        title="Staff Directory"
+        sub="Every School Admin, Accountant and Teacher across all campuses — add, update or remove anyone."
+        actions={
+          <>
+            <ExportBtn onClick={exportStaff} />
+            <button type="button" className="btn btn-primary" data-write="" onClick={() => add(ui.gsCampus !== "all" ? ui.gsCampus : C[0]?.id ?? "")}>
+              <Icon name="user-plus" size={15} />
+              Add Staff Member
+            </button>
+          </>
+        }
+      />
+      <div className="stats">
+        <GpStat label="Total staff" value={<Tween k="gs-all" val={all.length} />} sub={`Across ${C.length} campuses`} />
+        <GpStat
+          label="Campus admins"
+          value={`${covered}/${C.length}`}
+          sub={covered === C.length ? "Every campus has a principal" : `${C.length - covered} campus${C.length - covered === 1 ? "" : "es"} without a principal`}
+        />
+        <GpStat label="Teachers" value={<Tween k="gs-t" val={n("Teacher")} />} sub={`${all.filter((x) => x.s.role === "Teacher" && x.s.status !== "Active").length} on leave`} />
+        <GpStat label="Accountants" value={<Tween k="gs-a" val={n("Accountant")} />} sub="Fees and cashier desks" />
       </div>
-
-      {/* Filters */}
-      <div className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4 shadow-sg-xs lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex flex-wrap items-center gap-2">
-          <select
-            aria-label="Filter by Campus"
-            value={campusFilter}
-            onChange={(e) => setCampusFilter(e.target.value)}
-            className="h-9 rounded-lg border border-line-2 bg-fill-2 px-3 text-[12.5px] font-semibold text-ink focus:border-brand focus:bg-surface focus:outline-none"
-          >
-            <option value="All">All Campuses</option>
-            {campusStats.map((c) => (
-              <option key={c.campus_id} value={c.campus_id}>
-                {c.campusName}
+      <div className="gp-sec">
+        <span className="h-ic t-navy">
+          <Icon name="shield" size={14} />
+        </span>
+        <h2>School Admins</h2>
+        <span className="chip">
+          {covered}/{C.length}
+        </span>
+      </div>
+      <div className="gs-admins">
+        {C.map((c, i) => {
+          const a = adminOf(c.id);
+          return (
+            <div key={c.id} className="card gs-admin">
+              <div className="cp-top">
+                <span className={`cp-code sm ${CTONE[i % 5]}`}>{c.code}</span>
+                <div className="cp-tt">
+                  <div className="cp-name gs-cn">{c.name}</div>
+                  <div className="cp-area">{people(c.id).length} staff · Campus Admin</div>
+                </div>
+              </div>
+              {a ? (
+                <div className="gs-a-p">
+                  <Person name={a.name} sub={a.email} />
+                </div>
+              ) : (
+                <div className="cp-empty">
+                  <Icon name="alert" size={13} />
+                  No Campus Admin assigned
+                </div>
+              )}
+              <div className="cp-foot">
+                {a ? (
+                  <>
+                    <button type="button" className="btn btn-sm" data-write="" onClick={() => edit(c.id, a.id)}>
+                      <Icon name="edit" size={13} />
+                      Edit
+                    </button>
+                    <button type="button" className="btn btn-sm" data-write="" onClick={() => repCheck(c.id) && setRepCid(c.id)}>
+                      <Icon name="refresh" size={13} />
+                      Replace
+                    </button>
+                  </>
+                ) : (
+                  <button type="button" className="btn btn-sm btn-primary" data-write="" onClick={() => add(c.id, "School Admin")}>
+                    <Icon name="plus" size={13} />
+                    Assign School Admin
+                  </button>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <div className="gp-sec">
+        <span className="h-ic t-blue">
+          <Icon name="users" size={14} />
+        </span>
+        <h2>All Staff</h2>
+        <span className="chip">{all.length}</span>
+      </div>
+      <div className="card gs-bar">
+        <label className="gs-search">
+          <Icon name="search" size={15} />
+          <input type="search" value={ui.gsQ} placeholder="Search name, email or class…" aria-label="Search staff" onChange={(e) => setUi({ gsQ: e.target.value })} />
+        </label>
+        <label className="gs-sel">
+          <select name="gscampus" aria-label="Filter by campus" value={ui.gsCampus} onChange={(e) => setUi({ gsCampus: e.target.value })}>
+            <option value="all">All Campuses</option>
+            {C.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
               </option>
             ))}
           </select>
-
-          <select
-            aria-label="Filter by Role"
-            value={roleFilter}
-            onChange={(e) =>
-              setRoleFilter(e.target.value as StaffRoleLabel | "All")
-            }
-            className="h-9 rounded-lg border border-line-2 bg-fill-2 px-3 text-[12.5px] font-semibold text-ink focus:border-brand focus:bg-surface focus:outline-none"
-          >
-            <option value="All">All Roles</option>
-            <option value="School Admin">School Admins</option>
-            <option value="Accountant">Accountants</option>
-            <option value="Teacher">Teachers</option>
-          </select>
-        </div>
-
-        <div className="relative w-full lg:max-w-xs">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search staff name or email…"
-            className="h-9 w-full rounded-lg border border-line-2 bg-fill-2 pl-9 pr-3 text-[13px] text-ink focus:border-brand focus:bg-surface focus:outline-none"
-          />
-        </div>
-      </div>
-
-      <section className="rounded-2xl border border-line bg-surface p-5 shadow-sg-xs">
-        <DataTable
-          columns={columns}
-          data={filtered}
-          rowKey={(s) => s.id}
-          emptyText="No staff match the selected filters."
+        </label>
+        <Segx
+          opts={[
+            ["all", "All Roles"],
+            ["School Admin", "School Admins"],
+            ["Accountant", "Accountants"],
+            ["Teacher", "Teachers"],
+          ]}
+          cur={ui.gsRole}
+          onPick={(v) => setUi({ gsRole: v })}
         />
-      </section>
-
-      <Drawer
-        open={drawerOpen}
-        onClose={() => setDrawerOpen(false)}
-        title="Assign School Admin Or Staff"
-        subtitle="Add a campus leader or staff member to a specific campus."
-        footer={
-          <>
-            <Button variant="secondary" onClick={() => setDrawerOpen(false)}>
-              Cancel
-            </Button>
-            <Button id="sg-save-staff-btn" onClick={handleAssign}>
-              Save Assignment
-            </Button>
-          </>
-        }
-      >
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div>
-            <label
-              htmlFor="sg-stf-name"
-              className="mb-1.5 block text-[12.5px] font-semibold text-ink-2"
-            >
-              Full Name
-            </label>
-            <input
-              id="sg-stf-name"
-              type="text"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              className="sg-modal-input"
-              placeholder="e.g. Mr. Salman Tariq"
-            />
+      </div>
+      <div id="gs-blocks">
+        {blocks.length ? (
+          blocks
+        ) : (
+          <div className="card">
+            <EmptyState icon="users" title="No Campus Selected" text="Choose a campus above." />
           </div>
-          <div>
-            <label
-              htmlFor="sg-stf-role"
-              className="mb-1.5 block text-[12.5px] font-semibold text-ink-2"
-            >
-              Role
-            </label>
-            <select
-              id="sg-stf-role"
-              value={role}
-              onChange={(e) => setRole(e.target.value as StaffRoleLabel)}
-              className="sg-modal-input"
-            >
-              <option value="School Admin">School Admin</option>
-              <option value="Accountant">Accountant</option>
-              <option value="Teacher">Teacher</option>
-            </select>
-          </div>
-          <div>
-            <label
-              htmlFor="sg-stf-campus"
-              className="mb-1.5 block text-[12.5px] font-semibold text-ink-2"
-            >
-              Assigned Campus
-            </label>
-            <select
-              id="sg-stf-campus"
-              value={campusId}
-              onChange={(e) => setCampusId(e.target.value)}
-              className="sg-modal-input"
-            >
-              {campusStats.map((c) => (
-                <option key={c.campus_id} value={c.campus_id}>
-                  {c.campusName}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label
-              htmlFor="sg-stf-email"
-              className="mb-1.5 block text-[12.5px] font-semibold text-ink-2"
-            >
-              Email Address
-            </label>
-            <input
-              id="sg-stf-email"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="sg-modal-input"
-              placeholder="name@beacons.edu"
-            />
-          </div>
-          <div>
-            <label
-              htmlFor="sg-stf-phone"
-              className="mb-1.5 block text-[12.5px] font-semibold text-ink-2"
-            >
-              Phone Number
-            </label>
-            <input
-              id="sg-stf-phone"
-              type="tel"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              className="sg-modal-input"
-              placeholder="+92 300 000 0000"
-            />
-          </div>
-          <div>
-            <label
-              htmlFor="sg-stf-assign"
-              className="mb-1.5 block text-[12.5px] font-semibold text-ink-2"
-            >
-              Assignment Note
-            </label>
-            <input
-              id="sg-stf-assign"
-              type="text"
-              value={assignment}
-              onChange={(e) => setAssignment(e.target.value)}
-              className="sg-modal-input"
-              placeholder="e.g. Campus Head · DHA"
-            />
-          </div>
-        </div>
-      </Drawer>
-    </div>
+        )}
+      </div>
+      <StaffFormDrawer open={form !== null} onClose={() => setForm(null)} cid={form?.cid ?? ""} id={form?.id} presetRole={form?.role} />
+      <StaffDeleteModal open={delId !== null} onClose={() => setDelId(null)} staffId={delId} />
+      <ReplaceAdminModal open={repCid !== null} onClose={() => setRepCid(null)} cid={repCid} />
+    </>
   );
 }

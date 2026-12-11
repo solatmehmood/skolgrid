@@ -1,211 +1,193 @@
 "use client";
 
-import React, { useState } from "react";
-import { ExternalLink, Plus } from "lucide-react";
-import {
-  useTeacher,
-  type TeacherOnlineClass,
-} from "@/lib/services/teacherStore";
-import { formatDate } from "@/lib/utils/format";
-import { Badge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
-import { DataTable, type Column } from "@/components/ui/DataTable";
-import { Drawer } from "@/components/ui/Drawer";
-import { useToast } from "@/components/ui/ToastProvider";
+/** Exact port of design P['t-online'] (teacher-locked.html ~9941) + A['t-oc-*'] handlers. */
+
+import React from "react";
+import { Icon } from "@/components/design/Icon";
+import { fdate } from "@/lib/design/charts";
+import { useTcUi, useTcView } from "@/components/teacher/tcUi";
+import { OcBadge, PlatIc, Segx, StatClick, TcExportBtn, TcHead, TcStat, dlCSV, exportDef, fshort, t12, tblEmpty, tcCSV, tcPDF } from "@/components/teacher/tcKit";
 
 export function TeacherOnlineView() {
-  const { onlineClasses, addOnlineClass } = useTeacher();
-  const { toast } = useToast();
+  const { ui, setUi, open } = useTcUi();
+  const v = useTcView();
+  const TODAY = v.today;
+  const mine = v.myClasses, L = v.online.filter((o) => mine.includes(o.cls));
+  const fCls = ui.tOcCls || "all", fPlat = ui.tOcPlat || "all", fQ = (ui.tOcQ || "").trim().toLowerCase();
+  const today = L.filter((o) => o.date === TODAY && !o.cancelled), live = L.filter((o) => v.ocStatus(o) === "Live"), up = L.filter((o) => o.date > TODAY && !o.cancelled);
+  let j = 0, t = 0;
+  L.filter((o) => v.ocStatus(o) === "Ended").forEach((o) =>
+    v.ocSum(o).rows.forEach((r) => {
+      t++;
+      if (r.st !== "Absent") j++;
+    })
+  );
+  const view = ui.tOc;
+  const scoped = L.filter((o) => (fCls === "all" || o.cls === fCls) && (fPlat === "all" || o.platform === fPlat) && (!fQ || `${o.subject} ${o.cls} ${o.teacher} ${o.platform}`.toLowerCase().includes(fQ)));
+  const list = scoped.filter((o) => (view === "today" ? o.date === TODAY : view === "upcoming" ? o.date > TODAY : true)).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
+  const hasFilter = fCls !== "all" || fPlat !== "all" || !!fQ;
+  const upNext = up.slice().sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start))[0];
 
-  const [drawerOpen, setDrawerOpen] = useState(false);
-  const [date, setDate] = useState("2026-12-10");
-  const [time, setTime] = useState("10:30 AM");
-  const [className, setClassName] = useState("Class One-A");
-  const [subject, setSubject] = useState("English");
-  const [platform, setPlatform] = useState<TeacherOnlineClass["platform"]>("Zoom");
-  const [meetingUrl, setMeetingUrl] = useState("https://zoom.us/j/9988776655");
-
-  const handleSchedule = () => {
-    if (!subject.trim() || !meetingUrl.trim()) {
-      toast("Subject and Meeting Link are required.", "error");
-      return;
-    }
-    addOnlineClass({
-      date,
-      time,
-      className,
-      subject: subject.trim(),
-      platform,
-      meetingUrl: meetingUrl.trim(),
-    });
-    setDrawerOpen(false);
-    toast("Online class scheduled.", "ok");
+  const csv = () => {
+    const rows: Array<Array<string | number>> = [["Date", "Time", "Duration", "Class", "Subject", "Platform", "Host", "Status"]];
+    L.forEach((o) => rows.push([o.date, t12(o.start), `${o.dur} min`, o.cls, o.subject, o.platform, o.teacher, v.ocStatus(o)]));
+    tcCSV(`online-classes-${TODAY}.csv`, rows, "Online Classes CSV downloaded.");
+  };
+  const pdf = () =>
+    tcPDF(v, "Teacher Online Classes", `${L.length} sessions · ${v.TEACHER}`, ["Date", "Time", "Class", "Subject", "Platform", "Status"], L.map((o) => [fdate(o.date), t12(o.start), o.cls, o.subject, o.platform, v.ocStatus(o)]));
+  const exp = () => {
+    const o = exportDef("online", v, ui).opts[0]!;
+    dlCSV(o.file, o.rows());
   };
 
-  const columns: Column<TeacherOnlineClass>[] = [
-    {
-      key: "dt",
-      header: "Date & Time",
-      render: (o) => (
-        <div>
-          <div className="font-semibold text-ink">{formatDate(o.date)}</div>
-          <div className="text-[11.5px] text-ink-muted">{o.time}</div>
-        </div>
-      ),
-    },
-    {
-      key: "cls",
-      header: "Class",
-      render: (o) => <Badge tone="navy">{o.className}</Badge>,
-    },
-    {
-      key: "subj",
-      header: "Subject",
-      render: (o) => <span className="font-semibold text-ink">{o.subject}</span>,
-    },
-    {
-      key: "plat",
-      header: "Platform",
-      render: (o) => <Badge tone="blue">{o.platform}</Badge>,
-    },
-    {
-      key: "st",
-      header: "Status",
-      render: (o) => (
-        <Badge tone={o.status === "Completed" ? "green" : "amber"}>
-          {o.status}
-        </Badge>
-      ),
-    },
-    {
-      key: "link",
-      header: "Join",
-      render: (o) => (
-        <a
-          href={o.meetingUrl}
-          target="_blank"
-          rel="noreferrer"
-          className="inline-flex items-center gap-1 text-[12.5px] font-semibold text-brand hover:underline"
-        >
-          <span>Link</span>
-          <ExternalLink className="h-3 w-3" />
-        </a>
-      ),
-    },
-  ];
-
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="font-display text-[22px] font-bold tracking-tight text-ink sm:text-[24px]">
-            Online Classes
-          </h1>
-          <p className="mt-1 text-[13.5px] text-ink-2">
-            Schedule live Zoom or Google Meet sessions for your assigned
-            classes.
-          </p>
-        </div>
-        <Button id="sg-t-add-online-btn" onClick={() => setDrawerOpen(true)}>
-          <Plus className="h-4 w-4" />
-          Schedule Online Class
-        </Button>
-      </div>
-
-      <section className="rounded-2xl border border-line bg-surface p-5 shadow-sg-xs">
-        <DataTable columns={columns} data={onlineClasses} rowKey={(o) => o.id} />
-      </section>
-
-      <Drawer
-        open={drawerOpen}
-        onClose={() => setDrawerOpen(false)}
-        title="Schedule Online Class"
-        subtitle="Meeting link will appear automatically in the Parent Portal."
-        footer={
+    <>
+      <TcHead
+        v={v}
+        title="Online Classes"
+        sub={`Zoom and Google Meet classes for ${mine.join(" and ")} — attendance is captured automatically from join logs.`}
+        actions={
           <>
-            <Button variant="secondary" onClick={() => setDrawerOpen(false)}>
-              Cancel
-            </Button>
-            <Button onClick={handleSchedule}>Publish Class</Button>
+            <TcExportBtn onClick={exp} />
+            <button type="button" className="btn btn-sm" onClick={csv}>
+              <Icon name="download" size={14} />
+              CSV
+            </button>
+            <button type="button" className="btn btn-sm" onClick={pdf}>
+              <Icon name="file" size={14} />
+              PDF
+            </button>
+            <button type="button" className="btn btn-primary" onClick={() => open({ kind: "add-online" })}>
+              <Icon name="plus" size={14} />
+              Schedule Online Class
+            </button>
           </>
         }
-      >
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div>
-            <label className="mb-1.5 block text-[12.5px] font-semibold text-ink-2">
-              Date
-            </label>
-            <input
-              type="date"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-              className="sg-modal-input"
-            />
-          </div>
-          <div>
-            <label className="mb-1.5 block text-[12.5px] font-semibold text-ink-2">
-              Time
-            </label>
-            <input
-              type="text"
-              value={time}
-              onChange={(e) => setTime(e.target.value)}
-              className="sg-modal-input"
-              placeholder="10:30 AM"
-            />
-          </div>
-          <div>
-            <label className="mb-1.5 block text-[12.5px] font-semibold text-ink-2">
-              Class
-            </label>
-            <select
-              value={className}
-              onChange={(e) => setClassName(e.target.value)}
-              className="sg-modal-input"
-            >
-              <option value="Class One-A">Class One-A</option>
-              <option value="Nursery-A">Nursery-A</option>
-            </select>
-          </div>
-          <div>
-            <label className="mb-1.5 block text-[12.5px] font-semibold text-ink-2">
-              Platform
-            </label>
-            <select
-              value={platform}
-              onChange={(e) =>
-                setPlatform(e.target.value as TeacherOnlineClass["platform"])
-              }
-              className="sg-modal-input"
-            >
-              <option value="Zoom">Zoom</option>
-              <option value="Google Meet">Google Meet</option>
-            </select>
-          </div>
-          <div className="sm:col-span-2">
-            <label className="mb-1.5 block text-[12.5px] font-semibold text-ink-2">
-              Subject / Topic
-            </label>
-            <input
-              type="text"
-              value={subject}
-              onChange={(e) => setSubject(e.target.value)}
-              className="sg-modal-input"
-            />
-          </div>
-          <div className="sm:col-span-2">
-            <label className="mb-1.5 block text-[12.5px] font-semibold text-ink-2">
-              Meeting URL
-            </label>
-            <input
-              type="url"
-              value={meetingUrl}
-              onChange={(e) => setMeetingUrl(e.target.value)}
-              className="sg-modal-input font-mono"
-            />
-          </div>
+      />
+      <div className="stats mb">
+        <StatClick title="Filter today's classes" onClick={() => setUi({ tOc: "today" })}>
+          <TcStat label="Classes Today" value={today.length} sub={`${live.length} live now`} />
+        </StatClick>
+        <StatClick title="Show all classes" onClick={() => setUi({ tOc: "all" })}>
+          <TcStat label="Join Rate" value={t ? `${Math.round((j / t) * 100)}%` : "—"} sub="From completed sessions" />
+        </StatClick>
+        <StatClick title="Filter upcoming classes" onClick={() => setUi({ tOc: "upcoming" })}>
+          <TcStat label="Upcoming Classes" value={up.length} sub={upNext ? `Next: ${fshort(upNext.date)}` : "Nothing scheduled"} />
+        </StatClick>
+      </div>
+      <div className="card mb">
+        <div className="t-att-tb2">
+          <Segx
+            opts={[
+              ["today", `Today (${scoped.filter((o) => o.date === TODAY).length})`],
+              ["upcoming", `Upcoming (${scoped.filter((o) => o.date > TODAY).length})`],
+              ["all", `All (${scoped.length})`],
+            ]}
+            cur={view}
+            onPick={(x) => setUi({ tOc: x })}
+          />
+          <span className="sm muted">
+            <strong>{list.length}</strong> {list.length === 1 ? "class" : "classes"}
+          </span>
         </div>
-      </Drawer>
-    </div>
+        <div className="t-att-tb1">
+          <select name="cls" aria-label="Filter by class" value={fCls} onChange={(e) => setUi({ tOcCls: e.target.value })}>
+            {[["all", "All Classes"], ...mine.map((c) => [c, c])].map(([val, l]) => (
+              <option key={val} value={val}>
+                {l}
+              </option>
+            ))}
+          </select>
+          <select name="plat" aria-label="Filter by platform" value={fPlat} onChange={(e) => setUi({ tOcPlat: e.target.value })}>
+            {[["all", "All Platforms"], ["Zoom", "Zoom"], ["Google Meet", "Google Meet"]].map(([val, l]) => (
+              <option key={val} value={val}>
+                {l}
+              </option>
+            ))}
+          </select>
+          <div className="search">
+            <Icon name="search" size={15} />
+            <input type="search" placeholder="Search subject or class…" value={ui.tOcQ || ""} aria-label="Search online classes" onChange={(e) => setUi({ tOcQ: e.target.value })} />
+          </div>
+          {hasFilter ? (
+            <button type="button" className="btn btn-sm btn-ghost" onClick={() => setUi({ tOcCls: "all", tOcPlat: "all", tOcQ: "" })}>
+              <Icon name="x" size={13} />
+              Reset
+            </button>
+          ) : null}
+          <span className="grow" />
+          <span className="sm muted">Click any row to view auto-attendance log</span>
+        </div>
+        <div className="table-wrap">
+          <table className="table">
+            <thead>
+              <tr>
+                <th>When</th>
+                <th>Class And Subject</th>
+                <th>Platform</th>
+                <th>Status</th>
+                <th>Auto-Attendance</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {list.length
+                ? list.map((o) => {
+                    const st = v.ocStatus(o), S = st === "Scheduled" || st === "Cancelled" ? null : v.ocSum(o);
+                    const joined = S ? S.rows.filter((r) => !["Absent", "Not joined"].includes(r.st)).length : 0;
+                    return (
+                      <tr key={o.id} className="click" title="Click to view attendance log" onClick={() => open({ kind: "online", id: o.id })}>
+                        <td className="nw">
+                          <div className="strong">{o.date === TODAY ? "Today" : fshort(o.date)}</div>
+                          <div className="cell-sub">
+                            {t12(o.start)} · {o.dur} min
+                          </div>
+                        </td>
+                        <td>
+                          <div className="strong">{o.subject}</div>
+                          <div className="cell-sub">
+                            {o.cls} · {o.teacher === v.TEACHER ? "You host" : o.teacher}
+                          </div>
+                        </td>
+                        <td className="nw">
+                          <PlatIc p={o.platform} />
+                        </td>
+                        <td className="nw">
+                          <OcBadge st={st} />
+                        </td>
+                        <td className="nw">
+                          {S ? (
+                            <>
+                              <b className="num">
+                                {joined}/{S.rows.length}
+                              </b>{" "}
+                              <span className="sm muted">joined</span>
+                            </>
+                          ) : (
+                            <span className="sm muted">{st === "Cancelled" ? "Cancelled" : `Starts ${t12(o.start)}`}</span>
+                          )}
+                        </td>
+                        <td>
+                          <button
+                            type="button"
+                            className="btn btn-sm"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              open({ kind: "online", id: o.id });
+                            }}
+                          >
+                            <Icon name="activity" size={13} />
+                            Log
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })
+                : tblEmpty(6, "No online classes match this filter.")}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </>
   );
 }

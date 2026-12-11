@@ -1,0 +1,287 @@
+"use client";
+
+/**
+ * Parent UI state (design global `ui` for role parent) + the design data shape derived from the app
+ * parent store (children / attendance / challans / diary / online / tests / report cards / messages).
+ * App data stays in lib/services/parentStore.tsx and accountantStore INITIAL_PAYMENTS (never reseeded —
+ * user rule 2026-12-11). Design values the app has no field for are derived and documented in
+ * docs/progress/parent.md ("Derivations"); PTMs do not exist in the app (empty state).
+ */
+
+import React, { createContext, useCallback, useContext, useMemo, useState } from "react";
+import { useAuth } from "@/components/auth/AuthProvider";
+import { useParent, CHILD_ATTENDANCE, CHILD_CHALLANS, CHILD_DIARY, CHILD_ONLINE, CHILD_REPORT_CARDS, CHILD_TESTS } from "@/lib/services/parentStore";
+import { INITIAL_PAYMENTS } from "@/lib/services/accountantStore";
+import { DEFAULT_SESSION } from "@/lib/services/mockData";
+import { DEMO_TODAY } from "@/lib/services/authService";
+import { designToast } from "@/lib/design/toasts";
+import { to24, toMin, DEMO_NOW } from "@/components/admin/adDerive";
+import { cBal, cStatus, cTotal, isOverdue } from "@/components/accountant/acUi";
+import type { FeeChallan, FeePayment, Student } from "@/lib/types/domain";
+
+/* ---------- design constants ---------- */
+export const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+export const REMARK: Record<string, string> = { "A+": "Outstanding work", A: "Excellent understanding", B: "Good progress", C: "Satisfactory — more practice needed", D: "Needs improvement", F: "Requires additional support" };
+export const EXAM_TERMS = ["First Term", "Mid-Term"];
+export const att2label: Record<string, string> = { P: "Present", A: "Absent", L: "Late", Lv: "Leave" };
+export const PTM_K: Record<string, string> = { Upcoming: "blue", Completed: "green", Cancelled: "gray" };
+export const OC_ATT_K: Record<string, string> = { Present: "green", "In class": "green", Late: "amber", "Late · in class": "amber", "Left early": "amber", Absent: "red", "Not joined": "gray", "Waiting room": "blue" };
+export type AttV = "P" | "A" | "L" | "Lv";
+export const pad = (n: number, w = 2) => String(n).padStart(w, "0");
+export const dow = (iso: string) => new Date(`${iso}T00:00:00`).getDay();
+export const gradeFor = (p: number) => (p >= 90 ? "A+" : p >= 80 ? "A" : p >= 70 ? "B" : p >= 60 ? "C" : p >= 50 ? "D" : "F");
+export const gradeKind = (g: string) => (g === "A+" || g === "A" ? "green" : g === "B" || g === "C" ? "blue" : g === "D" ? "amber" : "red");
+export const daysBetween = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
+export const avgOf = (a: number[]) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);
+
+/* ---------- design entity shapes ---------- */
+export interface PcDiary { id: string; date: string; type: "Homework" | "Diary" | "Notice"; cls: string; subject: string; title: string; body: string; due: string; by: string }
+export interface PcOnline { id: string; cls: string; subject: string; teacher: string; platform: string; date: string; start: string; dur: number; link: string; cancelled: boolean }
+export interface PcTest { id: string; cls: string; subject: string; kind: string; title: string; topics: string; date: string; time: string; dur: number; marks: number; teacher: string; scores?: Record<string, number | null>; avg: number }
+export interface PcMsg { by: string; role: string; date: string; text: string }
+export interface PcCf { id: string; type: string; category: string; subject: string; body: string; date: string; status: string; thread: PcMsg[]; rel: string }
+export interface PcPtm { id: string; date: string; start: string; end: string; cls: string; sids: string[]; teacher: string; agenda: string; mode: "Online" | "In-person"; venue: string; link: string; status: "Upcoming" | "Completed" | "Cancelled"; notes: string }
+export interface PcChallan { c: FeeChallan; sid: string; month: string; due: string; fine: number; paid: number }
+export type PcPay = FeePayment;
+
+/** Overlays opened from pages, toasts and quick search. */
+export type PcOverlay =
+  | { kind: "voucher"; id: string }
+  | { kind: "receipt"; id: string }
+  | { kind: "diary-view"; id: string }
+  | { kind: "fb-view"; id: string }
+  | { kind: "add-cf" }
+  | { kind: "ptm-view"; id: string }
+  | { kind: "oc-view"; id: string }
+  | { kind: "ts-view"; id: string }
+  | { kind: "pay"; id: string }
+  | { kind: "export"; k: "pfees" }
+  | null;
+
+/** Design ui defaults (initUI / addonUI) used by the parent pages. */
+const UI0 = {
+  pMonth: DEMO_TODAY.slice(0, 7),
+  pAttF: "all",
+  pfTab: "challans",
+  pfSt: "all",
+  pDiaryType: "All",
+  dSub: "all",
+  dQ: "",
+  reportTerm: "First Term",
+  pRepF: "all",
+  myCf: "all",
+  pPtmSt: "all",
+  ptmKid: "all",
+  pOcSt: "all",
+  pOcSub: "all",
+  pTsTab: "upcoming",
+  pTsSub: "all",
+};
+export type PcUiState = typeof UI0;
+
+interface PcUiValue {
+  overlay: PcOverlay;
+  open: (o: Exclude<PcOverlay, null>) => void;
+  close: () => void;
+  ui: PcUiState;
+  setUi: (patch: Partial<PcUiState> | ((u: PcUiState) => Partial<PcUiState>)) => void;
+  readNotifs: Record<string, boolean>;
+  markNotifsRead: (ids: string[]) => void;
+  tkPaused: boolean;
+  setTkPaused: (v: boolean) => void;
+  guard: () => boolean;
+  locked: boolean;
+}
+const Ctx = createContext<PcUiValue | null>(null);
+
+/** Read-only overlays stay open while the tenant is locked (design data-write guard). */
+const READ_ONLY: Array<Exclude<PcOverlay, null>["kind"]> = ["voucher", "receipt", "diary-view", "fb-view", "ptm-view", "oc-view", "ts-view", "export"];
+
+export function ParentUiProvider({ children }: { children: React.ReactNode }) {
+  const [overlay, setOverlay] = useState<PcOverlay>(null);
+  const [ui, setUiState] = useState<PcUiState>(UI0);
+  const [readNotifs, setRead] = useState<Record<string, boolean>>({});
+  const [tkPaused, setTkPaused] = useState(false);
+  const { activeSchool } = useAuth();
+  const locked = activeSchool?.status === "Locked";
+  /** Design guard(): read-only lockout blocks every write. */
+  const guard = useCallback(() => {
+    if (locked) {
+      designToast("Action blocked — read-only lockout", "locked", `${activeSchool?.name} can view records but can’t create or edit anything until its subscription is paid.`);
+      return false;
+    }
+    return true;
+  }, [locked, activeSchool]);
+  const open = useCallback(
+    (o: Exclude<PcOverlay, null>) => {
+      if (!READ_ONLY.includes(o.kind) && !guard()) return;
+      setOverlay(o);
+    },
+    [guard]
+  );
+  const close = useCallback(() => setOverlay(null), []);
+  const setUi = useCallback(
+    (patch: Partial<PcUiState> | ((u: PcUiState) => Partial<PcUiState>)) => setUiState((u) => ({ ...u, ...(typeof patch === "function" ? patch(u) : patch) })),
+    []
+  );
+  const markNotifsRead = useCallback((ids: string[]) => setRead((r) => ({ ...r, ...Object.fromEntries(ids.map((i) => [i, true])) })), []);
+  const value = useMemo(
+    () => ({ overlay, open, close, ui, setUi, readNotifs, markNotifsRead, tkPaused, setTkPaused, guard, locked }),
+    [overlay, open, close, ui, setUi, readNotifs, markNotifsRead, tkPaused, guard, locked]
+  );
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
+export function usePcUi() {
+  const c = useContext(Ctx);
+  if (!c) throw new Error("usePcUi must be used inside <ParentUiProvider>");
+  return c;
+}
+
+const kindOf = (title: string) => (/quiz/i.test(title) ? "Quiz" : /practical/i.test(title) ? "Practical" : "Unit Test");
+const platformOf = (url: string) => (/zoom/i.test(url) ? "Zoom" : "Google Meet");
+
+/** Parent view model: the design getters (child, attSummary, challans, diary, online, tests, report, complaints) over the app store. */
+export function usePcView() {
+  const { session, activeSchool } = useAuth();
+  const st = useParent();
+  return useMemo(() => {
+    const PARENT = session?.user.name ?? "";
+    const campusId = session?.user.campus_id ?? "cmp-1";
+    const campus = activeSchool?.campuses.find((c) => c.id === campusId);
+    const feats = (activeSchool?.features ?? {}) as Record<string, boolean>;
+    const feat = (k: string) => feats[k] !== false;
+    const today = DEMO_TODAY;
+    const kids: Student[] = st.childrenList;
+    const child = st.activeChild;
+    const kidIds = new Set(kids.map((k) => k.id));
+    const clsOf = (s: Student) => s.className;
+    const stu = (id: string) => kids.find((k) => k.id === id);
+
+    /* attendance */
+    const attRecs = (s: Student): Array<[string, AttV]> =>
+      (CHILD_ATTENDANCE[s.id] ?? [])
+        .map((d): [string, AttV] => [d.date, d.status === "Present" ? "P" : d.status === "Late" ? "L" : "A"])
+        .sort((a, b) => b[0].localeCompare(a[0]));
+    const attSummary = (s: Student) => {
+      const o = { P: 0, A: 0, L: 0, Lv: 0, total: 0, pct: null as number | null };
+      for (const [, v] of attRecs(s)) {
+        o[v]++;
+        o.total++;
+      }
+      o.pct = o.total ? Math.round(((o.P + o.L) / o.total) * 1000) / 10 : null;
+      return o;
+    };
+
+    /* fees */
+    const challansOf = (s: Student): FeeChallan[] => CHILD_CHALLANS.filter((c) => c.student_id === s.id).sort((a, b) => b.month.localeCompare(a.month));
+    const paymentsOf = (s: Student): FeePayment[] => INITIAL_PAYMENTS.filter((p) => p.student_id === s.id).sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
+    const challan = (id: string) => CHILD_CHALLANS.find((c) => c.id === id);
+    const payment = (id: string) => INITIAL_PAYMENTS.find((p) => p.id === id);
+    const paymentsFor = (cid: string) => INITIAL_PAYMENTS.filter((p) => p.challan_id === cid).sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
+
+    /* diary (type Homework, no due date, posted by the class teacher — app diary cards carry neither) */
+    const teacherOf = (cls: string) => CHILD_ONLINE.find((o) => o.className === cls)?.teacher ?? "Class Teacher";
+    const diary: PcDiary[] = CHILD_DIARY.map((d) => ({ id: d.id, date: d.date, type: "Homework", cls: d.className, subject: d.subject, title: d.title, body: d.details, due: "", by: teacherOf(d.className) }));
+
+    /* online classes (40 min; platform from the link) */
+    const online: PcOnline[] = CHILD_ONLINE.map((o) => ({ id: o.id, cls: o.className, subject: o.subject, teacher: o.teacher, platform: platformOf(o.joinUrl), date: o.date, start: to24(o.time), dur: 40, link: o.joinUrl, cancelled: false }));
+    const ocStatus = (o: PcOnline) => {
+      if (o.cancelled) return "Cancelled";
+      if (o.date > today) return "Scheduled";
+      if (o.date < today) return "Ended";
+      const s = toMin(o.start);
+      const n = toMin(DEMO_NOW);
+      return n < s ? "Scheduled" : n < s + o.dur ? "Live" : "Ended";
+    };
+    /** Design ocAtt(): the app has no join logs → past classes of this child read "Absent". */
+    const ocAtt = (o: PcOnline) => ({ st: ocStatus(o) === "Live" ? "Not joined" : "Absent", join: null as string | null, leave: null as string | null, mins: 0 });
+
+    /* tests (kind from title, 09:00, 20 min; class average = the child's own % — the app has no class average) */
+    const tests: PcTest[] = CHILD_TESTS.map((t) => {
+      const m = (t.marks ?? "").match(/^(\d+)\s*\/\s*(\d+)$/);
+      const kid = kids.find((k) => k.className === t.className);
+      const total = m ? +m[2]! : 25;
+      const done = t.status === "Graded";
+      return {
+        id: t.id, cls: t.className, subject: t.subject, kind: kindOf(t.title), title: t.title, topics: t.title, date: t.date, time: "09:00", dur: 20, marks: total, teacher: teacherOf(t.className),
+        scores: done && kid && m ? { [kid.id]: +m[1]! } : done ? {} : undefined,
+        avg: m ? (+m[1]! / total) * 100 : 0,
+      };
+    });
+    const tsDone = (t: PcTest) => !!t.scores;
+    const tsAvg = (t: PcTest) => t.avg;
+
+    /* report card: the app card is held under "First Term" (design default term); "Mid-Term" has no marks yet */
+    const reportRows = (s: Student, term: string) =>
+      term === "First Term"
+        ? (CHILD_REPORT_CARDS[s.id] ?? []).map((r) => {
+            const w = Math.round(r.obtained * 0.7), p = r.obtained - w;
+            return { sub: r.subject, m: { w, p }, r: { t: r.obtained, g: gradeFor(r.obtained) } };
+          })
+        : (CHILD_REPORT_CARDS[s.id] ?? []).map((r) => ({ sub: r.subject, m: undefined as { w: number; p: number } | undefined, r: null as { t: number; g: string } | null }));
+    const subjectCount = (s: Student) => (CHILD_REPORT_CARDS[s.id] ?? []).length;
+    const posOf = (s: Student, term: string) => {
+      const peers = kids.filter((k) => k.className === s.className);
+      const tot = (k: Student) => reportRows(k, term).reduce((a, x) => a + (x.r ? x.r.t : 0), 0);
+      const sorted = peers.map((p) => ({ id: p.id, t: tot(p) })).sort((a, b) => b.t - a.t);
+      return { pos: sorted.findIndex((p) => p.id === s.id) + 1, of: sorted.length };
+    };
+
+    /* complaints / feedback (reply → one-message thread; category defaults to "General") */
+    const complaints: PcCf[] = st.messages.map((m) => ({
+      id: m.id, type: m.type === "Complaint" ? "Complaint" : "Feedback", category: m.category ?? "General", subject: m.subject, body: m.message, date: m.date, status: m.status,
+      thread: m.reply ? [{ by: "Administration", role: "Admin", date: m.date, text: m.reply }] : [],
+      rel: `Parent · ${(m.childId ? stu(m.childId) : child)?.name ?? ""}, ${(m.childId ? stu(m.childId) : child)?.className ?? ""}`,
+    }));
+
+    /* PTMs: the app has none → empty (design rows exist for data that is added later) */
+    const ptms: PcPtm[] = [];
+    const ptmForKid = (p: PcPtm, k: Student) => (p.sids.length ? p.sids.includes(k.id) : p.cls === "All classes" || p.cls === k.className);
+
+    return {
+      store: st,
+      PARENT,
+      person: PARENT,
+      email: session?.user.email ?? "",
+      school: activeSchool?.name ?? "",
+      campusName: campus?.name ?? "",
+      slug: activeSchool?.slug ?? "",
+      sess: DEFAULT_SESSION,
+      today,
+      feat,
+      kids,
+      kidIds,
+      child,
+      clsOf,
+      stu,
+      teacherOf,
+      attRecs,
+      attSummary,
+      challansOf,
+      paymentsOf,
+      challan,
+      payment,
+      paymentsFor,
+      cTotal,
+      cBal,
+      cStatus,
+      isOverdue: (c: FeeChallan) => isOverdue(c, today),
+      diary,
+      online,
+      ocStatus,
+      ocAtt,
+      tests,
+      tsDone,
+      tsAvg,
+      reportRows,
+      subjectCount,
+      posOf,
+      complaints,
+      ptms,
+      ptmForKid,
+      remarkOf: () => "Keep up the consistent effort.",
+    };
+  }, [session, activeSchool, st]);
+}
+export type PcView = ReturnType<typeof usePcView>;

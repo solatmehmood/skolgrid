@@ -1,0 +1,948 @@
+"use client";
+
+/**
+ * Accountant overlays — DOM ports of accountant-locked.html paymentForm / openReceipt (receiptHTML) /
+ * openVoucher (voucherHTML) / sgOpenCustomizeVoucher / bulkForm (bulkPreview) / A['edit-fee'] /
+ * A['edit-policy'] / sgOpenActivityChargeModal / A['ac-gen-class'] / A['ac-print-class'].
+ * Every overlay renders as the right-side drawer (DesignModal → DesignDrawer, user rule 2026-12-11).
+ * Writes go through the accountant store (lib/services/accountantStore.tsx).
+ */
+
+import React, { useEffect, useState } from "react";
+import { DesignDrawer, DesignModal, Field, FormError } from "@/components/design/kit";
+import { Icon } from "@/components/design/Icon";
+import { designToast } from "@/lib/design/toasts";
+import { fdate, monthLabel } from "@/lib/design/charts";
+import { crestSVG } from "@/lib/design/markup";
+import { SCHOOL_BANK, VC_INST_BOX, VC_INST_HEAD } from "@/lib/design/acMarkup";
+import { CAMPUS_SEEDS } from "@/lib/services/executiveCampus";
+import { CancelBtn, FI, FSeg, Sel } from "@/components/admin/AdminOverlays";
+import { money, pf } from "@/components/accountant/acKit";
+import { cBal, cTotal, feeSt, gradeNum, gradeOf, issuedOf, pad2, useAcUi, useAcView, type AcOverlay, type AcView } from "@/components/accountant/acUi";
+import type { FeeChallan, FeeDiscountType, FeePayment, Student } from "@/lib/types/domain";
+
+type OP = { open: boolean; onClose: () => void };
+/** What the printable receipt / voucher documents need (AcView satisfies it; the parent portal passes its own). */
+export interface FeeDocCtx {
+  school: string;
+  campusName: string;
+  person: string;
+  policy: { lateFine: number };
+  stu: (id: string) => Student | undefined;
+  challan: (id: string) => FeeChallan | undefined;
+  paymentsFor: (cid: string) => FeePayment[];
+}
+/** Design shows the concession type only ("Merit"); app student.discount carries the % ("Merit 15%"). */
+const discName = (c: FeeChallan, d?: string) => (c.discountType && c.discountType !== "None" ? c.discountType : (d ?? "").replace(/\s*\d+%$/, ""));
+const esc = (x: string) => x.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const METHODS: FeePayment["method"][] = ["Cash", "Bank Transfer", "Online (1Link)", "Card", "Cheque"];
+
+/** Design printEl(): print only the given element (.print-target). */
+function printEl(id: string) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.classList.add("print-target");
+  const done = () => {
+    el.classList.remove("print-target");
+    window.removeEventListener("afterprint", done);
+  };
+  window.addEventListener("afterprint", done);
+  window.print();
+  setTimeout(done, 1000);
+}
+
+export function AccountantOverlayHost() {
+  const { overlay, close } = useAcUi();
+  const [last, setLast] = useState<AcOverlay>(null);
+  useEffect(() => {
+    if (overlay) setLast(overlay);
+  }, [overlay]);
+  const o = overlay ?? last;
+  if (!o) return null;
+  const p = { open: !!overlay, onClose: close };
+  const k = JSON.stringify(o) + (overlay ? "" : "-x");
+  switch (o.kind) {
+    case "pay":
+      return <PayForm key={k} id={o.id} {...p} />;
+    case "receipt":
+      return <ReceiptModal key={k} id={o.id} {...p} />;
+    case "voucher":
+      return <VoucherModal key={k} id={o.id} {...p} />;
+    case "customize":
+      return <CustomizeForm key={k} id={o.id} {...p} />;
+    case "bulk":
+      return <BulkForm key={k} {...p} />;
+    case "edit-fee":
+      return <FeeForm key={k} grade={o.id} {...p} />;
+    case "policy":
+      return <PolicyForm key={k} {...p} />;
+    case "activity":
+      return <ActivityForm key={k} {...p} />;
+    case "gen-class":
+      return <GenClassForm key={k} {...p} />;
+    case "print-class":
+      return <PrintClass key={k} {...p} />;
+    default:
+      return null;
+  }
+}
+
+/* ---------- record payment (paymentForm / paySummary) ---------- */
+function PaySummary({ v, c }: { v: AcView; c: FeeChallan }) {
+  const s = v.stu(c.student_id);
+  return (
+    <div className="box span2" id="pay-summary">
+      <div className="sum-line">
+        <span>
+          {s?.name} · {s?.className}
+        </span>
+        <span className="mono">{c.id}</span>
+      </div>
+      <div className="sum-line">
+        <span>Fee for {monthLabel(c.month)}</span>
+        <span>{money(c.tuition + c.activity + c.computer)}</span>
+      </div>
+      {c.discountAmount ? (
+        <div className="sum-line">
+          <span>Discount ({discName(c, s?.discount)})</span>
+          <span>− {money(c.discountAmount)}</span>
+        </div>
+      ) : null}
+      {c.fine ? (
+        <div className="sum-line">
+          <span>Late fine</span>
+          <span>+ {money(c.fine)}</span>
+        </div>
+      ) : null}
+      <div className="sum-line">
+        <span>Already paid</span>
+        <span>{money(c.paid)}</span>
+      </div>
+      <div className="sum-line total">
+        <span>Balance due</span>
+        <span>{money(cBal(c))}</span>
+      </div>
+    </div>
+  );
+}
+
+function PayForm({ id, open, onClose }: OP & { id?: string }) {
+  const v = useAcView();
+  const { guard, open: openO } = useAcUi();
+  const list = v.challans.filter((c) => cBal(c) > 0).sort((a, b) => a.month.localeCompare(b.month) || v.sortStudents(v.stu(a.student_id), v.stu(b.student_id)));
+  const first = id && list.some((c) => c.id === id) ? id : list[0]?.id ?? "";
+  const [cid, setCid] = useState(first);
+  const [mode, setMode] = useState("Full");
+  const c = v.challan(cid);
+  const [amount, setAmount] = useState(String(c ? cBal(c) : 0));
+  const [date, setDate] = useState(v.today);
+  const [method, setMethod] = useState<string>("Cash");
+  const [ref, setRef] = useState("");
+  const [err, setErr] = useState("");
+  useEffect(() => {
+    if (open && !list.length) {
+      designToast("All challans are fully paid.", "info");
+      onClose();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  if (!c) return null;
+  const pickChallan = (x: string) => {
+    setCid(x);
+    const nc = v.challan(x);
+    if (nc && mode === "Full") setAmount(String(cBal(nc)));
+  };
+  const pickMode = (m: string) => {
+    setMode(m);
+    if (m === "Full") setAmount(String(cBal(c)));
+  };
+  const save = () => {
+    if (!guard()) return;
+    const amt = Math.round(+amount), bal = cBal(c);
+    if (!(amt > 0)) return setErr("Enter an amount greater than zero.");
+    if (amt > bal) return setErr(`Amount cannot exceed the balance of ${money(bal)}.`);
+    const p = v.recordPayment({ challan_id: c.id, amount: amt, method: method as FeePayment["method"], date: date || v.today });
+    if (!p) return;
+    const left = bal - amt;
+    openO({ kind: "receipt", id: p.id });
+    designToast(`${p.id} issued · ${money(amt)} received. ${left > 0 ? `Balance ${money(left)}.` : "Challan fully paid."}`, "ok");
+  };
+  return (
+    <DesignDrawer
+      open={open}
+      onClose={onClose}
+      title="Record payment"
+      sub="Full or partial payment against an issued challan."
+      foot={
+        <>
+          <CancelBtn onClick={onClose} />
+          <button className="btn btn-primary" type="submit" form="pay-form">
+            <Icon name="wallet" size={15} />
+            Save And issue receipt
+          </button>
+        </>
+      }
+    >
+      <form id="pay-form" noValidate onSubmit={(e) => (e.preventDefault(), save())}>
+        <div className="form-grid">
+          <Field label="Challan" req cls="span2">
+            <Sel
+              name="cid"
+              value={cid}
+              onChange={pickChallan}
+              opts={list.map((x) => {
+                const s = v.stu(x.student_id);
+                return [x.id, `${s?.name} (${s?.className}) · ${monthLabel(x.month)} · ${x.id} · Bal ${money(cBal(x))}`] as [string, string];
+              })}
+            />
+          </Field>
+          <PaySummary v={v} c={c} />
+          <Field label="Payment type" cls="span2" div>
+            <FSeg name="mode" opts={["Full", "Partial"]} labels={{ Full: "Full balance", Partial: "Partial amount" }} cur={mode} onPick={pickMode} />
+          </Field>
+          <FI label="Amount received (PKR)" req hint="Switch to Partial to enter a smaller amount." type="number" name="amount" min={1} step={1} value={amount} readOnly={mode === "Full"} onChange={(e) => setAmount(e.target.value)} />
+          <FI label="Payment date" type="date" name="date" value={date} max={v.today} onChange={(e) => setDate(e.target.value)} />
+          <Field label="Method">
+            <Sel name="method" value={method} onChange={setMethod} opts={METHODS} />
+          </Field>
+          <FI label="Reference" type="text" name="ref" placeholder="Bank / transaction ref. (optional)" value={ref} onChange={(e) => setRef(e.target.value)} />
+          <FormError msg={err} cls="span2" />
+        </div>
+      </form>
+    </DesignDrawer>
+  );
+}
+
+/* ---------- receipt (openReceipt / receiptHTML) ---------- */
+function ReceiptModal({ id, open, onClose }: OP & { id: string }) {
+  const v = useAcView();
+  const p = v.payments.find((x) => x.id === id);
+  const c = p ? v.challan(p.challan_id) : undefined, s = p ? v.stu(p.student_id) : undefined;
+  if (!p || !c || !s) return null;
+  return (
+    <DesignModal
+      open={open}
+      onClose={onClose}
+      title="Receipt preview"
+      sub="Printable fee receipt"
+      width={640}
+      foot={
+        <>
+          <CancelBtn onClick={onClose} label="Close" />
+          <button className="btn btn-primary" onClick={() => printEl("receipt-doc")}>
+            <Icon name="printer" size={15} />
+            Print receipt
+          </button>
+        </>
+      }
+    >
+      <ReceiptDoc v={v} p={p} />
+    </DesignModal>
+  );
+}
+
+
+/** Printable fee receipt (receiptHTML): shared by the accountant and parent portals. */
+export function ReceiptDoc({ v, p }: { v: FeeDocCtx; p: FeePayment }) {
+  const c = v.challan(p.challan_id), s = v.stu(p.student_id);
+  if (!c || !s) return null;
+  const ps = v.paymentsFor(c.id), idx = ps.findIndex((x) => x.id === p.id);
+  const toDate = ps.slice(0, idx + 1).reduce((a, x) => a + x.amount, 0), bal = Math.max(0, cTotal(c) - toDate);
+  const seed = CAMPUS_SEEDS[s.campus_id];
+  return (
+    <div className="receipt" id="receipt-doc">
+        <div className="rc-head">
+          <div>
+            <div
+              className="row"
+              style={{ gap: 10 }}
+              dangerouslySetInnerHTML={{ __html: `${crestSVG(42)}<div><h4>${esc(v.school)}</h4><div class="sm muted">${esc(`${seed?.area ?? v.campusName} · ${seed?.phone ?? ""}`)}</div></div>` }}
+            />
+          </div>
+          <div style={{ textAlign: "right" }}>
+            <div className="rc-title">Fee receipt</div>
+            <div className="mono strong" style={{ fontSize: 14, marginTop: 4 }}>
+              {p.id}
+            </div>
+            <div className="sm muted">{fdate(p.date)}</div>
+          </div>
+        </div>
+        <div className="rc-grid">
+          <div>
+            <span>Student</span>
+            <br />
+            <strong>{s.name}</strong>
+          </div>
+          <div>
+            <span>Admission no.</span>
+            <br />
+            <span className="mono">{s.id}</span>
+          </div>
+          <div>
+            <span>Class</span>
+            <br />
+            {s.className} · Roll {pad2(s.roll)}
+          </div>
+          <div>
+            <span>Guardian</span>
+            <br />
+            {s.guardianName}
+          </div>
+          <div>
+            <span>Challan</span>
+            <br />
+            <span className="mono">{c.id}</span> · {monthLabel(c.month)}
+          </div>
+          <div>
+            <span>Payment method</span>
+            <br />
+            {p.method}
+          </div>
+        </div>
+        <div style={{ padding: "10px 0" }}>
+          <div className="sum-line">
+            <span>Tuition fee</span>
+            <span>{money(c.tuition)}</span>
+          </div>
+          <div className="sum-line">
+            <span>Activity fee</span>
+            <span>{money(c.activity)}</span>
+          </div>
+          {c.computer ? (
+            <div className="sum-line">
+              <span>Computer lab fee</span>
+              <span>{money(c.computer)}</span>
+            </div>
+          ) : null}
+          {c.discountAmount ? (
+            <div className="sum-line">
+              <span>Discount ({discName(c, s.discount)})</span>
+              <span>− {money(c.discountAmount)}</span>
+            </div>
+          ) : null}
+          {c.fine ? (
+            <div className="sum-line">
+              <span>Late fine</span>
+              <span>+ {money(c.fine)}</span>
+            </div>
+          ) : null}
+          <div className="sum-line total">
+            <span>Challan total</span>
+            <span>{money(cTotal(c))}</span>
+          </div>
+          <div className="sum-line">
+            <span>Received in this receipt</span>
+            <strong>{money(p.amount)}</strong>
+          </div>
+          <div className="sum-line">
+            <span>Total paid to date</span>
+            <span>{money(toDate)}</span>
+          </div>
+          <div className="sum-line total">
+            <span>Balance remaining</span>
+            <span>{money(bal)}</span>
+          </div>
+        </div>
+        <div className="rc-foot">
+          <span>Received by {v.person} · Accounts office</span>
+          <span className={`paid-stamp ${bal > 0 ? "partial" : ""}`}>{bal > 0 ? "PARTIALLY PAID" : "PAID IN FULL"}</span>
+        </div>
+        <p className="sm muted" style={{ marginTop: 12 }}>
+          Computer-generated receipt issued via Ilmchain. No signature required.
+        </p>
+      </div>
+  );
+}
+
+/* ---------- fee voucher, 3 copies (voucherHTML) ---------- */
+export function VoucherDoc({ v, c }: { v: FeeDocCtx; c: FeeChallan }) {
+  const s = v.stu(c.student_id);
+  if (!s) return null;
+  const st = feeSt(c);
+  const rows = ([["Tuition fee", c.tuition], ["Activity fee", c.activity], ["Computer lab", c.computer], ...(c.extraCharges ?? []).map((x) => [x.label, x.amount])] as Array<[string, number]>).filter((r) => r[1]);
+  const discLabel = c.discountType && c.discountType !== "None" ? `${c.discountType}${c.discountReason ? " · " + c.discountReason : ""}` : discName(c, s.discount);
+  const inst = c.installments && c.installments.length > 1 ? c.installments : null;
+  const copy = (lbl: string) => (
+    <div className="vc" key={lbl}>
+      <div className="vc-h">
+        <span className="vc-logo" dangerouslySetInnerHTML={{ __html: crestSVG(30) }} />
+        <div>
+          <b>{v.school}</b>
+          <span>{SCHOOL_BANK.bank}</span>
+        </div>
+        <span className="vc-copy">{lbl}</span>
+      </div>
+      <div className="vc-title">FEE VOUCHER · {monthLabel(c.month).toUpperCase()}</div>
+      <dl className="vc-kv">
+        <dt>Voucher no.</dt>
+        <dd className="mono">{c.id}</dd>
+        <dt>Student</dt>
+        <dd>{s.name}</dd>
+        <dt>Adm. no.</dt>
+        <dd className="mono">{s.id}</dd>
+        <dt>Class</dt>
+        <dd>
+          {s.className} · Roll {pad2(s.roll)}
+        </dd>
+        <dt>Guardian</dt>
+        <dd>{s.guardianName}</dd>
+        <dt>Issued</dt>
+        <dd>{fdate(issuedOf(c))}</dd>
+        <dt>Due date</dt>
+        <dd>
+          <b>{fdate(c.dueDate)}</b>
+        </dd>
+      </dl>
+      <table className="vc-t">
+        <tbody>
+          {rows.map((r, i) => (
+            <tr key={i}>
+              <td>{r[0]}</td>
+              <td className="r num">{money(r[1])}</td>
+            </tr>
+          ))}
+          {c.discountAmount ? (
+            <tr>
+              <td>Discount ({discLabel})</td>
+              <td className="r num">− {money(c.discountAmount)}</td>
+            </tr>
+          ) : null}
+          {c.fine ? (
+            <tr>
+              <td>Late payment fine</td>
+              <td className="r num">{money(c.fine)}</td>
+            </tr>
+          ) : null}
+          <tr className="vc-tot">
+            <td>Payable by due date</td>
+            <td className="r num">{money(cTotal(c))}</td>
+          </tr>
+          {!c.fine ? (
+            <tr className="vc-after">
+              <td>After due date</td>
+              <td className="r num">{money(cTotal(c) + v.policy.lateFine)}</td>
+            </tr>
+          ) : null}
+        </tbody>
+      </table>
+      {inst ? (
+        <div style={VC_INST_BOX}>
+          <div style={VC_INST_HEAD}>Installment Plan ({inst.length} parts)</div>
+          {inst.map((ins, i) => (
+            <div key={i} style={{ display: "flex", justifyContent: "space-between" }}>
+              <span>
+                Part {i + 1} (Due {fdate(ins.dueDate)})
+              </span>
+              <span className="num" style={{ fontWeight: 600 }}>
+                {money(ins.amount)}
+              </span>
+            </div>
+          ))}
+        </div>
+      ) : null}
+      <div className="vc-bank">
+        A/C {SCHOOL_BANK.acct} · {SCHOOL_BANK.title}
+      </div>
+      {st === "Paid" ? <span className="vc-stamp">PAID</span> : c.paid ? <span className="vc-stamp part">PAID {money(c.paid)}</span> : null}
+      <div className="vc-sign">
+        <span>Depositor</span>
+        <span>Bank officer</span>
+      </div>
+    </div>
+  );
+  return <div className="voucher">{["Bank copy", "School copy", "Parent copy"].map(copy)}</div>;
+}
+
+function VoucherModal({ id, open, onClose }: OP & { id: string }) {
+  const v = useAcView();
+  const { open: openO } = useAcUi();
+  const c = v.challan(id);
+  const s = c ? v.stu(c.student_id) : undefined;
+  if (!c || !s) return null;
+  return (
+    <DesignModal
+      open={open}
+      onClose={onClose}
+      title={`Fee voucher · ${s.name}`}
+      sub={`${c.id} · ${s.className} · ${monthLabel(c.month)} · ${feeSt(c)}`}
+      width={1040}
+      foot={
+        <>
+          <CancelBtn onClick={onClose} label="Close" />
+          <button className="btn" onClick={() => openO({ kind: "customize", id: c.id })}>
+            <Icon name="sliders" size={15} />
+            Customize Voucher
+          </button>
+          {cBal(c) > 0 ? (
+            <button className="btn" onClick={() => openO({ kind: "pay", id: c.id })}>
+              <Icon name="wallet" size={15} />
+              Record payment
+            </button>
+          ) : null}
+          <button className="btn btn-primary" onClick={() => printEl("voucher-doc")}>
+            <Icon name="printer" size={15} />
+            Print voucher
+          </button>
+        </>
+      }
+    >
+      <div id="voucher-doc">
+        <VoucherDoc v={v} c={c} />
+      </div>
+    </DesignModal>
+  );
+}
+
+/* ---------- customize voucher (sgOpenCustomizeVoucher / sgSaveCustomizeVoucher) ---------- */
+function CustomizeForm({ id, open, onClose }: OP & { id: string }) {
+  const v = useAcView();
+  const { guard, open: openO } = useAcUi();
+  const c = v.challan(id);
+  const s = c ? v.stu(c.student_id) : undefined;
+  const sDisc = (s?.discount ?? "None").split(" ")[0]!;
+  const cur = c?.discountType || (sDisc !== "None" ? sDisc : "None");
+  const ext = c?.extraCharges?.[0];
+  const [f, setF] = useState({
+    discType: cur === "Staff" ? "Teacher Child" : cur,
+    discAmt: String(c?.discountAmount || 0),
+    discNote: c?.discountReason || "",
+    extraLabel: ext?.label ?? "",
+    extraAmt: String(ext?.amount ?? 0),
+    instCount: String(c?.installments?.length || 1),
+  });
+  const [err, setErr] = useState("");
+  if (!c || !s) return null;
+  const up = (p: Partial<typeof f>) => setF((x) => ({ ...x, ...p }));
+  const pol = v.policy;
+  const pct: Record<string, number> = { None: 0, Sibling: pol.sibling, "Teacher Child": pol.staff, Merit: pol.merit, Reference: pol.reference };
+  const pickType = (t: string) => up(t in pct ? { discType: t, discAmt: String(Math.round((c.tuition * pct[t]!) / 100)) } : { discType: t });
+  const save = () => {
+    if (!guard()) return;
+    const amt = Math.max(0, Math.round(+f.discAmt || 0)), note = f.discNote.trim();
+    if ((f.discType === "Custom" || f.discType === "Reference") && amt > 0 && !note) return setErr("Please enter a Reason or Reference Name for Custom/Reference discounts.");
+    const label = f.extraLabel.trim(), xa = Math.max(0, Math.round(+f.extraAmt || 0));
+    v.customizeChallan(c.id, {
+      discountType: f.discType as FeeDiscountType,
+      discountAmount: amt,
+      discountReason: note,
+      extraCharges: label && xa > 0 ? [{ id: `ext-${c.id}`, label, amount: xa }] : [],
+      installmentCount: (+f.instCount || 1) as 1 | 2 | 3,
+    });
+    openO({ kind: "voucher", id: c.id });
+    designToast("Voucher updated with discounts, activity charges & installment plan.", "ok");
+  };
+  return (
+    <DesignModal
+      open={open}
+      onClose={onClose}
+      title={`Customize Voucher · ${s.name}`}
+      sub={`${c.id} · ${s.className} · ${monthLabel(c.month)}`}
+      foot={
+        <>
+          <button type="button" className="btn" onClick={() => openO({ kind: "voucher", id: c.id })}>
+            Back To Voucher
+          </button>
+          <button type="button" className="btn btn-primary" onClick={() => (document.getElementById("sg-cust-v-form") as HTMLFormElement | null)?.requestSubmit()}>
+            Save And Preview Voucher
+          </button>
+        </>
+      }
+    >
+      <form id="sg-cust-v-form" noValidate onSubmit={(e) => (e.preventDefault(), save())}>
+        <div className="form-grid">
+          <div className="form-section">Discount &amp; Concession</div>
+          <Field label="Concession Type">
+            <Sel
+              name="discType"
+              value={f.discType}
+              onChange={pickType}
+              opts={[
+                ["None", "None"],
+                ["Sibling", `Sibling (${pol.sibling}%)`],
+                ["Teacher Child", `Teacher / Staff Child (${pol.staff}%)`],
+                ["Merit", `Merit (${pol.merit}%)`],
+                ["Reference", `Reference-Based (${pol.reference}%)`],
+                ["Custom", "Custom Discount"],
+              ]}
+            />
+          </Field>
+          <FI label="Discount Amount (PKR)" type="number" name="discAmt" min={0} value={f.discAmt} onChange={(e) => up({ discAmt: e.target.value })} />
+          <FI label="Reason / Reference Name" cls="span2" type="text" name="discNote" value={f.discNote} placeholder="Required for Custom or Reference discounts" onChange={(e) => up({ discNote: e.target.value })} />
+          <div className="form-section">Monthly Activity Charge</div>
+          <FI label="Activity / Event Name" type="text" name="extraLabel" value={f.extraLabel} placeholder="e.g. Sports Week, Field Trip" onChange={(e) => up({ extraLabel: e.target.value })} />
+          <FI label="Amount (PKR)" type="number" name="extraAmt" min={0} step={100} value={f.extraAmt} onChange={(e) => up({ extraAmt: e.target.value })} />
+          <div className="form-section">Installment Plan</div>
+          <Field label="Payment Schedule" cls="span2" hint="Automatically splits due dates 15 days apart on all 3 voucher copies.">
+            <Sel
+              name="instCount"
+              value={f.instCount}
+              onChange={(x) => up({ instCount: x })}
+              opts={[
+                ["1", "Single Payment (Full Amount)"],
+                ["2", "2 Installments (50% / 50%)"],
+                ["3", "3 Installments (Equal Split)"],
+              ]}
+            />
+          </Field>
+          <FormError msg={err} cls="span2" />
+        </div>
+      </form>
+    </DesignModal>
+  );
+}
+
+/* ---------- generate bulk challans (bulkForm / bulkPreview) ---------- */
+function BulkForm({ open, onClose }: OP) {
+  const v = useAcView();
+  const { guard, setUi } = useAcUi();
+  const grades = v.classFees.map((f) => f.grade).sort((a, b) => gradeNum(a) - gradeNum(b));
+  const months = ["2026-12", "2027-01", "2027-02", "2027-03"];
+  const [month, setMonth] = useState("2027-01");
+  const [due, setDue] = useState("2027-01-10");
+  const [extraLabel, setExtraLabel] = useState("");
+  const [extraAmt, setExtraAmt] = useState("");
+  const [picked, setPicked] = useState<string[]>(grades);
+  const [disc, setDisc] = useState(true);
+  const [err, setErr] = useState("");
+  const targets = v.students.filter((s) => picked.includes(gradeOf(s.className)));
+  const fresh = targets.filter((s) => !v.challans.some((c) => c.student_id === s.id && c.month === month));
+  const xl = extraLabel.trim(), xa = Math.max(0, +extraAmt || 0);
+  const pctOf = (d: string) => (/Sibling/.test(d) ? v.policy.sibling : /Merit/.test(d) ? v.policy.merit : /Teacher|Staff/.test(d) ? v.policy.staff : /Reference/.test(d) ? v.policy.reference : 0);
+  const total = fresh.reduce((a, s) => {
+    const fs = v.classFees.find((f) => f.grade === gradeOf(s.className)) ?? { tuition: 0, activity: 0, computer: 0 };
+    const acts = v.monthlyActivities.filter((x) => x.month === month && (x.className === "All" || x.className === s.className)).reduce((t, x) => t + x.amount, 0);
+    return a + fs.tuition + fs.activity + fs.computer + acts - (disc ? Math.round((fs.tuition * pctOf(s.discount)) / 100) : 0) + (xl && xa ? xa : 0);
+  }, 0);
+  const toggle = (g: string) => setPicked((p) => (p.includes(g) ? p.filter((x) => x !== g) : [...p, g]));
+  const save = () => {
+    if (!guard()) return;
+    if (!picked.length) return setErr("Select at least one class.");
+    if (!fresh.length) return setErr(`Challans for ${monthLabel(month)} already exist for the selected classes.`);
+    const n = v.generateBulkChallans({ month, dueDate: due, grades: picked, applyDiscounts: disc, extraLabel: xl, extraAmount: xa });
+    setUi({ chMonth: month, chStatus: "all", chQ: "" });
+    onClose();
+    designToast(`${n} challans generated for ${monthLabel(month)}${xl && xa ? ` (incl. ${xl})` : ""}, due ${fdate(due)}.`, "ok");
+  };
+  return (
+    <DesignModal
+      open={open}
+      onClose={onClose}
+      title="Generate bulk challans"
+      sub="Create monthly fee challans for every student in the selected classes."
+      foot={
+        <>
+          <CancelBtn onClick={onClose} />
+          <button className="btn btn-primary" type="submit" form="bulk-form">
+            <Icon name="file" size={15} />
+            Generate challans
+          </button>
+        </>
+      }
+    >
+      <form id="bulk-form" noValidate onSubmit={(e) => (e.preventDefault(), save())}>
+        <div className="form-grid">
+          <Field label="Billing month">
+            <Sel
+              name="month"
+              value={month}
+              onChange={(m) => {
+                setMonth(m);
+                setDue(`${m}-10`);
+              }}
+              opts={months.map((m) => [m, monthLabel(m)] as [string, string])}
+            />
+          </Field>
+          <FI label="Due date" type="date" name="due" value={due} onChange={(e) => setDue(e.target.value)} />
+          <FI label="Activity / Event (Optional)" type="text" name="extraLabel" placeholder="e.g. Sports Week, Field Trip" value={extraLabel} onChange={(e) => setExtraLabel(e.target.value)} />
+          <FI label="Activity Amount (PKR)" type="number" name="extraAmt" min={0} step={100} placeholder="0" value={extraAmt} onChange={(e) => setExtraAmt(e.target.value)} />
+          <div className="field span2">
+            <span className="lbl row-between">
+              Classes{" "}
+              <button type="button" className="btn-link sm" onClick={() => setPicked(picked.length === grades.length ? [] : grades)}>
+                Select / clear all
+              </button>
+            </span>
+            <div className="checks">
+              {grades.map((g) => (
+                <label className="check" key={g}>
+                  <input type="checkbox" name="grade" value={g} checked={picked.includes(g)} onChange={() => toggle(g)} /> {g}{" "}
+                  <span className="muted">({v.students.filter((s) => gradeOf(s.className) === g).length})</span>
+                </label>
+              ))}
+            </div>
+          </div>
+          <label className="check span2">
+            <input type="checkbox" name="disc" checked={disc} onChange={(e) => setDisc(e.target.checked)} /> Apply student discounts (Sibling, Teacher Child, Merit, Reference)
+          </label>
+          <div className="box span2" id="bulk-preview">
+            <div className="sum-line">
+              <span>Students selected</span>
+              <span>{targets.length}</span>
+            </div>
+            <div className="sum-line">
+              <span>Already issued for {monthLabel(month)}</span>
+              <span>{targets.length - fresh.length}</span>
+            </div>
+            {xl && xa ? (
+              <div className="sum-line">
+                <span>Extra activity ({xl})</span>
+                <span>+{money(xa)} / student</span>
+              </div>
+            ) : null}
+            <div className="sum-line total">
+              <span>New challans to generate</span>
+              <span>
+                {fresh.length} · {money(total)}
+              </span>
+            </div>
+          </div>
+          <FormError msg={err} cls="span2" />
+        </div>
+      </form>
+    </DesignModal>
+  );
+}
+
+/* ---------- edit fee structure (A['edit-fee']) ---------- */
+function FeeForm({ grade, open, onClose }: OP & { grade: string }) {
+  const v = useAcView();
+  const { guard, acLog } = useAcUi();
+  const fs = v.classFees.find((x) => x.grade === grade);
+  const [f, setF] = useState({ tuition: String(fs?.tuition ?? 0), activity: String(fs?.activity ?? 0), computer: String(fs?.computer ?? 0) });
+  const [err, setErr] = useState("");
+  if (!fs) return null;
+  const save = () => {
+    if (!guard()) return;
+    const n = [f.tuition, f.activity, f.computer].map((x) => +x);
+    if (n.some((x) => !(x >= 0)) || [f.tuition, f.activity, f.computer].some((x) => x === "")) return setErr("Enter valid amounts (0 or more).");
+    const changed = n[0] !== fs.tuition || n[1] !== fs.activity || n[2] !== fs.computer;
+    v.updateClassFee(grade, { tuition: n[0]!, activity: n[1]!, computer: n[2]! });
+    const tot = n[0]! + n[1]! + n[2]!;
+    if (changed) acLog("setup", `${grade} fee structure updated`, `Now ${money(tot)} per month · applies to new vouchers`);
+    onClose();
+    designToast(`${grade} fee structure updated to ${money(tot)} per month.`, "ok");
+  };
+  const num = (label: string, name: keyof typeof f) => <FI label={label} type="number" name={name} min={0} value={f[name]} onChange={(e) => setF((x) => ({ ...x, [name]: e.target.value }))} />;
+  return (
+    <DesignModal
+      open={open}
+      onClose={onClose}
+      title={`Edit fee structure · ${grade}`}
+      sub="Changes apply to challans generated from now on."
+      foot={
+        <>
+          <CancelBtn onClick={onClose} />
+          <button className="btn btn-primary" type="submit" form="fee-form">
+            <Icon name="save" size={15} />
+            Save
+          </button>
+        </>
+      }
+    >
+      <form id="fee-form" noValidate onSubmit={(e) => (e.preventDefault(), save())}>
+        <input type="hidden" name="grade" value={grade} />
+        <div className="form-grid">
+          {num("Tuition (PKR)", "tuition")}
+          {num("Activity (PKR)", "activity")}
+          {num("Computer lab (PKR)", "computer")}
+          <FormError msg={err} cls="span2" />
+        </div>
+      </form>
+    </DesignModal>
+  );
+}
+
+/* ---------- discount & concession rules (A['edit-policy']) ---------- */
+function PolicyForm({ open, onClose }: OP) {
+  const v = useAcView();
+  const { guard } = useAcUi();
+  const p = v.policy;
+  const [f, setF] = useState({ sibling: String(p.sibling), staff: String(p.staff), merit: String(p.merit), reference: String(p.reference), customMax: String(p.customMax), lateFine: String(p.lateFine) });
+  const [err, setErr] = useState("");
+  const save = () => {
+    if (!guard()) return;
+    const n = Object.fromEntries(Object.entries(f).map(([k, x]) => [k, +x])) as Record<keyof typeof f, number>;
+    if ((["sibling", "merit", "staff", "reference", "customMax"] as const).some((k) => !(n[k] >= 0 && n[k] <= 100)) || !(n.lateFine >= 0)) return setErr("Percentages must be 0–100 and the fine 0 or more.");
+    v.updateDiscountRules({ siblingSecondChildPct: n.sibling, teacherChildPct: n.staff, meritDefaultPct: n.merit, referenceDefaultPct: n.reference, customMaxPct: n.customMax }, n.lateFine);
+    onClose();
+    designToast("Discount & concession rules updated.", "ok");
+  };
+  const num = (label: string, name: keyof typeof f, max: number | undefined = 100) => <FI label={label} type="number" name={name} min={0} max={max} value={f[name]} onChange={(e) => setF((x) => ({ ...x, [name]: e.target.value }))} />;
+  return (
+    <DesignModal
+      open={open}
+      onClose={onClose}
+      title="Discount & Concession Rules"
+      sub="Configure default % discounts and caps applied to fee vouchers."
+      foot={
+        <>
+          <CancelBtn onClick={onClose} />
+          <button className="btn btn-primary" type="submit" form="policy-form">
+            <Icon name="save" size={15} />
+            Save rules
+          </button>
+        </>
+      }
+    >
+      <form id="policy-form" noValidate onSubmit={(e) => (e.preventDefault(), save())}>
+        <div className="form-grid">
+          {num("Sibling discount (%)", "sibling")}
+          {num("Teacher / Staff child (%)", "staff")}
+          {num("Merit scholarship (%)", "merit")}
+          {num("Reference-based discount (%)", "reference")}
+          {num("Custom discount max cap (%)", "customMax")}
+          {num("Late fine (PKR, flat)", "lateFine", undefined)}
+          <FormError msg={err} cls="span2" />
+        </div>
+      </form>
+    </DesignModal>
+  );
+}
+
+/* ---------- monthly activity / event charge (sgOpenActivityChargeModal / sgApplyActivityCharge) ---------- */
+function ActivityForm({ open, onClose }: OP) {
+  const v = useAcView();
+  const { guard } = useAcUi();
+  const months = [...new Set(v.challans.map((c) => c.month))].sort().reverse();
+  const [month, setMonth] = useState(months[0] || v.curMonth);
+  const [cls, setCls] = useState("all");
+  const [label, setLabel] = useState("");
+  const [amount, setAmount] = useState("1500");
+  const [err, setErr] = useState("");
+  const save = () => {
+    if (!guard()) return;
+    const l = label.trim(), a = Math.round(+amount || 0);
+    if (!l || !(a > 0)) return setErr("Enter an activity name and valid PKR amount.");
+    const n = v.addMonthlyActivity({ month, className: cls === "all" ? "All" : cls, label: l, amount: a });
+    onClose();
+    designToast(`${l} (${money(a)}) applied to ${cls === "all" ? "all classes" : cls} (${n} existing challans updated + auto-applied to future ${monthLabel(month)} vouchers).`, "ok");
+  };
+  return (
+    <DesignModal
+      open={open}
+      onClose={onClose}
+      title="Add Monthly Activity / Event Charge"
+      sub="Append a one-off charge (e.g. Sports Week, Field Trip) to existing monthly challans."
+      foot={
+        <>
+          <CancelBtn onClick={onClose} />
+          <button type="button" className="btn btn-primary" onClick={() => (document.getElementById("sg-act-form") as HTMLFormElement | null)?.requestSubmit()}>
+            Add To Challans
+          </button>
+        </>
+      }
+    >
+      <form id="sg-act-form" noValidate onSubmit={(e) => (e.preventDefault(), save())}>
+        <div className="form-grid">
+          <Field label="Billing Month">
+            <Sel name="month" value={month} onChange={setMonth} opts={months.map((m) => [m, monthLabel(m)] as [string, string])} />
+          </Field>
+          <Field label="Apply To Class">
+            <Sel name="cls" value={cls} onChange={setCls} opts={[["all", "All Classes"], ...v.classLabels.map((k) => [k, k] as [string, string])]} />
+          </Field>
+          <FI label="Activity / Event Name" type="text" name="label" required placeholder="e.g. Sports Week, Annual Day" value={label} onChange={(e) => setLabel(e.target.value)} />
+          <FI label="Amount (PKR)" type="number" name="amount" min={100} step={100} required value={amount} onChange={(e) => setAmount(e.target.value)} />
+          <FormError msg={err} cls="span2" />
+        </div>
+      </form>
+    </DesignModal>
+  );
+}
+
+/* ---------- generate class vouchers (A['ac-gen-class'] / SUB['ac-gen-class']) ---------- */
+function GenClassForm({ open, onClose }: OP) {
+  const v = useAcView();
+  const { guard, ui, setUi } = useAcUi();
+  const cls = v.classLabels.includes(ui.acCls) ? ui.acCls : v.classLabels[0] ?? "";
+  const m = ui.acMonth;
+  const kids = v.studentsIn(cls).filter((s) => !v.challans.some((c) => c.student_id === s.id && c.month === m));
+  const [due, setDue] = useState(`${m}-10`);
+  const [disc, setDisc] = useState(true);
+  const [err, setErr] = useState("");
+  const before = kids.reduce((a, s) => {
+    const fs = v.classFees.find((f) => f.grade === gradeOf(s.className));
+    return a + (fs ? fs.tuition + fs.activity + fs.computer : 0);
+  }, 0);
+  const save = () => {
+    if (!guard()) return;
+    if (!due) return setErr("Choose a due date.");
+    // The app store generates by grade (sections of a grade); students already billed for the month are skipped.
+    const n = v.generateBulkChallans({ month: m, dueDate: due, grades: [gradeOf(cls)], applyDiscounts: disc });
+    onClose();
+    setUi({ acSt: "all" });
+    designToast(`${n} vouchers generated`, "ok", `${cls} · ${monthLabel(m)} · due ${fdate(due)}. Print them from Print all vouchers.`);
+  };
+  return (
+    <DesignModal
+      open={open}
+      onClose={onClose}
+      title={`Generate vouchers · ${cls}`}
+      sub={`${kids.length} student${kids.length > 1 ? "s" : ""} without a ${monthLabel(m)} voucher`}
+      width={520}
+      foot={
+        <>
+          <CancelBtn onClick={onClose} />
+          <button className="btn btn-primary" type="submit" form="acgen-form">
+            <Icon name="file" size={15} />
+            Generate vouchers
+          </button>
+        </>
+      }
+    >
+      <form id="acgen-form" noValidate onSubmit={(e) => (e.preventDefault(), save())}>
+        <div className="form-grid">
+          <Field label="Voucher month">
+            <input type="text" value={monthLabel(m)} readOnly />
+          </Field>
+          <FI label="Due date" req type="date" name="due" value={due} min={v.today} onChange={(e) => setDue(e.target.value)} />
+          <label className="check span2">
+            <input type="checkbox" name="disc" checked={disc} onChange={(e) => setDisc(e.target.checked)} /> Apply discounts (sibling, merit, staff child)
+          </label>
+          <div className="box span2">
+            <b>
+              {kids.length} voucher{kids.length > 1 ? "s" : ""}
+            </b>{" "}
+            · {money(before)} before discounts
+            <div className="sm muted mt-s">{kids.map((s) => s.name).join(", ")}</div>
+          </div>
+          <FormError msg={err} cls="span2" />
+        </div>
+      </form>
+    </DesignModal>
+  );
+}
+
+/* ---------- print class vouchers (A['ac-print-class']) ---------- */
+function PrintClass({ open, onClose }: OP) {
+  const v = useAcView();
+  const { ui } = useAcUi();
+  const cls = v.classLabels.includes(ui.acCls) ? ui.acCls : v.classLabels[0] ?? "";
+  const list = v.clsFee(cls, ui.acMonth).ch.filter(Boolean) as FeeChallan[];
+  return (
+    <DesignModal
+      open={open}
+      onClose={onClose}
+      title={`Vouchers · ${cls} · ${monthLabel(ui.acMonth)}`}
+      sub={pf(`${list.length} vouchers · three copies each`)}
+      width={1040}
+      foot={
+        <>
+          <CancelBtn onClick={onClose} label="Close" />
+          <button className="btn btn-primary" onClick={() => printEl("voucher-doc")}>
+            <Icon name="printer" size={15} />
+            {pf(`Print ${list.length} vouchers`)}
+          </button>
+        </>
+      }
+    >
+      <div id="voucher-doc">
+        {list.map((c, i) => (
+          <React.Fragment key={c.id}>
+            {i ? <div className="vc-break" /> : null}
+            <VoucherDoc v={v} c={c} />
+          </React.Fragment>
+        ))}
+      </div>
+    </DesignModal>
+  );
+}

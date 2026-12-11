@@ -1,0 +1,211 @@
+"use client";
+
+/**
+ * Accountant UI state (design global `ui` for role accountant) + derived view data (design helpers
+ * cTotal / cBal / feeSt / isOverdue / clsFee / classLabels / studentsIn / paymentsFor …).
+ * Holds ONLY presentation state; app data stays in lib/services/accountantStore.tsx
+ * (never reseeded — user rule 2026-12-11).
+ */
+
+import React, { createContext, useCallback, useContext, useMemo, useState } from "react";
+import { useAuth } from "@/components/auth/AuthProvider";
+import { useAccountant, challanBalance, challanTotal } from "@/lib/services/accountantStore";
+import { DEFAULT_SESSION } from "@/lib/services/mockData";
+import { DEMO_TODAY } from "@/lib/services/authService";
+import { designToast } from "@/lib/design/toasts";
+import type { FeeChallan, FeePayment, Student } from "@/lib/types/domain";
+
+/** Overlays opened from anywhere (pages, toasts, quick search). */
+export type AcOverlay =
+  | { kind: "pay"; id?: string }
+  | { kind: "receipt"; id: string }
+  | { kind: "voucher"; id: string }
+  | { kind: "customize"; id: string }
+  | { kind: "bulk" }
+  | { kind: "edit-fee"; id: string }
+  | { kind: "policy" }
+  | { kind: "activity" }
+  | { kind: "gen-class" }
+  | { kind: "print-class" }
+  | null;
+
+/** Design ui defaults (initUI / addonUI) for the accountant pages. */
+const UI0 = {
+  acView: "directory",
+  acCls: "",
+  acMonth: DEMO_TODAY.slice(0, 7),
+  acSt: "all",
+  acQ: "",
+  acClsQ: "",
+  chTab: "challans",
+  chMonth: DEMO_TODAY.slice(0, 7),
+  chCls: "all",
+  chStatus: "all",
+  chQ: "",
+  defMode: "overdue",
+  defCls: "all",
+  defAge: "all",
+  collM: "all",
+  collMeth: "all",
+  collCls: "all",
+  collQ: "",
+};
+export type AcUiState = typeof UI0;
+
+/** Design state.acLog entry (session-only; never persisted). */
+export interface AcLogItem {
+  date: string;
+  time: string;
+  kind: "remind" | "setup" | "challan";
+  t: string;
+  d: string;
+  by: string;
+}
+
+interface AcUiValue {
+  overlay: AcOverlay;
+  open: (o: Exclude<AcOverlay, null>) => void;
+  close: () => void;
+  ui: AcUiState;
+  setUi: (patch: Partial<AcUiState>) => void;
+  readNotifs: Record<string, boolean>;
+  markNotifsRead: (ids: string[]) => void;
+  tkPaused: boolean;
+  setTkPaused: (v: boolean) => void;
+  guard: () => boolean;
+  locked: boolean;
+  log: AcLogItem[];
+  acLog: (kind: AcLogItem["kind"], t: string, d?: string) => void;
+}
+
+const Ctx = createContext<AcUiValue | null>(null);
+
+/** Design nowTime(): "10:20 AM" style clock for reminders / log entries. */
+export const nowTime = () => new Date().toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" });
+
+export function AccountantUiProvider({ children }: { children: React.ReactNode }) {
+  const [overlay, setOverlay] = useState<AcOverlay>(null);
+  const [ui, setUiState] = useState<AcUiState>(UI0);
+  const [readNotifs, setRead] = useState<Record<string, boolean>>({});
+  const [tkPaused, setTkPaused] = useState(false);
+  const [log, setLog] = useState<AcLogItem[]>([]);
+  const { activeSchool, session } = useAuth();
+  const locked = activeSchool?.status === "Locked";
+  /** Design guard(): read-only lockout blocks every write. */
+  const guard = useCallback(() => {
+    if (locked) {
+      designToast(
+        "Action blocked — read-only lockout",
+        "locked",
+        `${activeSchool?.name} can view records but can’t create or edit anything until its subscription is paid.`
+      );
+      return false;
+    }
+    return true;
+  }, [locked, activeSchool]);
+  const open = useCallback(
+    (o: Exclude<AcOverlay, null>) => {
+      // Design data-write guard: read-only views (receipt, voucher, print) stay open while locked.
+      const read = o.kind === "receipt" || o.kind === "voucher" || o.kind === "print-class";
+      if (!read && !guard()) return;
+      setOverlay(o);
+    },
+    [guard]
+  );
+  const close = useCallback(() => setOverlay(null), []);
+  const setUi = useCallback((patch: Partial<AcUiState>) => setUiState((u) => ({ ...u, ...patch })), []);
+  const markNotifsRead = useCallback((ids: string[]) => setRead((r) => ({ ...r, ...Object.fromEntries(ids.map((i) => [i, true])) })), []);
+  const person = session?.user.name ?? "";
+  const acLog = useCallback(
+    (kind: AcLogItem["kind"], t: string, d = "") => setLog((l) => [{ date: DEMO_TODAY, time: nowTime(), kind, t, d, by: person }, ...l]),
+    [person]
+  );
+  const value = useMemo(
+    () => ({ overlay, open, close, ui, setUi, readNotifs, markNotifsRead, tkPaused, setTkPaused, guard, locked, log, acLog }),
+    [overlay, open, close, ui, setUi, readNotifs, markNotifsRead, tkPaused, guard, locked, log, acLog]
+  );
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
+export function useAcUi() {
+  const c = useContext(Ctx);
+  if (!c) throw new Error("useAcUi must be used inside <AccountantUiProvider>");
+  return c;
+}
+
+/* ---------- design challan maths (applied to app challans) ---------- */
+const EARLY: Record<string, number> = { Nursery: -1, Prep: 0, "Class One": 1, "Class Two": 2, "Class Three": 3 };
+export const CLASS_CODE: Record<string, string> = { Nursery: "N", Prep: "P", "Class One": "1", "Class Two": "2", "Class Three": "3" };
+export const gradeOf = (cls: string) => cls.split("-")[0]!;
+export const gradeNum = (cls: string) => {
+  const g = gradeOf(cls);
+  return g in EARLY ? EARLY[g]! : +((cls.match(/\d+/) || ["0"])[0]!);
+};
+export const clsIc = (cls: string) => `${CLASS_CODE[gradeOf(cls)] || ""}${cls.split("-")[1] || ""}`;
+export const cTotal = (c: FeeChallan) => challanTotal(c);
+export const cBal = (c: FeeChallan) => challanBalance(c);
+/** Design cStatus(): Paid / Partial / Due (no overdue). */
+export const cStatus = (c: FeeChallan) => (c.paid >= cTotal(c) ? "Paid" : c.paid > 0 ? "Partial" : "Due");
+export const isOverdue = (c: FeeChallan, today = DEMO_TODAY) => cBal(c) > 0 && c.dueDate < today;
+/** Design feeSt(). */
+export const feeSt = (c: FeeChallan | undefined) => (!c ? "No voucher" : cBal(c) === 0 ? "Paid" : isOverdue(c) ? "Overdue" : c.paid > 0 ? "Partial" : "Due");
+export const FEE_K: Record<string, string> = { Paid: "green", Partial: "amber", Due: "blue", Overdue: "red", "No voucher": "gray" };
+/** Design challan.issued: app challans carry no issue date → first of the voucher month. */
+export const issuedOf = (c: FeeChallan) => `${c.month}-01`;
+export const nextMonth = (m: string) => {
+  const [y, mm] = m.split("-").map(Number);
+  return mm === 12 ? `${y! + 1}-01` : `${y}-${String(mm! + 1).padStart(2, "0")}`;
+};
+export const pad2 = (n: number) => String(n).padStart(2, "0");
+
+/** Shared derived view data for accountant pages. */
+export function useAcView() {
+  const { session, activeSchool } = useAuth();
+  const st = useAccountant();
+  return useMemo(() => {
+    const campusId = session?.user.campus_id ?? "cmp-1";
+    const campus = activeSchool?.campuses.find((c) => c.id === campusId);
+    const feats = (activeSchool?.features ?? {}) as Record<string, boolean>;
+    const feat = (k: string) => feats[k] !== false;
+    const students: Student[] = st.students;
+    const classLabels = [...new Set(students.map((s) => s.className))].sort((a, b) => gradeNum(a) - gradeNum(b) || a.localeCompare(b));
+    const studentsIn = (cls: string) => students.filter((s) => s.className === cls).sort((a, b) => a.roll - b.roll || a.name.localeCompare(b.name));
+    const stu = (id: string) => students.find((s) => s.id === id);
+    const challan = (id: string) => st.challans.find((c) => c.id === id);
+    const pays = st.payments.slice().sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
+    const paymentsFor = (cid: string): FeePayment[] => pays.filter((p) => p.challan_id === cid);
+    const clsFee = (cls: string, month: string) => {
+      const kids = studentsIn(cls), ch = kids.map((s) => st.challans.find((c) => c.student_id === s.id && c.month === month));
+      const issued = ch.filter(Boolean) as FeeChallan[];
+      const billed = issued.reduce((a, c) => a + cTotal(c), 0), got = issued.reduce((a, c) => a + Math.min(c.paid, cTotal(c)), 0);
+      return { kids, ch, issued: issued.length, billed, got, bal: billed - got, overdue: issued.filter((c) => isOverdue(c)).length, rate: billed ? (got / billed) * 100 : 0 };
+    };
+    const r = st.discountRules;
+    const policy = { sibling: r.siblingSecondChildPct, staff: r.teacherChildPct, merit: r.meritDefaultPct, reference: r.referenceDefaultPct ?? 10, customMax: r.customMaxPct ?? 30, lateFine: st.lateFinePKR };
+    /** Design sortStudents(): by class then roll. */
+    const sortStudents = (a?: Student, b?: Student) => gradeNum(a?.className ?? "") - gradeNum(b?.className ?? "") || (a?.roll ?? 0) - (b?.roll ?? 0);
+    return {
+      ...st,
+      students,
+      school: activeSchool?.name ?? "",
+      campusName: campus?.name ?? "",
+      slug: activeSchool?.slug ?? "",
+      person: session?.user.name ?? "",
+      email: session?.user.email ?? "",
+      sess: DEFAULT_SESSION,
+      feat,
+      today: DEMO_TODAY,
+      curMonth: DEMO_TODAY.slice(0, 7),
+      classLabels,
+      studentsIn,
+      stu,
+      challan,
+      payments: pays,
+      paymentsFor,
+      clsFee,
+      policy,
+      sortStudents,
+    };
+  }, [session, activeSchool, st]);
+}
+export type AcView = ReturnType<typeof useAcView>;

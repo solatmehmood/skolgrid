@@ -1,124 +1,146 @@
 "use client";
 
+/** Exact port of design P['p-report'] (parent-locked.html ~6541) + A['p-rep-*' / 'print-report' / 'report-term']. */
+
 import React from "react";
-import { Award, Printer } from "lucide-react";
-import { useParent, type ReportCardRow } from "@/lib/services/parentStore";
-import { DEFAULT_SESSION } from "@/lib/services/mockData";
-import { exportPrintPDF } from "@/lib/utils/format";
-import { ChildSwitcher } from "@/components/parent/ChildSwitcher";
-import { Badge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
-import { DataTable, type Column } from "@/components/ui/DataTable";
+import { useRouter } from "next/navigation";
+import { Icon } from "@/components/design/Icon";
+import { REMARK, gradeFor, gradeKind, pad, usePcUi, usePcView } from "@/components/parent/pcUi";
+import { ChildBar, PcBadge, PcHead, PcStat, Seg, StatClick, pcPDF, printEl } from "@/components/parent/pcKit";
 
 export function ParentReportCardView() {
-  const { activeChild, reportRows } = useParent();
-
-  const totalObtained = reportRows.reduce((a, r) => a + r.obtained, 0);
-  const totalMax = reportRows.reduce((a, r) => a + r.total, 0);
-  const overallPct =
-    totalMax > 0 ? Math.round((totalObtained / totalMax) * 100) : 0;
-
-  const handlePrintPDF = () => {
-    exportPrintPDF(
-      `Term 2 Report Card · ${activeChild.name}`,
-      `${activeChild.className} · Roll #${activeChild.roll} · Session ${DEFAULT_SESSION.name} · Overall ${overallPct}%`,
-      ["Subject", "Marks Obtained", "Total Marks", "Grade", "Teacher Remark"],
-      reportRows.map((r) => [
-        r.subject,
-        r.obtained,
-        r.total,
-        r.grade,
-        r.remark,
-      ])
-    );
-  };
-
-  const columns: Column<ReportCardRow>[] = [
-    {
-      key: "subj",
-      header: "Subject",
-      render: (r) => <span className="font-semibold text-ink">{r.subject}</span>,
-    },
-    {
-      key: "marks",
-      header: "Marks",
-      render: (r) => (
-        <span className="font-mono font-semibold text-ink">
-          {r.obtained} / {r.total}
-        </span>
-      ),
-    },
-    {
-      key: "grade",
-      header: "Grade",
-      render: (r) => <Badge tone="green">{r.grade}</Badge>,
-    },
-    {
-      key: "rem",
-      header: "Teacher Remark",
-      render: (r) => <span className="text-[12.5px] text-ink-2">{r.remark}</span>,
-    },
-  ];
+  const { ui, setUi } = usePcUi();
+  const v = usePcView();
+  const router = useRouter();
+  const s = v.child, term = ui.reportTerm;
+  const rowsAll = v.reportRows(s, term);
+  const nSub = rowsAll.length;
+  const rows = rowsAll.filter((x) => ui.pRepF === "all" || (ui.pRepF === "graded" ? !!x.r : !x.r));
+  const done = rowsAll.filter((x) => x.r);
+  const tot = done.reduce((a, x) => a + x.r!.t, 0), max = done.length * 100;
+  const pct = max ? (tot / max) * 100 : 0;
+  const { pos, of } = v.posOf(s, term);
+  const toggle = (x: string) => setUi((u) => ({ pRepF: u.pRepF === x ? "all" : x }));
+  const pdf = () =>
+    pcPDF(v, `Report Card · ${s.name}`, `${term} · ${s.className} · Roll ${pad(s.roll)}`, ["Subject", "Written / 70", "Practical / 30", "Total / 100", "Grade", "Remarks"],
+      rowsAll.map((x) => [x.sub, x.r ? x.m!.w : "—", x.r ? x.m!.p : "—", x.r ? x.r.t : "—", x.r ? x.r.g : "Pending", x.r ? REMARK[x.r.g]! : "Awaiting results"]));
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="font-display text-[22px] font-bold tracking-tight text-ink sm:text-[24px]">
-            Report Card
-          </h1>
-          <p className="mt-1 text-[13.5px] text-ink-2">
-            Term 2 academic performance summary for{" "}
-            <strong>{activeChild.name}</strong>.
-          </p>
+    <>
+      <PcHead
+        v={v}
+        title="Report Card"
+        sub={`${s.name} · ${s.className}`}
+        actions={
+          <>
+            <button type="button" className="btn btn-sm" onClick={pdf}>
+              <Icon name="file" size={14} />
+              Download PDF
+            </button>
+            <button type="button" className="btn btn-sm btn-primary" onClick={() => printEl("report-doc")}>
+              <Icon name="printer" size={14} />
+              Print
+            </button>
+          </>
+        }
+      />
+      <ChildBar v={v} page="p-report" />
+      <div className="stats mb">
+        <StatClick onClick={() => toggle("graded")}>
+          <PcStat label="Total Marks" value={done.length ? `${tot} / ${max}` : "—"} sub={`${done.length} of ${nSub} subjects`} />
+        </StatClick>
+        <StatClick onClick={() => toggle("all")}>
+          <PcStat label="Percentage" value={done.length ? pct.toFixed(1) + "%" : "—"} sub="Overall score" />
+        </StatClick>
+        <StatClick onClick={() => toggle(done.length < nSub ? "pending" : "graded")}>
+          <PcStat label="Grade" value={done.length ? gradeFor(pct) : "—"} sub={done.length ? REMARK[gradeFor(pct)] : "Pending"} />
+        </StatClick>
+        <StatClick
+          onClick={() => {
+            setUi({ pTsTab: "results" });
+            router.push("/parent/tests");
+            window.scrollTo(0, 0);
+          }}
+        >
+          <PcStat label="Class Position" value={done.length ? `${pos} of ${of}` : "—"} sub={`In ${s.className}`} />
+        </StatClick>
+      </div>
+      <div className="card" id="report-doc">
+        <div className="t-att-tb2">
+          <Seg opts={[["First Term", "First Term"], ["Mid-Term", "Mid-Term"]]} cur={term} onPick={(x) => setUi({ reportTerm: x })} />
+          {done.length < nSub ? <PcBadge t="In Progress" kind="amber" /> : <PcBadge t="Final" kind="green" />}
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <ChildSwitcher />
-          <Button id="sg-print-report-pdf-btn" onClick={handlePrintPDF}>
-            <Printer className="h-4 w-4" />
-            Save Report Card (PDF)
-          </Button>
+        <div className="table-wrap">
+          <table className="table">
+            <thead>
+              <tr>
+                <th>Subject</th>
+                <th>Written / 70</th>
+                <th>Practical / 30</th>
+                <th>Total / 100</th>
+                <th>Grade</th>
+                <th>Remarks</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.length ? (
+                rows.map((x) => (
+                  <tr key={x.sub}>
+                    <td className="strong">{x.sub}</td>
+                    {x.r ? (
+                      <>
+                        <td className="num">{x.m!.w}</td>
+                        <td className="num">{x.m!.p}</td>
+                        <td className="num strong">{x.r.t}</td>
+                        <td>
+                          <PcBadge t={x.r.g} kind={gradeKind(x.r.g)} />
+                        </td>
+                        <td className="sec">{REMARK[x.r.g]}</td>
+                      </>
+                    ) : (
+                      <>
+                        <td className="muted">—</td>
+                        <td className="muted">—</td>
+                        <td className="muted">—</td>
+                        <td>
+                          <PcBadge t="Pending" kind="gray" />
+                        </td>
+                        <td className="muted">Awaiting results</td>
+                      </>
+                    )}
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td colSpan={6}>
+                    <div className="empty-row">No subjects here.</div>
+                  </td>
+                </tr>
+              )}
+            </tbody>
+            {done.length && ui.pRepF === "all" ? (
+              <tfoot>
+                <tr>
+                  <td className="strong">Total</td>
+                  <td className="num strong">{done.reduce((a, x) => a + +x.m!.w, 0)}</td>
+                  <td className="num strong">{done.reduce((a, x) => a + +x.m!.p, 0)}</td>
+                  <td className="num strong">
+                    {tot} / {max}
+                  </td>
+                  <td className="strong">{gradeFor(pct)}</td>
+                  <td className="strong">{pct.toFixed(1)}%</td>
+                </tr>
+              </tfoot>
+            ) : null}
+          </table>
+        </div>
+        <div className="card-foot" style={{ display: "block" }}>
+          <div className="sm muted" style={{ marginBottom: 4 }}>
+            Teacher’s Remarks · {v.teacherOf(s.className) === "Class Teacher" ? "—" : v.teacherOf(s.className)}
+          </div>
+          <div>{v.remarkOf()}</div>
         </div>
       </div>
-
-      {/* Overall Summary Banner */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-line bg-surface p-5 shadow-sg-xs">
-        <div className="flex items-center gap-3">
-          <span className="grid h-11 w-11 place-items-center rounded-xl bg-navy text-white">
-            <Award className="h-5 w-5" />
-          </span>
-          <div>
-            <div className="font-display text-[17px] font-bold text-ink">
-              {activeChild.name} · {activeChild.className}
-            </div>
-            <div className="text-[12.5px] text-ink-2">
-              Session {DEFAULT_SESSION.name} · Attendance{" "}
-              {activeChild.attendancePct.toFixed(1)}%
-            </div>
-          </div>
-        </div>
-        <div className="flex items-center gap-3">
-          <div className="text-right">
-            <div className="text-[11.5px] font-semibold uppercase tracking-wider text-ink-muted">
-              Overall Result
-            </div>
-            <div className="font-mono text-[22px] font-extrabold text-emerald-700">
-              {overallPct}%
-            </div>
-          </div>
-          <Badge tone="green">
-            {overallPct >= 90 ? "Grade A+" : "Grade A"}
-          </Badge>
-        </div>
-      </div>
-
-      <section className="rounded-2xl border border-line bg-surface p-5 shadow-sg-xs">
-        <DataTable
-          columns={columns}
-          data={reportRows}
-          rowKey={(r) => r.subject}
-        />
-      </section>
-    </div>
+    </>
   );
 }

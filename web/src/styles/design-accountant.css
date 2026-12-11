@@ -1,0 +1,57 @@
+/* Accountant overrides on top of design.css (Super Admin verbatim base).
+   design-preview/accountant-locked.html's <style> block is byte-identical to school-admin-locked.html's,
+   so this file holds the same diff vs super-admin-locked.html as design-admin.css (copied verbatim below).
+   Loaded after design.css by accountant/layout.tsx. Re-derive with: diff of the two <style> blocks. */
+.sg-login-head{background:var(--school-accent, var(--navy));color:#fff;padding:26px 28px 24px;display:flex;align-items:center;justify-content:space-between;gap:12px;transition:background var(--t-fast) var(--ease)}
+.sg-login-btn{background:var(--school-accent, var(--navy)) !important;border-color:var(--school-accent, var(--navy)) !important;color:#fff !important;transition:filter var(--t-fast) var(--ease),background var(--t-fast) var(--ease)}
+.sg-login-btn:hover{filter:brightness(1.12)}
+.sg-login-preview-bar{margin-top:16px;display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;padding:8px 14px;border-radius:999px;background:rgba(255,255,255,.94);border:1px solid var(--border);box-shadow:var(--shadow-sm);max-width:100%}
+.sg-login-logo-img{width:100%;height:100%;object-fit:cover;border-radius:10px;display:block}
+.toasts{z-index:150 !important}
+@media (max-width:960px){.sg-ft-layout{grid-template-columns:1fr}.sg-ft-cards{grid-template-columns:1fr}.sg-life-grid{grid-template-columns:1fr}.sg-grid-3{grid-template-columns:repeat(2,minmax(0,1fr))}.stats{grid-template-columns:repeat(2,minmax(0,1fr)) !important}}
+@media (max-width:640px){
+  html,body,.main,.content{overflow-x:hidden;max-width:100vw}
+  .stats,.sg-grid-3,.sg-grid-2,.sg-boundary-grid,.grid-2,.grid-3{grid-template-columns:1fr !important}
+  .stats > *,.sg-grid-3 > *,.sg-grid-2 > *,.grid-2 > *,.grid-3 > *{min-width:0}
+  .page-head{flex-direction:column;align-items:stretch;gap:12px}
+  .page-actions{width:100%;justify-content:flex-start}
+  .gp-hero{flex-direction:column !important;align-items:flex-start !important;gap:12px !important}
+  .gh-acts{width:100%}
+  .org-body{overflow-x:auto}
+  .org-row{display:grid !important;grid-template-columns:1fr !important;gap:12px !important}
+  .card .search,.card select.input,.card input.input[type=search],.card input.input[type=month]{min-width:0 !important;width:100% !important}
+  .sg-marquee-bar{flex-direction:column;align-items:stretch;gap:8px;padding:10px 12px}
+  .sg-marquee-tag{width:fit-content}
+  .sg-login-page{padding:14px}
+  .sg-login-head,.sg-login-form{padding:20px}
+  .sg-rule-row{flex-wrap:wrap}
+}
+/* Prevent CSS grid blowout from wide charts or tables at any viewport */
+.grid-2 > *,.grid-3 > *,.sg-grid-2 > *,.sg-grid-3 > *,.stats > *{min-width:0}
+.chart svg{max-width:100%;height:auto}
+
+.stats.ad-kpi-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:960px){ .stats.ad-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))} }
+@media (max-width:640px){ .stats.ad-kpi-grid{grid-template-columns:1fr} }
+/* Neutralise the legacy global tokens.css .sg-date-wrap overlay (QA GAP-1); only the design rules below apply. */
+.sg-date-wrap{height:auto;min-width:0;border:0;border-radius:0;background:transparent;padding:0}
+.sg-date-wrap input[type="date"],.sg-date-wrap input[type="month"]{position:static;inset:auto;width:auto;height:34px;opacity:1;cursor:pointer}
+.sg-date-wrap{position:relative;display:inline-flex;align-items:center}
+.sg-date-wrap input{height:34px;padding:0 10px;border-radius:9px;font-size:13px;cursor:pointer;color:transparent !important;-webkit-text-fill-color:transparent !important}
+.sg-date-wrap input::-webkit-datetime-edit{color:transparent !important}
+.sg-date-ph{position:absolute;left:10px;top:50%;transform:translateY(-50%);font-size:13px;color:var(--muted);pointer-events:none;white-space:nowrap}
+.sg-date-ph.has-val{color:var(--navy);font-weight:600}
+.modal form > .field,.drawer form > .field,.modal .grid-2.g-tight + .field,.drawer .grid-2.g-tight + .field{margin-top:14px}
+.modal .field .lbl,.drawer .field .lbl{display:flex;align-items:center;gap:4px;min-height:18px;font-size:12.5px;font-weight:600;color:var(--text);line-height:1.3}
+.modal .field .hint,.drawer .field .hint{font-size:11.5px;line-height:1.4;color:var(--muted);margin-top:2px}
+.modal .inp-wrap,.drawer .inp-wrap{position:relative;display:block;width:100%}
+.modal .inp-wrap > .ic,.drawer .inp-wrap > .ic{position:absolute;left:12px;top:50%;transform:translateY(-50%);pointer-events:none}
+.modal textarea,.drawer textarea{width:100%;max-width:100%;min-height:92px;padding:10px 12px;border-radius:10px;font-size:13.5px;line-height:1.45;box-sizing:border-box;resize:vertical;background-color:#FBFCFE;border:1px solid #DDE3EC;color:var(--text)}
+.modal input::placeholder,.modal textarea::placeholder,.drawer input::placeholder,.drawer textarea::placeholder{color:#94A3B8;opacity:1;text-overflow:ellipsis}
+.modal .ro-val,.drawer .ro-val{height:42px;display:flex;align-items:center;gap:8px;padding:0 12px;border-radius:10px;background:var(--fill-2);border:1px solid var(--border);font-size:13.5px;color:var(--text-2);box-sizing:border-box}
+.modal .plan-pick,.drawer .plan-pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:stretch}
+.modal .rcard,.drawer .rcard{height:100%;align-items:flex-start;text-align:left}
+@media (max-width:640px){
+  .modal .form-grid,.drawer .form-grid,.modal .grid-2.g-tight,.drawer .grid-2.g-tight,.modal .plan-pick,.drawer .plan-pick{grid-template-columns:1fr}
+  .modal .m-head,.modal .m-body,.modal .m-foot,.drawer .d-head,.drawer .d-body,.drawer .d-foot{padding-left:16px;padding-right:16px}
+}

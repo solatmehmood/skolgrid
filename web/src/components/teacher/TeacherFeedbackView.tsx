@@ -1,167 +1,160 @@
 "use client";
 
-import React, { useState } from "react";
-import { Plus } from "lucide-react";
-import {
-  useTeacher,
-  type TeacherFeedbackItem,
-} from "@/lib/services/teacherStore";
-import { formatDate } from "@/lib/utils/format";
-import { Badge, type BadgeTone } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
-import { Drawer } from "@/components/ui/Drawer";
-import { useToast } from "@/components/ui/ToastProvider";
+/** Exact port of design P['t-feedback'] (teacher-locked.html ~6350) + A['t-fb-*'] / A['my-cf'] handlers. */
 
-const STATUS_TONE: Record<TeacherFeedbackItem["status"], BadgeTone> = {
-  Open: "amber",
-  "In Review": "blue",
-  Resolved: "green",
-};
+import React from "react";
+import { Icon } from "@/components/design/Icon";
+import { fdate } from "@/lib/design/charts";
+import { useTcUi, useTcView } from "@/components/teacher/tcUi";
+import { Segx, StatClick, TcBadge, TcExportBtn, TcHead, TcStat, dlCSV, exportDef, tcCSV, tcPDF } from "@/components/teacher/tcKit";
 
 export function TeacherFeedbackView() {
-  const { feedback, addFeedback } = useTeacher();
-  const { toast } = useToast();
+  const { ui, setUi, open } = useTcUi();
+  const v = useTcView();
+  const mine = v.complaints.slice().sort((a, b) => b.date.localeCompare(a.date));
+  const cats = [...new Set(mine.map((c) => c.category).filter(Boolean))].sort();
+  const cat = ui.tFbCat !== "all" && !cats.includes(ui.tFbCat) ? "all" : ui.tFbCat || "all";
+  const q = (ui.tFbQ || "").trim().toLowerCase();
+  const list = mine.filter((c) => (ui.myCf === "all" || c.status === ui.myCf) && (cat === "all" || c.category === cat) && (!q || `${c.id} ${c.subject} ${c.category} ${c.body}`.toLowerCase().includes(q)));
+  const nOpen = mine.filter((c) => c.status === "Open").length;
+  const nRev = mine.filter((c) => c.status === "In Review").length;
+  const nRes = mine.filter((c) => c.status === "Resolved").length;
+  const hasFilter = ui.myCf !== "all" || cat !== "all" || !!q;
 
-  const [drawerOpen, setDrawerOpen] = useState(false);
-  const [type, setType] = useState<TeacherFeedbackItem["type"]>("Suggestion");
-  const [subject, setSubject] = useState("");
-  const [detail, setDetail] = useState("");
-
-  const handleSubmit = () => {
-    if (!subject.trim() || !detail.trim()) {
-      toast("Subject and Details are required.", "error");
-      return;
-    }
-    addFeedback({
-      date: "2026-12-08",
-      type,
-      subject: subject.trim(),
-      detail: detail.trim(),
-    });
-    setSubject("");
-    setDetail("");
-    setDrawerOpen(false);
-    toast("Feedback submitted to School Admin.", "ok");
+  const csv = () => {
+    const rows: Array<Array<string | number>> = [["ID", "Date", "Type", "Category", "Subject", "Status", "Replies"]];
+    mine.forEach((c) => rows.push([c.id, c.date, c.type, c.category, c.subject, c.status, c.thread.length]));
+    tcCSV(`teacher-feedback-${v.today}.csv`, rows, "Feedback CSV downloaded.");
+  };
+  const pdf = () =>
+    tcPDF(v, "Teacher Feedback Submissions", `${mine.length} submissions · ${v.TEACHER}`, ["ID", "Date", "Category", "Subject", "Status", "Replies"], mine.map((c) => [c.id, fdate(c.date), c.category, c.subject, c.status, c.thread.length]));
+  const exp = () => {
+    const o = exportDef("mycf", v, ui).opts[0]!;
+    dlCSV(o.file, o.rows());
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="font-display text-[22px] font-bold tracking-tight text-ink sm:text-[24px]">
-            Feedback To School
-          </h1>
-          <p className="mt-1 text-[13.5px] text-ink-2">
-            Share classroom suggestions, resource requests, or feedback directly
-            with campus administration.
-          </p>
-        </div>
-        <Button id="sg-t-submit-fb-btn" onClick={() => setDrawerOpen(true)}>
-          <Plus className="h-4 w-4" />
-          Submit Feedback
-        </Button>
-      </div>
-
-      <div className="space-y-4">
-        {feedback.map((item) => (
-          <article
-            key={item.id}
-            className="rounded-2xl border border-line bg-surface p-5 shadow-sg-xs"
-          >
-            <div className="mb-2 flex flex-wrap items-center gap-2">
-              <Badge tone="blue">{item.type}</Badge>
-              <Badge tone={STATUS_TONE[item.status]}>{item.status}</Badge>
-              <span className="ml-auto text-[12px] text-ink-muted">
-                {formatDate(item.date)}
-              </span>
-            </div>
-            <h2 className="font-display text-[15.5px] font-bold text-ink">
-              {item.subject}
-            </h2>
-            <p className="mt-1.5 text-[13px] leading-relaxed text-ink-2">
-              {item.detail}
-            </p>
-            {item.response ? (
-              <div className="mt-3 rounded-xl border border-line bg-fill-2 p-3 text-[12.5px] text-ink-2">
-                <strong className="text-ink">School Response:</strong>{" "}
-                {item.response}
-              </div>
-            ) : null}
-          </article>
-        ))}
-      </div>
-
-      <Drawer
-        open={drawerOpen}
-        onClose={() => setDrawerOpen(false)}
-        title="Submit Feedback To School"
-        subtitle="Sent directly to your campus School Admin."
-        footer={
+    <>
+      <TcHead
+        v={v}
+        title="Feedback To School"
+        sub="Share feedback or raise concerns with school administration and track responses."
+        actions={
           <>
-            <Button variant="secondary" onClick={() => setDrawerOpen(false)}>
-              Cancel
-            </Button>
-            <Button id="sg-t-save-fb-btn" onClick={handleSubmit}>
+            <TcExportBtn onClick={exp} />
+            <button type="button" className="btn btn-sm" onClick={csv}>
+              <Icon name="download" size={14} />
+              CSV
+            </button>
+            <button type="button" className="btn btn-sm" onClick={pdf}>
+              <Icon name="file" size={14} />
+              PDF
+            </button>
+            <button type="button" className="btn btn-primary" onClick={() => open({ kind: "add-feedback" })}>
+              <Icon name="plus" size={14} />
               Submit Feedback
-            </Button>
+            </button>
           </>
         }
-      >
-        <div className="space-y-4">
-          <div>
-            <label
-              htmlFor="sg-tfb-type"
-              className="mb-1.5 block text-[12.5px] font-semibold text-ink-2"
-            >
-              Category
-            </label>
-            <select
-              id="sg-tfb-type"
-              value={type}
-              onChange={(e) =>
-                setType(e.target.value as TeacherFeedbackItem["type"])
-              }
-              className="sg-modal-input"
-            >
-              <option value="Suggestion">Suggestion</option>
-              <option value="Feedback">Feedback</option>
-              <option value="Complaint">Complaint</option>
-            </select>
-          </div>
-          <div>
-            <label
-              htmlFor="sg-tfb-subj"
-              className="mb-1.5 block text-[12.5px] font-semibold text-ink-2"
-            >
-              Subject
-            </label>
-            <input
-              id="sg-tfb-subj"
-              type="text"
-              value={subject}
-              onChange={(e) => setSubject(e.target.value)}
-              className="sg-modal-input"
-              placeholder="e.g. Whiteboard markers needed"
-            />
-          </div>
-          <div>
-            <label
-              htmlFor="sg-tfb-detail"
-              className="mb-1.5 block text-[12.5px] font-semibold text-ink-2"
-            >
-              Details
-            </label>
-            <textarea
-              id="sg-tfb-detail"
-              rows={4}
-              value={detail}
-              onChange={(e) => setDetail(e.target.value)}
-              placeholder="Describe your request or feedback…"
-              className="w-full rounded-[10px] border border-[#DDE3EC] bg-[#FBFCFE] p-3 text-[13.5px] text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15"
-            />
-          </div>
+      />
+      <div className="stats mb">
+        <StatClick title="Show all submissions" onClick={() => setUi({ myCf: "all" })}>
+          <TcStat label="Submitted" value={mine.length} sub="By you this session" />
+        </StatClick>
+        <StatClick title="Filter open submissions" onClick={() => setUi({ myCf: "Open" })}>
+          <TcStat label="Open" value={nOpen} sub={nRev ? `+ ${nRev} in review` : "Awaiting admin response"} />
+        </StatClick>
+        <StatClick title="Filter resolved submissions" onClick={() => setUi({ myCf: "Resolved" })}>
+          <TcStat label="Resolved" value={nRes} sub="Closed by administration" />
+        </StatClick>
+      </div>
+      <div className="card">
+        <div className="t-att-tb2">
+          <Segx
+            opts={[
+              ["all", `All (${mine.length})`],
+              ["Open", `Open (${nOpen})`],
+              ["In Review", `In Review (${nRev})`],
+              ["Resolved", `Resolved (${nRes})`],
+            ]}
+            cur={ui.myCf}
+            onPick={(x) => setUi({ myCf: x })}
+          />
+          <span className="sm muted">
+            <strong>{list.length}</strong> {list.length === 1 ? "item" : "items"}
+          </span>
         </div>
-      </Drawer>
-    </div>
+        <div className="t-att-tb1">
+          <select name="cat" aria-label="Filter by category" value={cat} onChange={(e) => setUi({ tFbCat: e.target.value })}>
+            {[["all", "All Categories"], ...cats.map((c) => [c, c])].map(([val, l]) => (
+              <option key={val} value={val}>
+                {l}
+              </option>
+            ))}
+          </select>
+          <div className="search">
+            <Icon name="search" size={15} />
+            <input type="search" placeholder="Search subject or ID…" value={ui.tFbQ || ""} aria-label="Search submissions" onChange={(e) => setUi({ tFbQ: e.target.value })} />
+          </div>
+          {hasFilter ? (
+            <button type="button" className="btn btn-sm btn-ghost" onClick={() => setUi({ myCf: "all", tFbCat: "all", tFbQ: "" })}>
+              <Icon name="x" size={13} />
+              Reset
+            </button>
+          ) : null}
+          <span className="grow" />
+          <span className="sm muted">Click any row to view responses</span>
+        </div>
+        <div className="table-wrap">
+          <table className="table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Date</th>
+                <th>Category</th>
+                <th>Subject And Summary</th>
+                <th>Replies</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {list.length ? (
+                list.map((c) => (
+                  <tr key={c.id} className="click" title="Click to view details & responses" onClick={() => open({ kind: "fb-view", id: c.id })}>
+                    <td className="mono strong nw">{c.id}</td>
+                    <td className="nw">{fdate(c.date)}</td>
+                    <td className="nw">
+                      <span className="chip">{c.category}</span>
+                    </td>
+                    <td>
+                      <div className="strong">{c.subject}</div>
+                      <div className="t-diary-snip">{c.body}</div>
+                    </td>
+                    <td className="nw">
+                      {c.thread.length ? (
+                        <>
+                          <span className="strong">{c.thread.length}</span> <span className="sm muted">{c.thread.length === 1 ? "reply" : "replies"}</span>
+                        </>
+                      ) : (
+                        <span className="muted">Pending</span>
+                      )}
+                    </td>
+                    <td className="nw">
+                      <TcBadge t={c.status} />
+                    </td>
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td colSpan={6}>
+                    <div className="empty-row">{ui.myCf === "all" && !hasFilter ? "You have not submitted any feedback yet." : "No submissions match this filter."}</div>
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </>
   );
 }

@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { DataTable, type Column } from "@/components/ui/DataTable";
 import { Drawer } from "@/components/ui/Drawer";
+import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 
 export function MyStudentsView() {
   const { students, examMarks } = useTeacher();
@@ -78,17 +79,18 @@ export function MyStudentsView() {
   ];
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="font-display text-[22px] font-bold tracking-tight text-ink sm:text-[24px]">
+    <div className="space-y-[18px]">
+      <div className="pb-[4px]">
+        <Breadcrumbs items={["Beaconwood Academy", "DHA Campus", "Teacher"]} />
+        <h1 className="font-display text-[26px] font-bold leading-[1.2] tracking-[-0.02em] text-ink">
           My Students
         </h1>
-        <p className="mt-1 text-[13.5px] text-ink-2">
+        <p className="mt-[6px] max-w-[760px] text-[14px] leading-[21px] text-[var(--text-2)]">
           Students assigned to your homeroom and teaching classes.
         </p>
       </div>
 
-      <div className="rounded-2xl border border-line bg-surface p-4 shadow-sg-xs">
+      <div className="rounded-[var(--card-radius)] border border-line bg-surface px-4 py-[14px] shadow-sg-xs">
         <div className="relative max-w-xs">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
           <input
@@ -101,7 +103,7 @@ export function MyStudentsView() {
         </div>
       </div>
 
-      <section className="rounded-2xl border border-line bg-surface p-5 shadow-sg-xs">
+      <section className="rounded-[var(--card-radius)] border border-line bg-surface px-[20px] py-[18px] shadow-sg-xs">
         <DataTable columns={columns} data={filtered} rowKey={(s) => s.id} />
       </section>
 

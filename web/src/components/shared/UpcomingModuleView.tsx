@@ -26,7 +26,7 @@ export function UpcomingModuleView({
 }) {
   const homeHref = ROLE_HOME_ROUTE[role];
   return (
-    <div className="rounded-2xl border border-line bg-surface p-8 text-center shadow-sg-xs">
+    <div className="rounded-[var(--card-radius)] border border-line bg-surface p-8 text-center shadow-sg-xs">
       <div className="mx-auto grid h-12 w-12 place-items-center rounded-xl bg-navy-soft text-navy">
         <Layers className="h-5 w-5" />
       </div>

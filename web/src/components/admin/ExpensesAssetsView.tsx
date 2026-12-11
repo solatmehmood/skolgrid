@@ -1,434 +1,301 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
-import { Plus } from "lucide-react";
-import {
-  useAdmin,
-  type CampusAsset,
-  type CampusExpense,
-} from "@/lib/services/adminStore";
-import {
-  downloadCSV,
-  exportPrintPDF,
-  formatDate,
-  formatPKR,
-} from "@/lib/utils/format";
-import { Badge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
-import { DataTable, type Column } from "@/components/ui/DataTable";
-import { DatePicker } from "@/components/ui/DatePicker";
-import { Drawer } from "@/components/ui/Drawer";
-import { ExportButtons } from "@/components/ui/ExportButtons";
-import { useToast } from "@/components/ui/ToastProvider";
+/**
+ * School Admin · Expenses & Assets — exact port of design P['ad-expenses'] + expRowsHTML().
+ * App expenses carry no type / vendor: every record is an operating expense (OpEx), vendor "—".
+ */
+
+import React from "react";
+import { Icon } from "@/components/design/Icon";
+import { Chart } from "@/components/design/kit";
+import { SER, SER_DIM, colChart, fdate, monthLabel, shortNum, tipAttr, tipHTML } from "@/lib/design/charts";
+import { downloadCSV, exportPrintPDF } from "@/lib/utils/format";
+import { designToast } from "@/lib/design/toasts";
+import { AdExportBtn, AdHead, AdStat, DateWrap, Segx, StatClick, dlCSV, money } from "@/components/admin/adKit";
+import { useAdminUi, useAdminView } from "@/components/admin/adminUi";
+import type { CampusExpense } from "@/lib/services/adminStore";
+
+const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+export const CAPEX_CATS = ["Furniture", "Computers & IT", "Lab Equipment", "Sports Equipment", "Vehicles", "Building Improvements"];
+export const CAT_IC: Record<string, string> = {
+  Electricity: "bolt", Internet: "wifi", "Kitchen & Supplies": "coffee", Water: "droplet", Stationery: "edit", "Maintenance & Repairs": "tool", "Transport Fuel": "truck",
+  Furniture: "box", "Computers & IT": "monitor", "Lab Equipment": "activity", "Sports Equipment": "flag", Vehicles: "truck", "Building Improvements": "building",
+};
+/** App expense → design shape. */
+export const expType = (_x: CampusExpense) => "OpEx" as "OpEx" | "CapEx";
 
 export function ExpensesAssetsView() {
-  const { expenses, assets, addExpense, addAsset } = useAdmin();
-  const { toast } = useToast();
-
-  const [tab, setTab] = useState<"expenses" | "assets">("expenses");
-  const [month, setMonth] = useState("");
-  const [drawerOpen, setDrawerOpen] = useState(false);
-
-  // Expense fields
-  const [expTitle, setExpTitle] = useState("");
-  const [expCat, setExpCat] = useState<CampusExpense["category"]>("Utilities");
-  const [expAmt, setExpAmt] = useState(15000);
-  const [expDate, setExpDate] = useState("2026-12-08");
-
-  // Asset fields
-  const [astName, setAstName] = useState("");
-  const [astCat, setAstCat] = useState<CampusAsset["category"]>("IT & Labs");
-  const [astQty, setAstQty] = useState(1);
-  const [astVal, setAstVal] = useState(50000);
-
-  const filteredExpenses = useMemo(
-    () => expenses.filter((e) => !month || e.month === month),
-    [expenses, month]
-  );
-
-  const handleSave = () => {
-    if (tab === "expenses") {
-      if (!expTitle.trim() || expAmt <= 0) {
-        toast("Enter a valid expense title and PKR amount.", "error");
-        return;
-      }
-      addExpense({
-        month: expDate.slice(0, 7),
-        date: expDate,
-        category: expCat,
-        title: expTitle.trim(),
-        amountPKR: expAmt,
-        status: "Paid",
-      });
-      setExpTitle("");
-      toast("Expense recorded.", "ok");
-    } else {
-      if (!astName.trim() || astVal <= 0) {
-        toast("Enter a valid asset name and PKR value.", "error");
-        return;
-      }
-      addAsset({
-        name: astName.trim(),
-        category: astCat,
-        qty: astQty,
-        valuePKR: astVal,
-        condition: "Good",
-      });
-      setAstName("");
-      toast("Asset added to register.", "ok");
-    }
-    setDrawerOpen(false);
+  const { open, ui: U, setUi } = useAdminUi();
+  const v = useAdminView();
+  const all = v.expenses;
+  const sum = (a: CampusExpense[]) => a.reduce((s, x) => s + x.amountPKR, 0);
+  const months = [...new Set(all.map((x) => x.date.slice(0, 7)))].sort();
+  const expType_ = U.expType || "all", expQ = U.expQ || "";
+  const M = U.expMonth && (U.expMonth === "all" || months.includes(U.expMonth)) ? U.expMonth : "all";
+  const inM = (x: CampusExpense) => M === "all" || x.date.startsWith(M);
+  const mLbl = M === "all" ? "session to date" : monthLabel(M);
+  const monthAll = all.filter(inM), opexM = monthAll.filter((x) => expType(x) === "OpEx"), capexM = monthAll.filter((x) => expType(x) === "CapEx");
+  const opexAll = all.filter((x) => expType(x) === "OpEx");
+  const q = expQ.trim().toLowerCase();
+  const list = all.filter((x) => (expType_ === "all" || expType(x) === expType_) && (M === "all" || x.date.startsWith(M)) && (!q || `${x.title} ${x.category} ${x.id}`.toLowerCase().includes(q)));
+  const scope = monthAll.filter((x) => expType_ === "all" || expType(x) === expType_);
+  const byCat: Record<string, number> = {};
+  scope.forEach((x) => (byCat[x.category] = (byCat[x.category] || 0) + x.amountPKR));
+  const cats = Object.entries(byCat).sort((a, b) => b[1] - a[1]).slice(0, 6), catMax = cats.length ? cats[0]![1] : 1, scopeSum = sum(scope) || 1;
+  const mOp = months.map((m) => [m, sum(opexAll.filter((x) => x.date.startsWith(m)))] as [string, number]);
+  let fourth: React.ReactNode;
+  if (M === "all") fourth = <AdStat label="Monthly OpEx average" value={money(sum(opexAll) / Math.max(1, new Set(opexAll.map((x) => x.date.slice(0, 7))).size))} sub="Session to date" />;
+  else {
+    const i = months.indexOf(M), prev = i > 0 ? months[i - 1]! : null, pv = prev ? sum(opexAll.filter((x) => x.date.startsWith(prev))) : 0, cv = sum(opexM);
+    fourth = (
+      <AdStat
+        label="Change vs previous month"
+        value={prev && pv ? `${cv >= pv ? "+" : "−"}${Math.abs(Math.round(((cv - pv) / pv) * 100))}%` : "—"}
+        sub={prev ? `OpEx ${money(pv)} in ${monthLabel(prev)}` : "First month of the session"}
+      />
+    );
+  }
+  const customMo = M !== "all" ? M : "";
+  const fList = all.filter((x) => (M === "all" || x.date.startsWith(M)) && (expType_ === "all" || expType(x) === expType_));
+  const exportCSV = () => {
+    downloadCSV(`ilmchain-expenses-${M}.csv`, [["Date", "Type", "Category", "Description", "Vendor", "Amount (PKR)"], ...fList.map((x) => [x.date, expType(x), x.category, x.title, "", x.amountPKR])]);
+    designToast(`Expenses report exported (${fList.length} records).`, "ok");
   };
-
-  const handleCSV = () => {
-    if (tab === "expenses") {
-      downloadCSV("skolgrid-expenses.csv", [
-        ["Date", "Category", "Title", "Amount (PKR)", "Status"],
-        ...filteredExpenses.map((e) => [
-          e.date,
-          e.category,
-          e.title,
-          e.amountPKR,
-          e.status,
-        ]),
-      ]);
-    } else {
-      downloadCSV("skolgrid-assets.csv", [
-        ["Asset", "Category", "Qty", "Value (PKR)", "Condition"],
-        ...assets.map((a) => [a.name, a.category, a.qty, a.valuePKR, a.condition]),
-      ]);
-    }
-    toast("CSV exported.", "ok");
-  };
-
-  const handlePDF = () => {
-    if (tab === "expenses") {
-      exportPrintPDF(
-        "Campus Expenses Register",
-        `Campus 1 — DHA · ${filteredExpenses.length} entries`,
-        ["Date", "Category", "Title", "Amount", "Status"],
-        filteredExpenses.map((e) => [
-          formatDate(e.date),
-          e.category,
-          e.title,
-          formatPKR(e.amountPKR),
-          e.status,
-        ])
-      );
-    } else {
-      exportPrintPDF(
-        "Campus Fixed Assets Register",
-        `Campus 1 — DHA · ${assets.length} asset groups`,
-        ["Asset", "Category", "Qty", "Value", "Condition"],
-        assets.map((a) => [
-          a.name,
-          a.category,
-          a.qty,
-          formatPKR(a.valuePKR),
-          a.condition,
-        ])
-      );
-    }
-  };
-
-  const expColumns: Column<CampusExpense>[] = [
-    {
-      key: "date",
-      header: "Date",
-      render: (e) => <span className="text-[12.5px] text-ink-2">{formatDate(e.date)}</span>,
-    },
-    {
-      key: "cat",
-      header: "Category",
-      render: (e) => <Badge tone="blue">{e.category}</Badge>,
-    },
-    {
-      key: "title",
-      header: "Description",
-      render: (e) => <span className="font-semibold text-ink">{e.title}</span>,
-    },
-    {
-      key: "amt",
-      header: "Amount (PKR)",
-      render: (e) => <span className="font-semibold text-ink">{formatPKR(e.amountPKR)}</span>,
-    },
-    {
-      key: "status",
-      header: "Status",
-      render: (e) => (
-        <Badge tone={e.status === "Paid" ? "green" : "amber"}>{e.status}</Badge>
-      ),
-    },
-  ];
-
-  const assetColumns: Column<CampusAsset>[] = [
-    {
-      key: "name",
-      header: "Asset",
-      render: (a) => <span className="font-semibold text-ink">{a.name}</span>,
-    },
-    {
-      key: "cat",
-      header: "Category",
-      render: (a) => <Badge tone="navy">{a.category}</Badge>,
-    },
-    {
-      key: "qty",
-      header: "Quantity",
-      render: (a) => <span className="font-mono font-semibold text-ink">{a.qty}</span>,
-    },
-    {
-      key: "val",
-      header: "Total Value (PKR)",
-      render: (a) => <span className="font-semibold text-ink">{formatPKR(a.valuePKR)}</span>,
-    },
-    {
-      key: "cond",
-      header: "Condition",
-      render: (a) => (
-        <Badge tone={a.condition === "Good" ? "green" : "amber"}>
-          {a.condition}
-        </Badge>
-      ),
-    },
-  ];
+  const exportPDF = () =>
+    exportPrintPDF(
+      "Expenses & Assets Report",
+      `${M === "all" ? "Full Session" : monthLabel(M)} · ${expType_ === "all" ? "OpEx & CapEx" : expType_}`,
+      ["Date", "Type", "Category", "Description", "Vendor", "Amount (PKR)"],
+      fList.map((x) => [fdate(x.date), expType(x), x.category, x.title, "", money(x.amountPKR)])
+    );
+  const exportAll = () =>
+    dlCSV(`expenses-${M}-${expType_}.csv`, [
+      ["ID", "Date", "Type", "Category", "Description", "Vendor", "Amount", "Method", "Invoice", "Asset tag"],
+      ...list.map((x) => [x.id, x.date, expType(x), x.category, x.title, "", x.amountPKR, "", "", ""]),
+    ]);
+  const typeLbl = expType_ === "all" ? "All records" : expType_ === "OpEx" ? "Operational expenses" : "Asset purchases";
+  const pickMonth = (m: string) => setUi({ expMonth: m || "all" });
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="font-display text-[22px] font-bold tracking-tight text-ink sm:text-[24px]">
-            Expenses &amp; Assets
-          </h1>
-          <p className="mt-1 text-[13.5px] text-ink-2">
-            Track monthly campus operational expenses and fixed assets in PKR.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <ExportButtons onCSV={handleCSV} onPDF={handlePDF} />
-          <Button onClick={() => setDrawerOpen(true)}>
-            <Plus className="h-4 w-4" />
-            {tab === "expenses" ? "Add Expense" : "Add Asset"}
-          </Button>
-        </div>
-      </div>
-
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface p-4 shadow-sg-xs">
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => setTab("expenses")}
-            className={`rounded-lg px-3 py-1.5 text-[12.5px] font-semibold transition ${
-              tab === "expenses"
-                ? "bg-navy text-white"
-                : "bg-fill-2 text-ink-2 hover:bg-fill"
-            }`}
-          >
-            Campus Expenses ({filteredExpenses.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => setTab("assets")}
-            className={`rounded-lg px-3 py-1.5 text-[12.5px] font-semibold transition ${
-              tab === "assets"
-                ? "bg-navy text-white"
-                : "bg-fill-2 text-ink-2 hover:bg-fill"
-            }`}
-          >
-            Fixed Assets ({assets.length})
-          </button>
-        </div>
-
-        {tab === "expenses" ? (
-          <DatePicker
-            mode="month"
-            value={month}
-            onChange={setMonth}
-            placeholder="Select Month"
-            ariaLabel="Filter expenses by month"
-          />
-        ) : null}
-      </div>
-
-      <section className="rounded-2xl border border-line bg-surface p-5 shadow-sg-xs">
-        {tab === "expenses" ? (
-          <DataTable
-            columns={expColumns}
-            data={filteredExpenses}
-            rowKey={(e) => e.id}
-            emptyText="No expenses recorded for this month."
-          />
-        ) : (
-          <DataTable
-            columns={assetColumns}
-            data={assets}
-            rowKey={(a) => a.id}
-          />
-        )}
-      </section>
-
-      <Drawer
-        open={drawerOpen}
-        onClose={() => setDrawerOpen(false)}
-        title={tab === "expenses" ? "Record Campus Expense" : "Add Fixed Asset"}
-        subtitle="Campus 1 — DHA financial register."
-        footer={
+    <>
+      <AdHead
+        school={v.school}
+        campus={v.campusName}
+        title="Expenses And Assets"
+        sub="Operational expenses (OpEx) and asset purchases (CapEx), recorded and reported separately."
+        actions={
           <>
-            <Button variant="secondary" onClick={() => setDrawerOpen(false)}>
-              Cancel
-            </Button>
-            <Button onClick={handleSave}>Save Entry</Button>
+            <AdExportBtn onClick={exportAll} />
+            <button type="button" className="btn" onClick={exportCSV}>
+              <Icon name="download" size={14} />
+              CSV
+            </button>
+            <button type="button" className="btn" onClick={exportPDF}>
+              <Icon name="file" size={14} />
+              PDF
+            </button>
+            <button className="btn btn-primary" onClick={() => open({ kind: "add-expense" })}>
+              <Icon name="plus" size={15} />
+              Record Expense / Asset
+            </button>
           </>
         }
-      >
-        {tab === "expenses" ? (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div className="sm:col-span-2">
-              <label
-                htmlFor="sg-exp-title"
-                className="mb-1.5 block text-[12.5px] font-semibold text-ink-2"
-              >
-                Expense Description
-              </label>
-              <input
-                id="sg-exp-title"
-                type="text"
-                value={expTitle}
-                onChange={(e) => setExpTitle(e.target.value)}
-                className="sg-modal-input"
-                placeholder="e.g. Lab Equipment Supplies"
-              />
-            </div>
+      />
+      <div className="card mb">
+        <div className="toolbar" style={{ flexWrap: "wrap", gap: 10 }}>
+          <Segx cur={months.slice(-3).includes(M) || M === "all" ? M : ""} onPick={pickMonth} opts={[["all", `All Session (${all.length})`], ...months.slice(-3).map((m) => [m, monthLabel(m)] as [string, string])]} />
+          <DateWrap type="month" title="Filter expenses by any specific month" ariaLabel="Filter expenses by month" width={148} value={customMo} label={customMo ? monthLabel(customMo) : "Select Month"} onChange={pickMonth} />
+          {M !== "all" ? (
+            <button type="button" className="btn btn-sm btn-ghost" onClick={() => pickMonth("")}>
+              <Icon name="x" size={13} />
+              All Months
+            </button>
+          ) : null}
+          <span className="grow" />
+          <span className="sm muted">
+            Showing: <strong>{mLbl}</strong> · {monthAll.length} record{monthAll.length === 1 ? "" : "s"}
+          </span>
+        </div>
+      </div>
+      <div className="stats">
+        <StatClick title="Filter Operational Expenses (OpEx)" onClick={() => setUi({ expType: "OpEx" })}>
+          <AdStat label="Operational expenses (OpEx)" value={money(sum(opexM))} sub={`${opexM.length} records · ${mLbl}`} />
+        </StatClick>
+        <StatClick title="Filter Asset Purchases (CapEx)" onClick={() => setUi({ expType: "CapEx" })}>
+          <AdStat label="Asset purchases (CapEx)" value={money(sum(capexM))} sub={`${capexM.length} assets · ${mLbl}`} />
+        </StatClick>
+        <StatClick title="Show all expenses and assets" onClick={() => setUi({ expType: "all" })}>
+          <AdStat label="Total spend" value={money(sum(monthAll))} sub={`All types · ${mLbl}`} />
+        </StatClick>
+        <StatClick title="View all months summary" onClick={() => setUi({ expMonth: "all", expType: "all" })}>
+          {fourth}
+        </StatClick>
+      </div>
+      <div className="grid-2 mb">
+        <div className="card">
+          <div className="card-head">
             <div>
-              <label
-                htmlFor="sg-exp-cat"
-                className="mb-1.5 block text-[12.5px] font-semibold text-ink-2"
-              >
-                Category
-              </label>
-              <select
-                id="sg-exp-cat"
-                value={expCat}
-                onChange={(e) =>
-                  setExpCat(e.target.value as CampusExpense["category"])
-                }
-                className="sg-modal-input"
-              >
-                <option value="Utilities">Utilities</option>
-                <option value="Maintenance">Maintenance</option>
-                <option value="Supplies">Supplies</option>
-                <option value="Events">Events</option>
-                <option value="Salaries">Salaries</option>
-              </select>
-            </div>
-            <div>
-              <label
-                htmlFor="sg-exp-date"
-                className="mb-1.5 block text-[12.5px] font-semibold text-ink-2"
-              >
-                Date
-              </label>
-              <input
-                id="sg-exp-date"
-                type="date"
-                value={expDate}
-                onChange={(e) => setExpDate(e.target.value)}
-                className="sg-modal-input"
-              />
-            </div>
-            <div className="sm:col-span-2">
-              <label
-                htmlFor="sg-exp-amt"
-                className="mb-1.5 block text-[12.5px] font-semibold text-ink-2"
-              >
-                Amount (PKR)
-              </label>
-              <input
-                id="sg-exp-amt"
-                type="number"
-                min={100}
-                step={500}
-                value={expAmt}
-                onChange={(e) => setExpAmt(Number(e.target.value))}
-                className="sg-modal-input font-mono"
-              />
+              <h3>
+                <span className="h-ic t-amber">
+                  <Icon name="layers" size={15} />
+                </span>
+                Spending by category
+              </h3>
+              <p>
+                {typeLbl} · {mLbl}
+              </p>
             </div>
           </div>
-        ) : (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div className="sm:col-span-2">
-              <label
-                htmlFor="sg-ast-name"
-                className="mb-1.5 block text-[12.5px] font-semibold text-ink-2"
-              >
-                Asset Name
-              </label>
-              <input
-                id="sg-ast-name"
-                type="text"
-                value={astName}
-                onChange={(e) => setAstName(e.target.value)}
-                className="sg-modal-input"
-                placeholder="e.g. Interactive Whiteboard"
-              />
-            </div>
+          <div className="card-body" style={{ paddingTop: 8, paddingBottom: 8 }}>
+            {cats.length ? (
+              cats.map(([c, val]) => {
+                const cx = CAPEX_CATS.includes(c);
+                return (
+                  <div
+                    className="cat-row"
+                    key={c}
+                    data-tip={tipHTML(c.replace(/&/g, "&amp;"), [["", cx ? "Asset purchases" : "Operating spend", money(val)], ["", "Share of total", `${Math.round((val / scopeSum) * 100)}%`], ["", "Records", String(scope.filter((x) => x.category === c).length)]])}
+                  >
+                    <span className={`h-ic ${cx ? "t-blue" : "t-amber"}`}>
+                      <Icon name={CAT_IC[c] || "receipt"} size={14} />
+                    </span>
+                    <span className="nw" style={{ overflow: "hidden", textOverflow: "ellipsis" }}>
+                      {c}
+                    </span>
+                    <span className="bar">
+                      <span style={{ width: `${(val / catMax) * 100}%`, background: cx ? "var(--blue)" : "var(--amber)" }} />
+                    </span>
+                    <span className="amt">
+                      {money(val)}
+                      <span>{Math.round((val / scopeSum) * 100)}%</span>
+                    </span>
+                  </div>
+                );
+              })
+            ) : (
+              <div className="empty-row">No {expType_ === "all" ? "" : `${expType_} `}records in {mLbl}.</div>
+            )}
+          </div>
+        </div>
+        <div className="card">
+          <div className="card-head">
             <div>
-              <label
-                htmlFor="sg-ast-cat"
-                className="mb-1.5 block text-[12.5px] font-semibold text-ink-2"
-              >
-                Category
-              </label>
-              <select
-                id="sg-ast-cat"
-                value={astCat}
-                onChange={(e) =>
-                  setAstCat(e.target.value as CampusAsset["category"])
-                }
-                className="sg-modal-input"
-              >
-                <option value="IT & Labs">IT &amp; Labs</option>
-                <option value="Furniture">Furniture</option>
-                <option value="Sports">Sports</option>
-                <option value="Facility">Facility</option>
-              </select>
-            </div>
-            <div>
-              <label
-                htmlFor="sg-ast-qty"
-                className="mb-1.5 block text-[12.5px] font-semibold text-ink-2"
-              >
-                Quantity
-              </label>
-              <input
-                id="sg-ast-qty"
-                type="number"
-                min={1}
-                value={astQty}
-                onChange={(e) => setAstQty(Number(e.target.value))}
-                className="sg-modal-input font-mono"
-              />
-            </div>
-            <div className="sm:col-span-2">
-              <label
-                htmlFor="sg-ast-val"
-                className="mb-1.5 block text-[12.5px] font-semibold text-ink-2"
-              >
-                Total Value (PKR)
-              </label>
-              <input
-                id="sg-ast-val"
-                type="number"
-                min={1000}
-                step={1000}
-                value={astVal}
-                onChange={(e) => setAstVal(Number(e.target.value))}
-                className="sg-modal-input font-mono"
-              />
+              <h3>
+                <span className="h-ic t-navy">
+                  <Icon name="chart" size={15} />
+                </span>
+                Monthly operating spend
+              </h3>
+              <p>OpEx by month · click a bar to view that month</p>
             </div>
           </div>
-        )}
-      </Drawer>
-    </div>
+          <div className="card-body">
+            <Chart
+              svg={colChart({
+                labels: mOp.map(([m]) => MON[+m.slice(5) - 1]!),
+                series: [{ name: "OpEx", color: SER.a, data: mOp.map((x) => x[1]) }],
+                fmt: money,
+                barColor: (i) => (M === "all" || mOp[i]![0] === M ? SER.a : SER_DIM),
+                hitAttrs: (i) => `data-exp-month="${mOp[i]![0]}" style="cursor:pointer"`,
+                tips: (i) => tipAttr(monthLabel(mOp[i]![0]), [[SER.a, "Operating spend", money(mOp[i]![1])], ["", "Records", String(opexAll.filter((x) => x.date.startsWith(mOp[i]![0])).length)], ["", "Click", "View this month"]]),
+                valueLabels: (i) => shortNum(mOp[i]![1]),
+                aria: "Operating expenses by month",
+              })}
+              onClick={(e) => {
+                const m = (e.target as Element).closest?.("[data-exp-month]")?.getAttribute("data-exp-month");
+                if (m) pickMonth(m);
+              }}
+            />
+          </div>
+        </div>
+      </div>
+      <div className="card">
+        <div className="toolbar">
+          <Segx
+            cur={expType_}
+            onPick={(x) => setUi({ expType: x })}
+            opts={[
+              ["all", <><Icon name="layers" size={13} />All</>],
+              ["OpEx", <><Icon name="bolt" size={13} />OpEx</>],
+              ["CapEx", <><Icon name="box" size={13} />Asset / CapEx</>],
+            ]}
+          />
+          <span className="chip accent">
+            <Icon name="calendar" size={12} />
+            {" "}
+            {M === "all" ? "All months" : monthLabel(M)}
+          </span>
+          <div className="search">
+            <Icon name="search" size={15} />
+            <input type="search" placeholder="Search vendor, item or tag" value={expQ} onChange={(e) => setUi({ expQ: e.target.value })} aria-label="Search expenses" />
+          </div>
+          <span className="grow" />
+          <span className="sm muted" id="exp-count">
+            {list.length} records · <strong className="sec">{money(sum(list))}</strong>
+          </span>
+        </div>
+        <div className="table-wrap">
+          <table className="table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Category</th>
+                <th>Description</th>
+                <th>Vendor</th>
+                <th>Type</th>
+                <th className="r">Amount</th>
+              </tr>
+            </thead>
+            <tbody id="exp-body">
+              {list.length ? (
+                list.map((x) => {
+                  const cx = expType(x) === "CapEx";
+                  return (
+                    <tr className="clickable" key={x.id} onClick={() => open({ kind: "expense", id: x.id })}>
+                      <td className="nw">
+                        {fdate(x.date)}
+                        <div className="cell-sub mono">{x.id}</div>
+                      </td>
+                      <td>
+                        <div className="cat-cell">
+                          <span className={`h-ic ${cx ? "t-blue" : "t-amber"}`}>
+                            <Icon name={CAT_IC[x.category] || "receipt"} size={14} />
+                          </span>
+                          <span>{x.category}</span>
+                        </div>
+                      </td>
+                      <td>
+                        <div>{x.title}</div>
+                      </td>
+                      <td className="sec">—</td>
+                      <td>
+                        {cx ? (
+                          <span className="tag capex">
+                            <Icon name="box" size={12} />
+                            {" "}CapEx
+                          </span>
+                        ) : (
+                          <span className="tag">
+                            <Icon name="bolt" size={12} />
+                            {" "}OpEx
+                          </span>
+                        )}
+                      </td>
+                      <td className="r nw strong">{money(x.amountPKR)}</td>
+                    </tr>
+                  );
+                })
+              ) : (
+                <tr>
+                  <td colSpan={6}>
+                    <div className="empty-row">No records match these filters.</div>
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </>
   );
 }

@@ -94,7 +94,7 @@ export function renderNotificationTemplate(
   schoolName: string,
   payload: Record<string, unknown>
 ): RenderedNotification {
-  const safeSchool = schoolName || "SkolGrid School";
+  const safeSchool = schoolName || "Ilmchain School";
   let subject = "";
   let text = "";
 
@@ -102,10 +102,10 @@ export function renderNotificationTemplate(
     case "credentials": {
       const name = str(payload, "recipientName", "User");
       const role = str(payload, "roleLabel", "Member");
-      const loginUrl = str(payload, "loginUrl", "https://skolgrid.com/login");
+      const loginUrl = str(payload, "loginUrl", "https://ilmchain.com/login");
       const email = str(payload, "email");
       const tempPassword = str(payload, "tempPassword", "(set via portal)");
-      subject = `Welcome to ${safeSchool} — Your SkolGrid Login Credentials`;
+      subject = `Welcome to ${safeSchool} — Your Ilmchain Login Credentials`;
       text = `Assalam-o-Alaikum ${name},\nYour ${role} account for ${safeSchool} is ready.\nLogin URL: ${loginUrl}\nEmail: ${email}\nTemporary Password: ${tempPassword}\nPlease change your password on first login.`;
       break;
     }
@@ -167,7 +167,7 @@ export function renderNotificationTemplate(
     <div style="font-weight:700;font-size:16px;color:#162B4D;margin-bottom:12px">${escapeHtml(safeSchool)}</div>
     <p style="white-space:pre-line;line-height:1.6;margin:0;font-size:14px">${escapeHtml(text)}</p>
     <hr style="border:none;border-top:1px solid #E2E8F0;margin:20px 0 12px" />
-    <div style="font-size:11px;color:#64748B">Sent via SkolGrid Campus Platform</div>
+    <div style="font-size:11px;color:#64748B">Sent via Ilmchain Campus Platform</div>
   </div>`;
 
   return { subject, text, html };
@@ -177,11 +177,11 @@ function parseFromAddress(raw: string): { name: string; email: string; formatted
   const trimmed = raw.trim().replace(/^["']|["']$/g, "");
   const match = trimmed.match(/^(.*?)\s*<([^>]+)>$/);
   if (match) {
-    const name = match[1].trim() || "SkolGrid";
+    const name = match[1].trim() || "Ilmchain";
     const email = match[2].trim();
     return { name, email, formatted: `${name} <${email}>` };
   }
-  return { name: "SkolGrid", email: trimmed || "no-reply@skolgrid.com", formatted: trimmed || "no-reply@skolgrid.com" };
+  return { name: "Ilmchain", email: trimmed || "no-reply@ilmchain.com", formatted: trimmed || "no-reply@ilmchain.com" };
 }
 
 export async function sendEmailNotification(params: {
@@ -193,7 +193,7 @@ export async function sendEmailNotification(params: {
   const fromParsed = parseFromAddress(
     process.env.NOTIFY_FROM_EMAIL?.trim() ||
       process.env.EMAIL_FROM?.trim() ||
-      "SkolGrid <no-reply@skolgrid.com>"
+      "Ilmchain <no-reply@ilmchain.com>"
   );
   const resendKey = process.env.RESEND_API_KEY?.trim();
   const brevoKey = process.env.BREVO_API_KEY?.trim();

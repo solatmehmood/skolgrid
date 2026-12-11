@@ -1,355 +1,383 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
-import { ChevronRight, Search } from "lucide-react";
-import {
-  challanBalance,
-  challanTotal,
-  useAccountant,
-} from "@/lib/services/accountantStore";
-import { downloadCSV, exportPrintPDF, formatPKR } from "@/lib/utils/format";
-import { Badge, type BadgeTone } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
-import { DataTable, type Column } from "@/components/ui/DataTable";
-import { DatePicker } from "@/components/ui/DatePicker";
-import { ExportButtons } from "@/components/ui/ExportButtons";
-import { useToast } from "@/components/ui/ToastProvider";
+/**
+ * Accountant Class Fees — exact port of design P['ac-classes'] (accountant-locked.html):
+ * directory of all classes (ui.acView 'directory') and the per-class fee sheet (ui.acView 'sheet').
+ */
 
-interface ClassSummaryRow {
-  className: string;
-  studentsCount: number;
-  billed: number;
-  collected: number;
-  balance: number;
-  rate: number;
-}
-
-interface ClassStudentRow {
-  studentId: string;
-  name: string;
-  roll: number;
-  challanId: string;
-  total: number;
-  paid: number;
-  balance: number;
-  status: "Paid" | "Partial" | "Unpaid" | "Overdue" | "Not Issued";
-}
-
-const ST_TONE: Record<ClassStudentRow["status"], BadgeTone> = {
-  Paid: "green",
-  Partial: "amber",
-  Unpaid: "blue",
-  Overdue: "red",
-  "Not Issued": "gray",
-};
+import React from "react";
+import { useRouter } from "next/navigation";
+import { Icon } from "@/components/design/Icon";
+import { Badge, Tween } from "@/components/design/kit";
+import { fdate, monthLabel } from "@/lib/design/charts";
+import { designToast } from "@/lib/design/toasts";
+import { AcHead, AdExportBtn, AdStat, DateWrap, Person, Segx, StatClick, fshort, money, pf, runExport, sgCSV, sgPDF, acClassRows } from "@/components/accountant/acKit";
+import { cBal, cTotal, FEE_K, feeSt, pad2, useAcUi, useAcView } from "@/components/accountant/acUi";
+import { dlCSV } from "@/components/admin/adKit";
 
 export function ClassFeesView() {
-  const { students, challans, recordPayment } = useAccountant();
-  const { toast } = useToast();
+  const router = useRouter();
+  const v = useAcView();
+  const { ui, setUi, open, guard, log, acLog } = useAcUi();
+  const cls = v.classLabels;
+  const acCls = cls.includes(ui.acCls) ? ui.acCls : cls[0] ?? "";
+  const month = ui.acMonth || v.curMonth;
+  const allStats = cls.map((c) => ({ cls: c, ...v.clsFee(c, month) }));
+  const monthPicker = (
+    <DateWrap type="month" title="Select any voucher month" ariaLabel="Voucher month" width={148} value={month} label={monthLabel(month)} onChange={(x) => setUi({ acMonth: x || v.curMonth, acSt: "all" })} />
+  );
+  const exportBtn = <AdExportBtn onClick={() => runExport("acclass", v, ui, log)} />;
+  const openSheet = (c: string) => setUi({ acCls: c, acView: "sheet", acSt: "all" });
 
-  const [month, setMonth] = useState("2026-12");
-  const [query, setQuery] = useState("");
-  const [selectedClass, setSelectedClass] = useState<string | null>(null);
-
-  const classRows = useMemo<ClassSummaryRow[]>(() => {
-    const clsNames = Array.from(new Set(students.map((s) => s.className)));
-    const q = query.trim().toLowerCase();
-    return clsNames
-      .filter((c) => !q || c.toLowerCase().includes(q))
-      .map((className) => {
-        const clsStudents = students.filter((s) => s.className === className);
-        const ids = new Set(clsStudents.map((s) => s.id));
-        const clsCh = challans.filter(
-          (c) => (!month || c.month === month) && ids.has(c.student_id)
-        );
-        const billed = clsCh.reduce((a, c) => a + challanTotal(c), 0);
-        const collected = clsCh.reduce(
-          (a, c) => a + Math.min(c.paid, challanTotal(c)),
-          0
-        );
-        const balance = clsCh.reduce((a, c) => a + challanBalance(c), 0);
-        const rate = billed > 0 ? Math.round((collected / billed) * 100) : 0;
-        return {
-          className,
-          studentsCount: clsStudents.length,
-          billed,
-          collected,
-          balance,
-          rate,
-        };
-      });
-  }, [challans, month, query, students]);
-
-  const studentRows = useMemo<ClassStudentRow[]>(() => {
-    if (!selectedClass) return [];
-    return students
-      .filter((s) => s.className === selectedClass)
-      .map((s) => {
-        const ch = challans.find(
-          (c) => c.student_id === s.id && (!month || c.month === month)
-        );
-        return {
-          studentId: s.id,
-          name: s.name,
-          roll: s.roll,
-          challanId: ch?.id ?? "—",
-          total: ch ? challanTotal(ch) : 0,
-          paid: ch?.paid ?? 0,
-          balance: ch ? challanBalance(ch) : 0,
-          status: ch?.status ?? "Not Issued",
-        };
-      });
-  }, [challans, month, selectedClass, students]);
-
-  const handleCSV = () => {
-    if (!selectedClass) {
-      downloadCSV("skolgrid-class-fees.csv", [
-        ["Class", "Students", "Billed (PKR)", "Collected (PKR)", "Balance (PKR)", "Rate (%)"],
-        ...classRows.map((r) => [
-          r.className,
-          r.studentsCount,
-          r.billed,
-          r.collected,
-          r.balance,
-          r.rate,
-        ]),
-      ]);
-    } else {
-      downloadCSV(`skolgrid-${selectedClass}-fees.csv`, [
-        ["Roll", "Student", "Challan", "Total (PKR)", "Paid (PKR)", "Balance (PKR)", "Status"],
-        ...studentRows.map((r) => [
-          r.roll,
-          r.name,
-          r.challanId,
-          r.total,
-          r.paid,
-          r.balance,
-          r.status,
-        ]),
-      ]);
-    }
-    toast("Class Fees CSV exported.", "ok");
-  };
-
-  const handlePDF = () => {
-    if (!selectedClass) {
-      exportPrintPDF(
-        "Class Fees Directory",
-        `Campus 1 — DHA · ${month || "All Months"}`,
-        ["Class", "Students", "Billed", "Collected", "Balance", "Rate"],
-        classRows.map((r) => [
-          r.className,
-          r.studentsCount,
-          formatPKR(r.billed),
-          formatPKR(r.collected),
-          formatPKR(r.balance),
-          `${r.rate}%`,
-        ])
+  if (ui.acView !== "sheet") {
+    const totBilled = allStats.reduce((a, x) => a + x.billed, 0), totGot = allStats.reduce((a, x) => a + x.got, 0), totBal = allStats.reduce((a, x) => a + x.bal, 0), totOd = allStats.reduce((a, x) => a + x.overdue, 0);
+    const clsQ = ui.acClsQ.trim().toLowerCase();
+    const filteredCls = allStats.filter((x) => !clsQ || x.cls.toLowerCase().includes(clsQ));
+    const dirCSV = () =>
+      sgCSV(
+        `ilmchain-class-fees-${month}.csv`,
+        [["Class", "Students", "Vouchers", "Billed (PKR)", "Collected (PKR)", "Balance Due (PKR)", "Collection %", "Overdue"], ...allStats.map((x) => [x.cls, x.kids.length, `${x.issued}/${x.kids.length}`, x.billed, x.got, x.bal, `${Math.round(x.rate)}%`, x.overdue])],
+        "All-classes fee summary exported (CSV)."
       );
-    } else {
-      exportPrintPDF(
-        `Class Fees · ${selectedClass}`,
-        `Campus 1 — DHA · ${month || "All Months"}`,
-        ["Roll", "Student", "Challan", "Total", "Paid", "Balance", "Status"],
-        studentRows.map((r) => [
-          `#${r.roll}`,
-          r.name,
-          r.challanId,
-          formatPKR(r.total),
-          formatPKR(r.paid),
-          formatPKR(r.balance),
-          r.status,
-        ])
-      );
-    }
-  };
-
-  const level1Cols: Column<ClassSummaryRow>[] = [
-    {
-      key: "cls",
-      header: "Class",
-      render: (r) => <span className="font-semibold text-ink">{r.className}</span>,
-    },
-    {
-      key: "stu",
-      header: "Students",
-      render: (r) => <span className="font-semibold text-ink">{r.studentsCount}</span>,
-    },
-    {
-      key: "billed",
-      header: "Billed (PKR)",
-      render: (r) => <span className="font-semibold text-ink">{formatPKR(r.billed)}</span>,
-    },
-    {
-      key: "got",
-      header: "Collected (PKR)",
-      render: (r) => <span className="font-bold text-emerald-700">{formatPKR(r.collected)}</span>,
-    },
-    {
-      key: "bal",
-      header: "Pending",
-      render: (r) => <span className="font-semibold text-amber-700">{formatPKR(r.balance)}</span>,
-    },
-    {
-      key: "rate",
-      header: "Rate",
-      render: (r) => <Badge tone={r.rate >= 90 ? "green" : "blue"}>{r.rate}%</Badge>,
-    },
-    {
-      key: "open",
-      header: "Drill Down",
-      render: (r) => (
-        <Button
-          size="sm"
-          variant="secondary"
-          onClick={() => setSelectedClass(r.className)}
-        >
-          Open Class
-        </Button>
-      ),
-    },
-  ];
-
-  const level2Cols: Column<ClassStudentRow>[] = [
-    {
-      key: "roll",
-      header: "Roll",
-      render: (r) => <span className="font-mono font-semibold text-ink">#{r.roll}</span>,
-    },
-    {
-      key: "name",
-      header: "Student",
-      render: (r) => <span className="font-semibold text-ink">{r.name}</span>,
-    },
-    {
-      key: "ch",
-      header: "Challan",
-      render: (r) => <span className="font-mono text-[12px] text-ink-2">{r.challanId}</span>,
-    },
-    {
-      key: "tot",
-      header: "Payable",
-      render: (r) => <span className="font-semibold text-ink">{formatPKR(r.total)}</span>,
-    },
-    {
-      key: "paid",
-      header: "Paid",
-      render: (r) => <span className="font-semibold text-emerald-700">{formatPKR(r.paid)}</span>,
-    },
-    {
-      key: "bal",
-      header: "Balance",
-      render: (r) => <span className="font-semibold text-amber-700">{formatPKR(r.balance)}</span>,
-    },
-    {
-      key: "st",
-      header: "Status",
-      render: (r) => <Badge tone={ST_TONE[r.status]}>{r.status}</Badge>,
-    },
-    {
-      key: "act",
-      header: "Quick Collect",
-      render: (r) =>
-        r.balance > 0 && r.challanId !== "—" ? (
-          <Button
-            size="sm"
-            onClick={() => {
-              recordPayment({
-                challan_id: r.challanId,
-                amount: r.balance,
-                method: "Cash",
-                date: "2026-12-08",
-              });
-              toast(`Collected ${formatPKR(r.balance)} from ${r.name}.`, "ok");
-            }}
-          >
-            Mark Paid
-          </Button>
-        ) : (
-          <span className="text-[12px] text-ink-muted">Settled</span>
-        ),
-    },
-  ];
-
-  return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <div className="mb-1.5 flex items-center gap-1.5 text-[12.5px] font-semibold">
-            <button
-              type="button"
-              onClick={() => setSelectedClass(null)}
-              className={`rounded-md px-2 py-0.5 transition ${
-                !selectedClass
-                  ? "bg-navy-soft text-navy"
-                  : "text-brand hover:bg-brand-soft"
-              }`}
-            >
-              All Classes
-            </button>
-            {selectedClass ? (
-              <>
-                <ChevronRight className="h-3.5 w-3.5 text-ink-muted" />
-                <span className="rounded-md bg-navy-soft px-2 py-0.5 text-navy">
-                  {selectedClass}
-                </span>
-              </>
-            ) : null}
-          </div>
-          <h1 className="font-display text-[22px] font-bold tracking-tight text-ink sm:text-[24px]">
-            {selectedClass ? `Class Fees · ${selectedClass}` : "Class Fees"}
-          </h1>
-          <p className="mt-1 text-[13.5px] text-ink-2">
-            {selectedClass
-              ? "Level 2 — Student-by-student fee status and instant collection."
-              : "Level 1 — Scalable class-wise fee summary; open any class to inspect students."}
-          </p>
+    const dirPDF = () =>
+      sgPDF(v, "All Classes Fee Summary", `${monthLabel(month)} · ${cls.length} classes`, ["Class", "Students", "Vouchers", "Billed", "Collected", "Balance Due", "Collection %", "Overdue"], allStats.map((x) => [x.cls, x.kids.length, `${x.issued}/${x.kids.length}`, money(x.billed), money(x.got), money(x.bal), `${Math.round(x.rate)}%`, x.overdue]));
+    return (
+      <>
+        <AcHead
+          v={v}
+          title="Class Fees"
+          sub={pf(`Overview of all ${cls.length} classes for ${monthLabel(month)} — click any class to manage student vouchers and collections.`)}
+          actions={
+            <>
+              {exportBtn}
+              {monthPicker}
+              <button type="button" className="btn" onClick={dirCSV}>
+                <Icon name="download" size={14} />
+                CSV
+              </button>
+              <button type="button" className="btn" onClick={dirPDF}>
+                <Icon name="file" size={14} />
+                PDF
+              </button>
+            </>
+          }
+        />
+        <div className="stats mb">
+          <StatClick onClick={() => setUi({ acClsQ: "" })}>
+            <AdStat label="Total billed" value={money(totBilled)} sub={pf(`${cls.length} classes · ${monthLabel(month)}`)} />
+          </StatClick>
+          <StatClick onClick={() => router.push("/accountant/collections")}>
+            <AdStat label="Total collected" value={money(totGot)} sub={`${totBilled ? Math.round((totGot / totBilled) * 100) : 0}% collected overall`} />
+          </StatClick>
+          <StatClick onClick={() => router.push("/accountant/challans")}>
+            <AdStat label="Total due" value={money(totBal)} sub="Pending across all classes" />
+          </StatClick>
+          <StatClick onClick={() => router.push("/accountant/defaulters")}>
+            <AdStat label="Overdue students" value={<Tween k="ac-all-od" val={totOd} />} sub={totOd ? "Click to open Defaulters" : "None overdue"} />
+          </StatClick>
         </div>
+        <div className="card">
+          <div className="toolbar" style={{ flexWrap: "wrap", gap: 10 }}>
+            <div className="search">
+              <Icon name="search" size={15} />
+              <input type="search" placeholder="Search class or section…" value={ui.acClsQ} onChange={(e) => setUi({ acClsQ: e.target.value })} aria-label="Search classes" />
+            </div>
+            {clsQ ? (
+              <button type="button" className="btn btn-sm btn-ghost" onClick={() => setUi({ acClsQ: "" })}>
+                <Icon name="x" size={13} />
+                Clear
+              </button>
+            ) : null}
+            <span className="grow" />
+            <span className="sm muted">{pf(`${filteredCls.length} of ${cls.length} classes · ${monthLabel(month)}`)}</span>
+          </div>
+          <div className="table-wrap">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>Class</th>
+                  <th>Students</th>
+                  <th>Vouchers</th>
+                  <th>Billed</th>
+                  <th>Collected</th>
+                  <th>Balance Due</th>
+                  <th>Progress</th>
+                  <th>Overdue</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredCls.length ? (
+                  filteredCls.map((x) => (
+                    <tr className="click" key={x.cls} onClick={() => openSheet(x.cls)}>
+                      <td className="strong">{x.cls}</td>
+                      <td className="num">{x.kids.length}</td>
+                      <td className="num">
+                        {x.issued}/{x.kids.length}
+                      </td>
+                      <td className="num">{money(x.billed)}</td>
+                      <td className="num" style={{ color: "var(--emerald)" }}>
+                        {money(x.got)}
+                      </td>
+                      <td className="num strong">{x.bal ? money(x.bal) : "—"}</td>
+                      <td>
+                        <div className="cap">
+                          <span className="strong num">{Math.round(x.rate)}%</span>
+                          <span className="bar">
+                            <span style={{ width: `${x.rate}%` }} />
+                          </span>
+                        </div>
+                      </td>
+                      <td>
+                        {x.overdue ? (
+                          <span className="pill st-Locked" style={{ height: 22, fontSize: "11.5px" }}>
+                            {x.overdue}
+                          </span>
+                        ) : (
+                          <span className="muted">0</span>
+                        )}
+                      </td>
+                      <td>
+                        <button
+                          type="button"
+                          className="btn btn-sm"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            openSheet(x.cls);
+                          }}
+                        >
+                          Open <Icon name="arrow" size={13} />
+                        </button>
+                      </td>
+                    </tr>
+                  ))
+                ) : (
+                  <tr>
+                    <td colSpan={9}>
+                      <div className="empty-row">No classes match your search.</div>
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </>
+    );
+  }
 
-        <div className="flex flex-wrap items-center gap-2">
-          <DatePicker
-            mode="month"
-            value={month}
-            onChange={setMonth}
-            placeholder="Select Month"
-            ariaLabel="Filter Class Fees by Month"
-          />
-          <ExportButtons onCSV={handleCSV} onPDF={handlePDF} />
+  /* ---------- fee sheet ---------- */
+  const f = v.clsFee(acCls, month), missing = f.kids.length - f.issued;
+  const cnt = (st: string) => f.kids.filter((_, i) => feeSt(f.ch[i]) === st).length;
+  const unpaid = f.ch.filter((c) => c && cBal(c) > 0).length;
+  const q = ui.acQ.trim().toLowerCase();
+  const rows = f.kids
+    .map((s, i) => ({ s, c: f.ch[i], st: feeSt(f.ch[i]) }))
+    .filter((r) => (ui.acSt === "all" || r.st === ui.acSt) && (!q || `${r.s.name} ${r.s.id} ${r.s.guardianName} ${r.c?.id || ""}`.toLowerCase().includes(q)));
+  const remind = (sid: string) => {
+    if (!guard()) return;
+    const s = v.stu(sid);
+    if (!s) return;
+    v.markReminded(s.id);
+    acLog("remind", `Reminder sent to ${s.guardianName}`, `${s.name} · ${s.className} · WhatsApp and email`);
+    designToast(`Reminder sent to ${s.guardianName} by WhatsApp and email.`, "ok");
+  };
+  const remindClass = () => {
+    if (!guard()) return;
+    const un = f.kids.filter((_, i) => f.ch[i] && cBal(f.ch[i]!) > 0);
+    un.forEach((s) => v.markReminded(s.id));
+    acLog("remind", `${un.length} payment reminders sent · ${acCls}`, `${monthLabel(month)} vouchers · WhatsApp and email to guardians`);
+    designToast(`${un.length} reminders sent`, "ok", `${acCls} · guardians with an unpaid ${monthLabel(month)} voucher were sent WhatsApp and email.`);
+  };
+  const genOne = (sid: string) => {
+    if (!guard()) return;
+    const s = v.stu(sid);
+    if (!s || v.challans.some((c) => c.student_id === s.id && c.month === month)) return;
+    // The app store generates vouchers per grade only; vouchers already issued are skipped.
+    v.generateBulkChallans({ month, dueDate: `${month}-10`, grades: [s.className.split("-")[0]!], applyDiscounts: true });
+    designToast("Voucher generated", "ok", `${s.name} · ${monthLabel(month)} · due ${fdate(`${month}-10`)}.`);
+  };
+  const clsPDF = () =>
+    sgPDF(v, `Class Fee Sheet · ${acCls}`, pf(`${monthLabel(month)} · ${f.kids.length} students`), ["Roll", "Student", "Voucher", "Amount", "Paid", "Balance", "Status"], f.kids.map((s, i) => {
+      const c = f.ch[i];
+      return [pad2(s.roll), s.name, c ? c.id : "—", c ? money(cTotal(c)) : "—", c ? money(c.paid) : "—", c ? money(cBal(c)) : "—", feeSt(c)];
+    }));
+  return (
+    <>
+      <div className="page-head">
+        <div>
+          <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8, flexWrap: "wrap" }}>
+            <button type="button" className="btn btn-sm" onClick={() => setUi({ acView: "directory" })}>
+              ← All Classes
+            </button>
+            <select className="input" style={{ width: "auto", minWidth: 190, height: 32, fontWeight: 600 }} value={acCls} onChange={(e) => setUi({ acCls: e.target.value, acSt: "all" })} aria-label="Switch class">
+              {allStats.map((x) => (
+                <option key={x.cls} value={x.cls}>
+                  {x.cls} ({Math.round(x.rate)}%)
+                </option>
+              ))}
+            </select>
+            {monthPicker}
+          </div>
+          <h1>{acCls} · Fee Sheet</h1>
+          <p>{pf(`${f.kids.length} students · ${monthLabel(month)} voucher status and collections.`)}</p>
+        </div>
+        <div className="page-actions" style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+          {exportBtn}
+          <button type="button" className="btn" onClick={() => dlCSV(`class-fees-${acCls}-${month}.csv`, acClassRows(v, [acCls], month))}>
+            <Icon name="download" size={14} />
+            CSV
+          </button>
+          <button type="button" className="btn" onClick={clsPDF}>
+            <Icon name="file" size={14} />
+            PDF
+          </button>
+          {missing ? (
+            <button type="button" className="btn btn-primary" onClick={() => open({ kind: "gen-class" })}>
+              <Icon name="file" size={15} />
+              {pf(`Generate ${missing} voucher${missing > 1 ? "s" : ""}`)}
+            </button>
+          ) : (
+            <span className="chip ok-chip">
+              <Icon name="check" size={13} />
+              {" "}All vouchers generated
+            </span>
+          )}
         </div>
       </div>
-
-      {!selectedClass ? (
-        <>
-          <div className="rounded-2xl border border-line bg-surface p-4 shadow-sg-xs">
-            <div className="relative max-w-xs">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
-              <input
-                type="search"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search class…"
-                className="h-9 w-full rounded-lg border border-line-2 bg-fill-2 pl-9 pr-3 text-[13px] text-ink focus:border-brand focus:bg-surface focus:outline-none"
-              />
-            </div>
-          </div>
-
-          <section className="rounded-2xl border border-line bg-surface p-5 shadow-sg-xs">
-            <DataTable
-              columns={level1Cols}
-              data={classRows}
-              rowKey={(r) => r.className}
-            />
-          </section>
-        </>
-      ) : (
-        <section className="rounded-2xl border border-line bg-surface p-5 shadow-sg-xs">
-          <DataTable
-            columns={level2Cols}
-            data={studentRows}
-            rowKey={(r) => r.studentId}
+      <div className="stats mb">
+        <StatClick onClick={() => setUi({ acSt: "all" })}>
+          <AdStat label="Billed" value={money(f.billed)} sub={pf(`${f.issued} of ${f.kids.length} vouchers · ${monthLabel(month)}`)} />
+        </StatClick>
+        <StatClick onClick={() => setUi({ acSt: "Paid" })}>
+          <AdStat label="Collected" value={money(f.got)} sub={`${Math.round(f.rate)}% of billed · ${cnt("Paid")} fully paid`} />
+        </StatClick>
+        <StatClick onClick={() => setUi({ acSt: "Due" })}>
+          <AdStat label="Still due" value={money(f.bal)} sub={`${cnt("Partial")} partial · ${cnt("Due")} due`} />
+        </StatClick>
+        <StatClick onClick={() => setUi({ acSt: "Overdue" })}>
+          <AdStat label="Overdue" value={<Tween k="ac-cod" val={f.overdue} />} sub={f.overdue ? "Past the due date" : "None overdue"} />
+        </StatClick>
+      </div>
+      <div className="card">
+        <div className="toolbar" style={{ flexWrap: "wrap", gap: 8 }}>
+          <Segx
+            opts={[["all", `All (${f.kids.length})`], ...["Paid", "Partial", "Due", "Overdue", "No voucher"].filter((s) => cnt(s)).map((s) => [s, `${s} (${cnt(s)})`] as [string, string])]}
+            cur={ui.acSt}
+            onPick={(x) => setUi({ acSt: x })}
           />
-        </section>
-      )}
-    </div>
+          <div className="search">
+            <Icon name="search" size={15} />
+            <input type="search" placeholder="Search student, guardian or voucher" value={ui.acQ} onChange={(e) => setUi({ acQ: e.target.value })} aria-label="Search students" />
+          </div>
+          <span className="grow" />
+          {f.issued ? (
+            <button className="btn btn-sm" onClick={() => open({ kind: "print-class" })}>
+              <Icon name="printer" size={14} />
+              Print vouchers
+            </button>
+          ) : null}
+          {unpaid ? (
+            <button type="button" className="btn btn-sm" onClick={remindClass}>
+              <Icon name="send" size={14} />
+              Remind {unpaid} unpaid
+            </button>
+          ) : null}
+        </div>
+        <div className="table-wrap">
+          <table className="table">
+            <thead>
+              <tr>
+                <th>Roll</th>
+                <th>Student</th>
+                <th>Discount</th>
+                <th>Voucher</th>
+                <th>Amount</th>
+                <th>Paid</th>
+                <th>Balance</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="ac-body">
+              {rows.length ? (
+                rows.map(({ s, c, st }) => {
+                  const lastPay = c ? v.paymentsFor(c.id).slice(-1)[0] : null;
+                  return (
+                    <tr key={s.id}>
+                      <td className="num muted">{pad2(s.roll)}</td>
+                      <td>
+                        <Person name={s.name} sub={`${s.id} · ${s.guardianName}`} />
+                      </td>
+                      <td>{s.discount !== "None" ? <span className="chip accent">{s.discount}</span> : <span className="muted">—</span>}</td>
+                      <td>
+                        {c ? (
+                          <>
+                            <button className="btn-link mono" onClick={() => open({ kind: "voucher", id: c.id })}>
+                              {c.id}
+                            </button>
+                            <div className="cell-sub">Due {fshort(c.dueDate)}</div>
+                          </>
+                        ) : (
+                          <span className="muted sm">Not generated</span>
+                        )}
+                      </td>
+                      <td className="r num">{c ? money(cTotal(c)) : "—"}</td>
+                      <td className="r num">{c ? money(c.paid) : "—"}</td>
+                      <td className="r num strong">{c ? (cBal(c) ? money(cBal(c)) : "—") : "—"}</td>
+                      <td>
+                        <Badge kind={FEE_K[st]}>{st}</Badge>
+                        {c && v.remindedIds[s.id] && cBal(c) ? (
+                          <div className="cell-sub">
+                            <Icon name="send" size={11} /> reminded
+                          </div>
+                        ) : null}
+                      </td>
+                      <td className="r">
+                        <div className="row-acts">
+                          {!c ? (
+                            <button type="button" className="btn btn-sm" onClick={() => genOne(s.id)}>
+                              <Icon name="plus" size={13} />
+                              Generate
+                            </button>
+                          ) : (
+                            <>
+                              <button className="icon-btn" onClick={() => open({ kind: "voucher", id: c.id })} title="View / print voucher" aria-label={`Voucher for ${s.name}`}>
+                                <Icon name="printer" size={15} />
+                              </button>
+                              {cBal(c) ? (
+                                <>
+                                  <button type="button" className="btn btn-sm" onClick={() => open({ kind: "pay", id: c.id })}>
+                                    <Icon name="wallet" size={13} />
+                                    Collect
+                                  </button>
+                                  <button className="icon-btn" onClick={() => remind(s.id)} title="Send reminder" aria-label={`Remind ${s.guardianName}`}>
+                                    <Icon name="send" size={15} />
+                                  </button>
+                                </>
+                              ) : lastPay ? (
+                                <button className="icon-btn" onClick={() => open({ kind: "receipt", id: lastPay.id })} title={`Receipt ${lastPay.id}`} aria-label="Receipt">
+                                  <Icon name="receipt" size={15} />
+                                </button>
+                              ) : null}
+                            </>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
+              ) : (
+                <tr>
+                  <td colSpan={9}>
+                    <div className="empty-row">No students match these filters.</div>
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </>
   );
 }

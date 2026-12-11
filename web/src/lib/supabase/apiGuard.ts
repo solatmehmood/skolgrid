@@ -121,7 +121,7 @@ export function checkRateLimit(
 
 /**
  * Shared server-side authentication, role authorization, mandatory password-rotation,
- * and school lockout guard for all SkolGrid API routes.
+ * and school lockout guard for all Ilmchain API routes.
  */
 export async function requireApiAuth(options: {
   allowedRoles: Role[];

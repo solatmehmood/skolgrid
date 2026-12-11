@@ -1,6 +1,6 @@
-import React from "react";
-import { ParentAttendanceView } from "@/components/parent/ParentAttendanceView";
+import { redirect } from "next/navigation";
 
-export default function ParentAttendancePage() {
-  return <ParentAttendanceView />;
+/** Legacy route: the design has no page here ("attendance" content lives at /parent). */
+export default function Page() {
+  redirect("/parent");
 }

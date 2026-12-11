@@ -1,202 +1,311 @@
 "use client";
 
-import React, { useState } from "react";
-import { Check, Pencil } from "lucide-react";
+/* Exact DOM port of design-preview/super-admin-locked.html → P['sa-plans'] (final definition). */
+
+import React, { useMemo, useState } from "react";
 import type { PlanTier } from "@/lib/types/domain";
-import { useSuperAdmin, type PlanConfig } from "@/lib/services/superAdminStore";
-import { formatPKR } from "@/lib/utils/format";
-import { Badge, type BadgeTone } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
-import { Modal } from "@/components/ui/Modal";
+import {
+  FEATURE_CATALOG,
+  useSuperAdmin,
+  type PlanConfig,
+} from "@/lib/services/superAdminStore";
+import { Icon } from "@/components/design/Icon";
+import { PageHead, PlanBadge } from "@/components/design/kit";
+import { MOD_IC } from "@/components/design/modIcons";
+import { usd } from "@/lib/design/charts";
 import { useToast } from "@/components/ui/ToastProvider";
 
-const PLAN_TONE: Record<PlanTier, BadgeTone> = {
-  Starter: "gray",
-  Growth: "blue",
-  Enterprise: "navy",
+const DEFAULT_INCLUDED: Record<PlanTier, string[]> = {
+  Starter: [
+    "fees",
+    "attendance",
+    "diary",
+    "exams",
+    "complaints",
+    "siblings",
+    "testsched",
+    "ptm",
+    "guides",
+    "campuses",
+    "students",
+  ],
+  Growth: [
+    "fees",
+    "attendance",
+    "diary",
+    "exams",
+    "expenses",
+    "complaints",
+    "siblings",
+    "online",
+    "testsched",
+    "testreports",
+    "ptm",
+    "guides",
+    "campuses",
+    "students",
+  ],
+  Enterprise: FEATURE_CATALOG.map((f) => f.key as string),
 };
 
 export function PlansPricingView() {
   const { plans, schools, updatePlanConfig } = useSuperAdmin();
   const { toast } = useToast();
-  const [editing, setEditing] = useState<PlanConfig | null>(null);
-  const [fee, setFee] = useState(0);
-  const [studentCap, setStudentCap] = useState("");
-  const [campusCap, setCampusCap] = useState("");
+  const [selected, setSelected] = useState<PlanTier>("Starter");
+  const [fee, setFee] = useState<number | null>(null);
+  const [cap, setCap] = useState<string | null>(null);
+  const [tagline, setTagline] = useState<string | null>(null);
+  const [included, setIncluded] = useState<Record<PlanTier, string[]>>(
+    DEFAULT_INCLUDED
+  );
+  const [search, setSearch] = useState("");
+  const [incFilter, setIncFilter] = useState<"all" | "included" | "excluded">("all");
 
-  const openEdit = (p: PlanConfig) => {
-    setEditing(p);
-    setFee(p.monthlyFeePKR);
-    setStudentCap(p.studentLimit === null ? "" : String(p.studentLimit));
-    setCampusCap(p.campusLimit === null ? "" : String(p.campusLimit));
+  const activePlan = plans.find((p) => p.tier === selected) as PlanConfig;
+  const planCount = (tier: PlanTier) =>
+    schools.filter((s) => s.plan === tier).length;
+
+  const currentFee = fee ?? activePlan.monthlyFeePKR;
+  const currentCap =
+    cap ?? (activePlan.studentLimit === null ? "" : String(activePlan.studentLimit));
+  const currentTagline = tagline ?? activePlan.tagline;
+  const currentIncluded = included[selected];
+
+  const featureRows = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return FEATURE_CATALOG.filter((f) => {
+      if (q && !`${f.name} ${f.desc}`.toLowerCase().includes(q)) return false;
+      const on = included[selected].includes(f.key);
+      if (incFilter === "included" && !on) return false;
+      if (incFilter === "excluded" && on) return false;
+      return true;
+    });
+  }, [search, incFilter, included, selected]);
+
+  const toggleFeature = (key: string) => {
+    setIncluded((prev) => {
+      const set = new Set(prev[selected]);
+      if (set.has(key)) set.delete(key);
+      else set.add(key);
+      return { ...prev, [selected]: Array.from(set) };
+    });
   };
 
-  const handleSave = () => {
-    if (!editing) return;
-    if (fee < 0) {
+  const savePlan = () => {
+    if (currentFee < 0) {
       toast("Monthly fee must be zero or positive.", "error");
       return;
     }
-    updatePlanConfig(editing.tier, {
-      monthlyFeePKR: fee,
-      studentLimit: studentCap.trim() ? Number(studentCap) : null,
-      campusLimit: campusCap.trim() ? Number(campusCap) : null,
+    updatePlanConfig(selected, {
+      monthlyFeePKR: currentFee,
+      studentLimit: currentCap.trim() ? Number(currentCap) : null,
+      tagline: currentTagline,
     });
-    toast(`${editing.tier} plan pricing updated.`, "ok");
-    setEditing(null);
+    toast(`${selected} plan saved.`, "ok");
+    setFee(null);
+    setCap(null);
+    setTagline(null);
   };
 
+  const total = FEATURE_CATALOG.length;
+  const includedCount = currentIncluded.length;
+  const schoolsOnTier = planCount(selected);
+
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="font-display text-[22px] font-bold tracking-tight text-ink sm:text-[24px]">
-          Plans &amp; Pricing
-        </h1>
-        <p className="mt-1 text-[13.5px] text-ink-2">
-          Configure PKR monthly pricing, student capacity limits, and
-          multi-campus tiers.
-        </p>
-      </div>
-
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
-        {plans.map((plan) => {
-          const activeCount = schools.filter((s) => s.plan === plan.tier).length;
+    <>
+      <PageHead
+        title="Plans And Pricing Setup"
+        sub="Configure monthly PKR pricing, student capacity limits, and included features for every subscription tier."
+      />
+      <div className="sg-grid-3" style={{ marginBottom: 20 }}>
+        {plans.map((pl) => {
+          const n = planCount(pl.tier);
+          const inc = included[pl.tier].length;
+          const isSel = pl.tier === selected;
           return (
-            <section
-              key={plan.tier}
-              className="flex flex-col rounded-2xl border border-line bg-surface p-5 shadow-sg-xs"
+            <button
+              key={pl.tier}
+              type="button"
+              className="sg-stat-click"
+              onClick={() => {
+                setSelected(pl.tier);
+                setFee(null);
+                setCap(null);
+                setTagline(null);
+              }}
             >
-              <div className="flex items-center justify-between gap-2">
-                <Badge tone={PLAN_TONE[plan.tier]}>{plan.tier}</Badge>
-                <span className="text-[12px] font-semibold text-ink-muted">
-                  {activeCount} {activeCount === 1 ? "school" : "schools"}
-                </span>
-              </div>
-
-              <div className="mt-4">
-                <div className="font-display text-[28px] font-extrabold tracking-tight text-ink">
-                  {formatPKR(plan.monthlyFeePKR)}
-                  <span className="text-[13px] font-medium text-ink-muted">
-                    {" "}
+              <div
+                className="card"
+                style={{
+                  padding: 18,
+                  border: isSel ? "2px solid var(--blue)" : "1px solid var(--border)",
+                  background: isSel ? "var(--blue-soft)" : "var(--surface)",
+                }}
+              >
+                <div className="row-between" style={{ marginBottom: 10 }}>
+                  <PlanBadge plan={pl.tier} />
+                  <span className="sm muted">
+                    {n} school{n === 1 ? "" : "s"}
+                  </span>
+                </div>
+                <div style={{ fontFamily: "var(--display)", fontSize: 22, fontWeight: 800, color: "var(--text)" }}>
+                  {usd(pl.monthlyFeePKR)}{" "}
+                  <span className="sm muted" style={{ fontWeight: 500 }}>
                     / mo
                   </span>
                 </div>
-                <p className="mt-1.5 text-[13px] text-ink-2">{plan.tagline}</p>
-              </div>
-
-              <div className="mt-4 grid grid-cols-2 gap-2.5 rounded-xl border border-line bg-fill-2 p-3 text-center">
-                <div>
-                  <div className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
-                    Student Cap
-                  </div>
-                  <div className="mt-0.5 font-mono text-[14px] font-bold text-ink">
-                    {plan.studentLimit
-                      ? plan.studentLimit.toLocaleString("en-PK")
-                      : "Unlimited"}
-                  </div>
-                </div>
-                <div>
-                  <div className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
-                    Campus Cap
-                  </div>
-                  <div className="mt-0.5 font-mono text-[14px] font-bold text-ink">
-                    {plan.campusLimit ? plan.campusLimit : "Unlimited"}
-                  </div>
+                <div className="sm muted" style={{ marginTop: 6 }}>
+                  {pl.studentLimit ? `Up to ${pl.studentLimit.toLocaleString("en-US")} students` : "Unlimited students"} ·{" "}
+                  <strong>
+                    {inc}/{total}
+                  </strong>{" "}
+                  features
                 </div>
               </div>
-
-              <ul className="mt-4 flex-1 space-y-2 text-[13px] text-ink-2">
-                {plan.highlights.map((h) => (
-                  <li key={h} className="flex items-start gap-2">
-                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-                    <span>{h}</span>
-                  </li>
-                ))}
-              </ul>
-
-              <div className="mt-5 border-t border-line pt-4">
-                <Button
-                  variant="secondary"
-                  className="w-full"
-                  onClick={() => openEdit(plan)}
-                >
-                  <Pencil className="h-3.5 w-3.5" />
-                  Edit {plan.tier} Plan
-                </Button>
-              </div>
-            </section>
+            </button>
           );
         })}
       </div>
-
-      <Modal
-        open={Boolean(editing)}
-        onClose={() => setEditing(null)}
-        title={`Edit ${editing?.tier ?? ""} Plan`}
-        subtitle="Leave capacity blank for unlimited students or campuses."
-        footer={
-          <>
-            <Button variant="secondary" onClick={() => setEditing(null)}>
-              Cancel
-            </Button>
-            <Button onClick={handleSave}>Save Plan</Button>
-          </>
-        }
-      >
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div className="sm:col-span-2">
-            <label
-              htmlFor="sg-plan-fee"
-              className="mb-1.5 block text-[12.5px] font-semibold text-ink-2"
-            >
-              Monthly Fee (PKR)
-            </label>
-            <input
-              id="sg-plan-fee"
-              type="number"
-              min={0}
-              step={1000}
-              value={fee}
-              onChange={(e) => setFee(Number(e.target.value))}
-              className="sg-modal-input font-mono"
-            />
+      <div className="card mb">
+        <div className="card-head" style={{ flexWrap: "wrap", gap: 10 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+            <h3 style={{ margin: 0 }}>
+              <span className="h-ic t-blue">
+                <Icon name="layers" size={15} />
+              </span>
+              Configure {selected} Plan
+            </h3>
+            <PlanBadge plan={selected} />
+            <span className="sm muted">
+              · {schoolsOnTier} active school{schoolsOnTier === 1 ? "" : "s"} · {includedCount} of {total} features
+              included
+            </span>
           </div>
-          <div>
-            <label
-              htmlFor="sg-plan-students"
-              className="mb-1.5 block text-[12.5px] font-semibold text-ink-2"
-            >
-              Student Cap (Blank = Unlimited)
-            </label>
-            <input
-              id="sg-plan-students"
-              type="number"
-              min={1}
-              value={studentCap}
-              onChange={(e) => setStudentCap(e.target.value)}
-              className="sg-modal-input font-mono"
-              placeholder="Unlimited"
-            />
-          </div>
-          <div>
-            <label
-              htmlFor="sg-plan-campuses"
-              className="mb-1.5 block text-[12.5px] font-semibold text-ink-2"
-            >
-              Campus Cap (Blank = Unlimited)
-            </label>
-            <input
-              id="sg-plan-campuses"
-              type="number"
-              min={1}
-              value={campusCap}
-              onChange={(e) => setCampusCap(e.target.value)}
-              className="sg-modal-input font-mono"
-              placeholder="Unlimited"
-            />
+          <button type="button" className="btn btn-primary btn-sm" onClick={savePlan}>
+            Save {selected} Plan
+          </button>
+        </div>
+        <div className="card-body">
+          <div className="sg-grid-3">
+            <div className="sg-field" style={{ margin: 0 }}>
+              <label htmlFor="sg-plan-price">Monthly Price (PKR)</label>
+              <input
+                className="sg-input"
+                id="sg-plan-price"
+                type="number"
+                min="0"
+                step="500"
+                value={currentFee}
+                onChange={(e) => setFee(Number(e.target.value))}
+              />
+            </div>
+            <div className="sg-field" style={{ margin: 0 }}>
+              <label htmlFor="sg-plan-cap">Student Limit (leave blank = Unlimited)</label>
+              <input
+                className="sg-input"
+                id="sg-plan-cap"
+                type="number"
+                min="0"
+                step="50"
+                value={currentCap}
+                placeholder="Unlimited"
+                onChange={(e) => setCap(e.target.value)}
+              />
+            </div>
+            <div className="sg-field" style={{ margin: 0 }}>
+              <label htmlFor="sg-plan-desc">Plan Tagline</label>
+              <input
+                className="sg-input"
+                id="sg-plan-desc"
+                type="text"
+                value={currentTagline}
+                onChange={(e) => setTagline(e.target.value)}
+              />
+            </div>
           </div>
         </div>
-      </Modal>
-    </div>
+      </div>
+      <div className="card">
+        <div className="card-head" style={{ flexWrap: "wrap", gap: 10 }}>
+          <div>
+            <h3>
+              <span className="h-ic t-navy">
+                <Icon name="toggle" size={15} />
+              </span>
+              Included Features For {selected} Plan
+            </h3>
+            <p>
+              Toggle which Ilmchain modules are bundled into the {selected} tier ({includedCount}/{total} included)
+            </p>
+          </div>
+          <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+            <input
+              type="search"
+              className="input"
+              style={{ width: 180, height: 32 }}
+              placeholder="Search features…"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              aria-label="Search plan features"
+            />
+            <select
+              className="input"
+              style={{ width: "auto", height: 32 }}
+              value={incFilter}
+              onChange={(e) => setIncFilter(e.target.value as "all" | "included" | "excluded")}
+              aria-label="Filter plan features"
+            >
+              <option value="all">All Features</option>
+              <option value="included">Included Only</option>
+              <option value="excluded">Excluded Only</option>
+            </select>
+          </div>
+        </div>
+        <div className="sg-ft-sec" style={{ borderTop: 0 }}>
+          <div className="sg-ft-cards">
+            {featureRows.length ? (
+              featureRows.map((m) => {
+                const isIncluded = currentIncluded.includes(m.key);
+                return (
+                  <div key={m.key} className={`sg-ft-tile ${isIncluded ? "" : "off"}`}>
+                    <div className="sg-ft-info">
+                      <span className={`h-ic ${isIncluded ? "t-blue" : "t-navy"}`} style={{ flex: "none", marginTop: 1 }}>
+                        <Icon name={MOD_IC[m.key] || "grid"} size={15} />
+                      </span>
+                      <div style={{ minWidth: 0 }}>
+                        <b>{m.name}</b>
+                        <span>{m.desc}</span>
+                      </div>
+                    </div>
+                    <div className="sg-ft-ctrl">
+                      <span
+                        className="sm strong"
+                        style={{
+                          color: isIncluded ? "var(--green-tx)" : "var(--muted)",
+                          minWidth: 58,
+                          textAlign: "right",
+                        }}
+                      >
+                        {isIncluded ? "Included" : "Excluded"}
+                      </span>
+                      <button
+                        type="button"
+                        className="switch"
+                        role="switch"
+                        aria-checked={isIncluded}
+                        aria-label={`Include ${m.name} in ${selected}`}
+                        onClick={() => toggleFeature(m.key)}
+                      />
+                    </div>
+                  </div>
+                );
+              })
+            ) : (
+              <div className="empty-row">No features match the current filter.</div>
+            )}
+          </div>
+        </div>
+      </div>
+    </>
   );
 }

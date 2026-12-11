@@ -22,6 +22,12 @@ export interface VideoGuide {
   summary: string;
   duration: string;
   category: string;
+  /** Navigation item id this guide explains (design-preview guide "module"). */
+  module?: string;
+  /** Key steps — shown as chapters in the player. */
+  steps?: string[];
+  /** Pinned as the role's "Start here" guide. */
+  featured?: boolean;
   videoUrl?: string;
   fileName?: string;
   updatedAt: string;
@@ -29,129 +35,301 @@ export interface VideoGuide {
 
 const DEFAULT_VIDEO_GUIDES: VideoGuide[] = [
   {
-    id: "vg-sa-1",
+    id: "vg-101",
     role: "superadmin",
-    title: "Onboarding A New Multi-Campus School",
-    summary:
-      "Create a school tenant with a 15-Day Free Trial, assign Principal credentials, and configure enabled roles.",
-    duration: "03:45",
-    category: "Onboarding",
-    updatedAt: "04 Dec 2026",
+    module: "sa-schools",
+    category: "sa-schools",
+    title: "Add a school and choose its plan",
+    summary: "Create a tenant, set the plan, admin login and first invoice date.",
+    duration: "03:20",
+    steps: ["Open Overview & Subscriptions", "Click + Add School", "Fill school, city and admin email", "Pick a plan and save"],
+    featured: true,
+    updatedAt: "21 Nov 2026",
   },
   {
-    id: "vg-sa-2",
+    id: "vg-102",
     role: "superadmin",
-    title: "First-Payment Anniversary Billing & Lockout Rules",
-    summary:
-      "Configure Grace Period alerts, Blur Mode vs. Force Sign-Out lockout, and automated renewal reminders.",
-    duration: "04:20",
-    category: "Billing",
-    updatedAt: "06 Dec 2026",
+    module: "sa-billing",
+    category: "sa-billing",
+    title: "Grace periods and read-only lockout",
+    summary: "How unpaid invoices move a school from Active to Grace to Locked — and how to restore access.",
+    duration: "04:05",
+    steps: ["Review the billing rules", "Set grace days and reminders", "Apply rules to all schools", "Restore a school after payment"],
+    updatedAt: "22 Nov 2026",
   },
   {
-    id: "vg-gp-1",
-    role: "group",
-    title: "Comparing Multi-Campus Attendance & Collections",
-    summary:
-      "Drill down from network overview into individual campuses using the 3-level Campus Selector.",
-    duration: "03:15",
-    category: "Campuses",
-    updatedAt: "05 Dec 2026",
-  },
-  {
-    id: "vg-gp-2",
-    role: "group",
-    title: "Reviewing Escalated Complaints & Parent Feedback",
-    summary:
-      "Inspect reporter details, update status, and send official responses across all campuses.",
-    duration: "02:50",
-    category: "Governance",
-    updatedAt: "07 Dec 2026",
-  },
-  {
-    id: "vg-ad-1",
-    role: "admin",
-    title: "Admitting Students & Linking Sibling Discounts",
-    summary:
-      "Register new students for Session 2026–27, link family IDs, and verify class capacity.",
-    duration: "04:10",
-    category: "Admissions",
-    updatedAt: "04 Dec 2026",
-  },
-  {
-    id: "vg-ad-2",
-    role: "admin",
-    title: "Managing Staff Roles & Campus Feature Controls",
-    summary:
-      "Add teachers and staff while respecting self-role immutability and last-active-admin protection.",
-    duration: "03:30",
-    category: "School Setup",
-    updatedAt: "06 Dec 2026",
-  },
-  {
-    id: "vg-ac-1",
-    role: "accountant",
-    title: "Generating Monthly Fee Challans & Recording Payments",
-    summary:
-      "Issue bulk monthly vouchers by class, apply sibling discounts, and print instant PKR receipts.",
-    duration: "03:55",
-    category: "Challans",
-    updatedAt: "05 Dec 2026",
-  },
-  {
-    id: "vg-ac-2",
-    role: "accountant",
-    title: "Following Up On Overdue Defaulters",
-    summary:
-      "Filter defaulters by aging bucket (30+, 60+, 90+ days) and export clean PDF/CSV statements.",
+    id: "vg-103",
+    role: "superadmin",
+    module: "sa-features",
+    category: "sa-features",
+    title: "Turn modules on or off per school",
+    summary: "Enable only the modules a school pays for; changes apply instantly to every role.",
     duration: "02:40",
-    category: "Collections",
-    updatedAt: "07 Dec 2026",
+    steps: ["Pick a school on the left", "Switch modules on or off", "Use Enable all / Disable all", "Undo from the notification"],
+    updatedAt: "23 Nov 2026",
   },
   {
-    id: "vg-t-1",
-    role: "teacher",
-    title: "Marking Daily Attendance & Posting Homework Diary",
-    summary:
-      "Mark your homeroom present/absent in seconds and publish subject-wise homework for parents.",
+    id: "vg-104",
+    role: "superadmin",
+    module: "sa-deleted",
+    category: "sa-deleted",
+    title: "Restore a deleted school",
+    summary: "Deleted schools are kept for 30 days and can be restored with all their data.",
+    duration: "01:50",
+    steps: ["Open Deleted Schools", "Check days left", "Click Restore"],
+    updatedAt: "24 Nov 2026",
+  },
+  {
+    id: "vg-151",
+    role: "group",
+    module: "gp-overview",
+    category: "gp-overview",
+    title: "Read the All Campuses dashboard",
+    summary: "Compare every campus at a glance — attendance, fees, spending and open issues.",
+    duration: "02:30",
+    steps: ["Open All Campuses", "Scan the campus cards", "Switch the comparison between Academics, Finance and Operations", "Export the campus summary"],
+    featured: true,
+    updatedAt: "17 Nov 2026",
+  },
+  {
+    id: "vg-152",
+    role: "group",
+    module: "gp-campus",
+    category: "gp-campus",
+    title: "Inspect one campus in depth",
+    summary: "Use the Campus Selector to see results, attendance, fees, expenses, test reports, PTMs and complaints for any campus.",
+    duration: "03:05",
+    steps: ["Open Campus Selector", "Pick a campus", "Move between the tabs", "Open the Campus Admin panel for the demo campus"],
+    updatedAt: "18 Nov 2026",
+  },
+  {
+    id: "vg-153",
+    role: "group",
+    module: "gp-campus",
+    category: "gp-campus",
+    title: "Spot campuses that need attention",
+    summary: "Use notifications and the comparison table to find low attendance, overdue fees and open complaints.",
+    duration: "01:55",
+    steps: ["Open the bell menu", "Jump to the flagged campus", "Review the tab it opens", "Follow up with the campus principal"],
+    updatedAt: "19 Nov 2026",
+  },
+  {
+    id: "vg-201",
+    role: "admin",
+    module: "ad-students",
+    category: "ad-students",
+    title: "Admit a new student",
+    summary: "Add a student with class, guardian and discount — the right fees follow automatically.",
+    duration: "03:45",
+    steps: ["Open Students & Admissions", "Click + Add Student", "Fill student and guardian details", "Choose class and discount, then save"],
+    featured: true,
+    updatedAt: "13 Nov 2026",
+  },
+  {
+    id: "vg-202",
+    role: "admin",
+    module: "ad-siblings",
+    category: "ad-siblings",
+    title: "Link siblings to one parent login",
+    summary: "Put brothers and sisters under one parent account and apply the sibling discount.",
     duration: "02:55",
-    category: "Daily Routine",
-    updatedAt: "04 Dec 2026",
+    steps: ["Open Sibling Links", "Review suggested links", "Pick the children and the parent account", "Save — the family shares one login"],
+    updatedAt: "14 Nov 2026",
   },
   {
-    id: "vg-t-2",
+    id: "vg-203",
+    role: "admin",
+    module: "ad-expenses",
+    category: "ad-expenses",
+    title: "Record expenses: OpEx vs CapEx",
+    summary: "Log running costs (OpEx) separately from furniture and computers (CapEx) with asset tags.",
+    duration: "03:30",
+    steps: ["Click Record Expense / Asset", "Choose Operating expense or Asset purchase", "Add vendor, amount and invoice", "Filter by month to review spending"],
+    updatedAt: "15 Nov 2026",
+  },
+  {
+    id: "vg-206",
+    role: "admin",
+    module: "ad-online",
+    category: "ad-online",
+    title: "Monitor online classes",
+    summary: "See live Zoom / Meet classes, remind late hosts and check auto-attendance.",
+    duration: "02:10",
+    steps: ["Open Online Classes", "Check live cards for host status", "Open a class to see the join log", "Schedule a new online class"],
+    updatedAt: "18 Nov 2026",
+  },
+  {
+    id: "vg-208",
+    role: "admin",
+    module: "ad-ptm",
+    category: "ad-ptm",
+    title: "Schedule a parent-teacher meeting",
+    summary: "Book a PTM for a class, a student or siblings and record the outcome.",
+    duration: "02:15",
+    steps: ["Click + Schedule PTM", "Pick date, time and class", "Add students (siblings are included)", "Mark it Completed afterwards"],
+    updatedAt: "20 Nov 2026",
+  },
+  {
+    id: "vg-301",
+    role: "accountant",
+    module: "ac-challans",
+    category: "ac-challans",
+    title: "Set fee structures and discounts",
+    summary: "Monthly fees per class plus sibling, merit and staff discounts and the late fine.",
+    duration: "03:10",
+    steps: ["Open Fees & Challans", "Edit a class fee", "Edit discounts & fines", "Check the monthly total"],
+    featured: true,
+    updatedAt: "23 Nov 2026",
+  },
+  {
+    id: "vg-302",
+    role: "accountant",
+    module: "ac-challans",
+    category: "ac-challans",
+    title: "Generate bulk challans",
+    summary: "Issue a month of fee vouchers for every student in one step.",
+    duration: "02:30",
+    steps: ["Click Generate Bulk Challans", "Choose the month and due date", "Confirm — discounts apply automatically", "Find challans in the register"],
+    updatedAt: "24 Nov 2026",
+  },
+  {
+    id: "vg-303",
+    role: "accountant",
+    module: "ac-collections",
+    category: "ac-collections",
+    title: "Record a payment and print a receipt",
+    summary: "Take full or partial payments and print or share the receipt.",
+    duration: "02:50",
+    steps: ["Open Collections & Receipts", "Find the student or challan", "Enter amount and method", "Print the receipt"],
+    updatedAt: "25 Nov 2026",
+  },
+  {
+    id: "vg-305",
+    role: "accountant",
+    module: "ac-class-fees",
+    category: "ac-class-fees",
+    title: "Class Fees: vouchers and collections by class",
+    summary: "Pick a class, see every student’s fee status, generate missing vouchers and collect payments.",
+    duration: "02:40",
+    steps: ["Open Class Fees", "Choose a class and month", "Generate missing vouchers", "Collect or remind from each row"],
+    updatedAt: "27 Nov 2026",
+  },
+  {
+    id: "vg-304",
+    role: "accountant",
+    module: "ac-defaulters",
+    category: "ac-defaulters",
+    title: "Follow up with defaulters",
+    summary: "See who is overdue, by how much, and send reminders.",
+    duration: "02:05",
+    steps: ["Open Defaulters List", "Filter by class", "Send a reminder", "Record the payment when it arrives"],
+    updatedAt: "26 Nov 2026",
+  },
+  {
+    id: "vg-406",
     role: "teacher",
-    title: "Scheduling Class Tests & Entering Exam Marks",
-    summary:
-      "Create upcoming tests, enter student scores, and submit finalized marks for report cards.",
-    duration: "03:40",
-    category: "Assessments",
-    updatedAt: "06 Dec 2026",
+    module: "t-overview",
+    category: "t-overview",
+    title: "Start your day from the Overview",
+    summary: "Today’s plan, your to-do list, class attendance and what’s coming up.",
+    duration: "01:40",
+    steps: ["Open Overview", "Check Today and To do", "Look at Students to watch", "Open upcoming tests and meetings"],
+    updatedAt: "20 Nov 2026",
   },
   {
-    id: "vg-p-1",
-    role: "parent",
-    title: "Checking Attendance, Homework Diary & Online Classes",
-    summary:
-      "Switch between your children and review daily attendance, homework, and live class links.",
+    id: "vg-401",
+    role: "teacher",
+    module: "t-attendance",
+    category: "t-attendance",
+    title: "Mark daily attendance",
+    summary: "Mark Present, Absent, Late or Leave for your class in under a minute.",
+    duration: "02:15",
+    steps: ["Open Daily Attendance", "Click Mark all present", "Change the exceptions", "Save attendance"],
+    featured: true,
+    updatedAt: "15 Nov 2026",
+  },
+  {
+    id: "vg-402",
+    role: "teacher",
+    module: "t-diary",
+    category: "t-diary",
+    title: "Post homework and diary notes",
+    summary: "Share homework, class diary entries and notices with parents.",
+    duration: "02:25",
+    steps: ["Open Daily Diary & Notices", "Click + New entry", "Choose Homework, Diary or Notice", "Publish to parents"],
+    updatedAt: "16 Nov 2026",
+  },
+  {
+    id: "vg-404",
+    role: "teacher",
+    module: "t-exams",
+    category: "t-exams",
+    title: "Check the test schedule and enter marks",
+    summary: "See upcoming tests for your class, then enter written and practical marks.",
+    duration: "03:05",
+    steps: ["Open Exam Marks", "Pick term, class and subject", "Enter marks — totals and grades update", "Save marks"],
+    updatedAt: "18 Nov 2026",
+  },
+  {
+    id: "vg-405",
+    role: "teacher",
+    module: "t-ptm",
+    category: "t-ptm",
+    title: "Schedule and record parent meetings",
+    summary: "Book meetings with families and mark them completed with notes.",
     duration: "02:20",
-    category: "Getting Started",
-    updatedAt: "05 Dec 2026",
+    steps: ["Open Parent Meetings", "Click + Schedule PTM", "Pick students — siblings are included", "Mark Completed after the meeting"],
+    updatedAt: "19 Nov 2026",
   },
   {
-    id: "vg-p-2",
+    id: "vg-501",
     role: "parent",
-    title: "Viewing Fee Challans & Downloading Report Cards",
-    summary:
-      "Check upcoming fee due dates, print paid vouchers, and save term report cards as PDF.",
-    duration: "02:35",
-    category: "Fees & Reports",
-    updatedAt: "07 Dec 2026",
+    module: "p-diary",
+    category: "p-diary",
+    title: "Check homework and the daily diary",
+    summary: "See today’s homework, class diary and school notices.",
+    duration: "01:45",
+    steps: ["Open Daily Diary & Notices", "Filter by Homework", "Note the due dates"],
+    featured: true,
+    updatedAt: "25 Nov 2026",
+  },
+  {
+    id: "vg-502",
+    role: "parent",
+    module: "p-fees",
+    category: "p-fees",
+    title: "Pay fees and get receipts",
+    summary: "Understand your challan, pay at the bank or online, and download receipts.",
+    duration: "02:10",
+    steps: ["Open Fees & Receipts", "Check the balance due", "Pay by the due date", "Download the receipt"],
+    updatedAt: "26 Nov 2026",
+  },
+  {
+    id: "vg-503",
+    role: "parent",
+    module: "p-ptm",
+    category: "p-ptm",
+    title: "See your parent-teacher meetings",
+    summary: "Upcoming and past meetings for each of your children, with online join links.",
+    duration: "01:30",
+    steps: ["Open Parent Meetings", "Choose a child", "Join online meetings from the card"],
+    updatedAt: "27 Nov 2026",
+  },
+  {
+    id: "vg-504",
+    role: "parent",
+    module: "p-complaints",
+    category: "p-complaints",
+    title: "Send a complaint or feedback",
+    summary: "Raise a concern or share feedback and follow the school’s reply.",
+    duration: "01:40",
+    steps: ["Open Complaints & Feedback", "Click + New message", "Choose complaint or feedback", "Track the reply and status"],
+    updatedAt: "10 Nov 2026",
   },
 ];
 
-const BG_STORAGE_KEY = "skolgrid_bg_color_v1";
-const GUIDES_STORAGE_KEY = "skolgrid_video_guides_v1";
+const BG_STORAGE_KEY = "ilmchain_bg_color_v1";
+const GUIDES_STORAGE_KEY = "ilmchain_video_guides_v2";
 
 interface ShellContextValue {
   bgColor: string;
@@ -164,6 +342,7 @@ interface ShellContextValue {
   guides: VideoGuide[];
   addGuide: (guide: Omit<VideoGuide, "id" | "updatedAt">) => void;
   deleteGuide: (id: string) => void;
+  updateGuide: (id: string, patch: Partial<Omit<VideoGuide, "id">>) => void;
 }
 
 const ShellContext = createContext<ShellContextValue | null>(null);
@@ -236,6 +415,18 @@ export function ShellProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
+  const updateGuide = useCallback((id: string, patch: Partial<Omit<VideoGuide, "id">>) => {
+    setGuides((prev) => {
+      const updated = prev.map((g) => (g.id === id ? { ...g, ...patch } : g));
+      try {
+        window.localStorage.setItem(GUIDES_STORAGE_KEY, JSON.stringify(updated));
+      } catch {
+        // Ignore storage errors
+      }
+      return updated;
+    });
+  }, []);
+
   const deleteGuide = useCallback((id: string) => {
     setGuides((prev) => {
       const updated = prev.filter((g) => g.id !== id);
@@ -265,9 +456,11 @@ export function ShellProvider({ children }: { children: React.ReactNode }) {
       guides,
       addGuide,
       deleteGuide,
+      updateGuide,
     }),
     [
       addGuide,
+      updateGuide,
       bgColor,
       deleteGuide,
       guides,

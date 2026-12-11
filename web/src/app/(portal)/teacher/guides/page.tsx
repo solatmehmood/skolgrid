@@ -1,6 +1,6 @@
 import React from "react";
-import { HowToUseView } from "@/components/shared/HowToUseView";
+import { TeacherGuidesView } from "@/components/teacher/TeacherGuidesView";
 
 export default function TeacherGuidesPage() {
-  return <HowToUseView />;
+  return <TeacherGuidesView />;
 }

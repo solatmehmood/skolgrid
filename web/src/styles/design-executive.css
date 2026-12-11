@@ -1,0 +1,34 @@
+/* Executive Principal overrides on top of design.css (Super Admin verbatim base).
+   ONLY the rules where design-preview/executive-principal-locked.html's <style> block differs
+   from super-admin-locked.html. Loaded after design.css by executive/layout.tsx.
+   One executive rule (.menu.wide/#bell-menu width clamp inside @media 640) is omitted: in the design it is
+   overridden by the later BUG-028 rule that design.css already carries, so it has no effect.
+   Re-derive with: diff of the two <style> blocks (super-admin-locked.html vs executive-principal-locked.html). */
+.sg-login-head{background:var(--school-accent, var(--navy));color:#fff;padding:26px 28px 24px;display:flex;align-items:center;justify-content:space-between;gap:12px;transition:background var(--t-fast) var(--ease)}
+.sg-login-btn{background:var(--school-accent, var(--navy)) !important;border-color:var(--school-accent, var(--navy)) !important;color:#fff !important;transition:filter var(--t-fast) var(--ease),background var(--t-fast) var(--ease)}
+.sg-login-btn:hover{filter:brightness(1.12)}
+.sg-login-preview-bar{margin-top:16px;display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;padding:8px 14px;border-radius:999px;background:rgba(255,255,255,.94);border:1px solid var(--border);box-shadow:var(--shadow-sm);max-width:100%}
+.sg-login-logo-img{width:100%;height:100%;object-fit:cover;border-radius:10px;display:block}
+.toasts{z-index:150 !important}
+@media (max-width:960px){.sg-ft-layout{grid-template-columns:1fr}.sg-ft-cards{grid-template-columns:1fr}.sg-life-grid{grid-template-columns:1fr}.sg-grid-3{grid-template-columns:repeat(2,minmax(0,1fr))}.stats{grid-template-columns:repeat(2,minmax(0,1fr)) !important}}
+@media (max-width:640px){
+  html,body,.main,.content{overflow-x:hidden;max-width:100vw}
+  .stats,.sg-grid-3,.sg-grid-2,.sg-boundary-grid,.grid-2,.grid-3{grid-template-columns:1fr !important}
+  .stats > *,.sg-grid-3 > *,.sg-grid-2 > *,.grid-2 > *,.grid-3 > *{min-width:0}
+  .page-head{flex-direction:column;align-items:stretch;gap:12px}
+  .page-actions{width:100%;justify-content:flex-start}
+  .gp-hero{flex-direction:column !important;align-items:flex-start !important;gap:12px !important}
+  .gh-acts{width:100%}
+  .org-body{overflow-x:auto}
+  .org-row{display:grid !important;grid-template-columns:1fr !important;gap:12px !important}
+  .card .search,.card select.input,.card input.input[type=search],.card input.input[type=month]{min-width:0 !important;width:100% !important}
+  .sg-marquee-bar{flex-direction:column;align-items:stretch;gap:8px;padding:10px 12px}
+  .sg-marquee-tag{width:fit-content}
+  .sg-login-page{padding:14px}
+  .sg-login-head,.sg-login-form{padding:20px}
+  .sg-rule-row{flex-wrap:wrap}
+}
+/* Prevent CSS grid blowout from wide charts or tables at any viewport */
+.grid-2 > *,.grid-3 > *,.sg-grid-2 > *,.sg-grid-3 > *,.stats > *{min-width:0}
+.chart svg{max-width:100%;height:auto}
+

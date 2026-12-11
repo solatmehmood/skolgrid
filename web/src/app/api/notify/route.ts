@@ -165,7 +165,7 @@ export async function POST(request: Request) {
   const adminClient = createSupabaseAdminClient();
   const schoolId = guard.profile.school_id;
   const campusId = guard.profile.campus_id;
-  let schoolName = "SkolGrid Platform";
+  let schoolName = "Ilmchain Platform";
   let waConfig: SchoolWhatsAppConfig | null = null;
 
   if (schoolId) {

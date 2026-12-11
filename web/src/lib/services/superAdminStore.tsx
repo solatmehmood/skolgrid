@@ -6,6 +6,7 @@ import React, {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import type {
@@ -33,6 +34,8 @@ export interface DeletedSchoolRecord {
   deletedAt: string;
   daysLeftToRestore: number;
   reason: string;
+  /** Who deleted it (shown as "by <name>" on Deleted Schools). */
+  deletedBy?: string;
 }
 
 export interface BillingRuleConfig {
@@ -63,20 +66,20 @@ export interface FeatureMeta {
 }
 
 export const FEATURE_CATALOG: FeatureMeta[] = [
-  { key: "campuses", name: "Multi-Campus Isolation", desc: "Manage multiple branches with strict campus_id boundaries.", minPlan: "Enterprise" },
+  { key: "fees", name: "Fees & Challans", desc: "Fee structures, bulk challans, collections, receipts and defaulters.", minPlan: "Starter" },
+  { key: "attendance", name: "Attendance", desc: "Daily class attendance marked by teachers; summaries for admins and parents.", minPlan: "Starter" },
+  { key: "diary", name: "Daily Diary & Notices", desc: "Homework, class diary entries and school-wide notices.", minPlan: "Starter" },
+  { key: "exams", name: "Examinations", desc: "Marks entry, automatic grading and term report cards.", minPlan: "Starter" },
+  { key: "expenses", name: "Expenses & Assets", desc: "Operational expenses (OpEx) and capital asset purchases (CapEx).", minPlan: "Growth" },
+  { key: "complaints", name: "Complaints & Feedback", desc: "Complaints and feedback from parents and teachers, with responses.", minPlan: "Starter" },
+  { key: "siblings", name: "Sibling Linking", desc: "Link brothers and sisters under one parent account with a single portal login.", minPlan: "Starter" },
+  { key: "online", name: "Online Classes & Auto-Attendance", desc: "Zoom / Google Meet classes with host monitoring and attendance taken from join logs.", minPlan: "Growth" },
+  { key: "testsched", name: "Test Schedule", desc: "Master schedule of tests and quizzes with clash and heavy-week warnings.", minPlan: "Growth" },
+  { key: "testreports", name: "Test Reports", desc: "Test-by-test, subject-wise and student-trend score reports.", minPlan: "Growth" },
+  { key: "ptm", name: "Parent-Teacher Meetings", desc: "Schedule PTMs for classes, students or siblings and track their outcome.", minPlan: "Growth" },
+  { key: "guides", name: "How to Use Guides", desc: "Role-specific video walkthroughs on a How to Use page in every panel.", minPlan: "Starter" },
+  { key: "campuses", name: "Multi-Campus Oversight", desc: "All Campuses overview, side-by-side comparison and a Campus Selector for the group leadership.", minPlan: "Enterprise" },
   { key: "students", name: "Students & Admissions", desc: "Student directory, class enrollments, and admission records.", minPlan: "Starter" },
-  { key: "siblings", name: "Sibling Family Discounts", desc: "Link family IDs and auto-apply sibling fee concessions.", minPlan: "Growth" },
-  { key: "attendance", name: "Daily Attendance", desc: "Homeroom attendance marking, alerts, and monthly summaries.", minPlan: "Starter" },
-  { key: "online", name: "Online Classes & History", desc: "Live class links, teacher logs, and date-filtered history.", minPlan: "Growth" },
-  { key: "diary", name: "Daily Homework Diary", desc: "Subject-wise homework publishing visible to parents.", minPlan: "Starter" },
-  { key: "testsched", name: "Test Schedule", desc: "Class test calendar and syllabus announcements.", minPlan: "Starter" },
-  { key: "testreports", name: "Test Reports", desc: "Class-level and student-level test performance analytics.", minPlan: "Growth" },
-  { key: "exams", name: "Exams & Report Cards", desc: "Term mark entry, grading scales, and printable report cards.", minPlan: "Starter" },
-  { key: "fees", name: "Fees, Challans & Receipts", desc: "Monthly PKR vouchers, payment tracking, and defaulters list.", minPlan: "Starter" },
-  { key: "expenses", name: "Expenses & Assets", desc: "Campus operational expenses and fixed asset register.", minPlan: "Growth" },
-  { key: "ptm", name: "Notices & PTM", desc: "School-wide notices and parent-teacher meeting scheduling.", minPlan: "Growth" },
-  { key: "complaints", name: "Complaints & Feedback", desc: "Structured parent/teacher issues with response tracking.", minPlan: "Starter" },
-  { key: "guides", name: "How To Use Video Guides", desc: "Role-specific walkthrough library inside every portal.", minPlan: "Starter" },
 ];
 
 export const REVENUE_SERIES: RevenuePoint[] = [
@@ -91,7 +94,7 @@ export const REVENUE_SERIES: RevenuePoint[] = [
 const INITIAL_PLANS: PlanConfig[] = [
   {
     tier: "Starter",
-    monthlyFeePKR: 14000,
+    monthlyFeePKR: 15000,
     studentLimit: 300,
     campusLimit: 1,
     tagline: "Single-campus schools getting started with core academics & fees.",
@@ -103,7 +106,7 @@ const INITIAL_PLANS: PlanConfig[] = [
   },
   {
     tier: "Growth",
-    monthlyFeePKR: 28000,
+    monthlyFeePKR: 30000,
     studentLimit: 800,
     campusLimit: 2,
     tagline: "Growing schools needing Online Classes, Expenses & Test Reports.",
@@ -115,7 +118,7 @@ const INITIAL_PLANS: PlanConfig[] = [
   },
   {
     tier: "Enterprise",
-    monthlyFeePKR: 48000,
+    monthlyFeePKR: 60000,
     studentLimit: null,
     campusLimit: null,
     tagline: "Multi-campus school networks with Executive Principal oversight.",
@@ -137,11 +140,12 @@ const INITIAL_DELETED: DeletedSchoolRecord[] = [
       city: "Rawalpindi",
       principalEmail: "principal@meridianprep.edu",
       plan: "Starter",
-      monthlyFeePKR: 14000,
+      monthlyFeePKR: 15000,
       studentLimit: 300,
       status: "Locked",
     },
     deletedAt: "2026-11-28",
+    deletedBy: "Zainab Farooq",
     daysLeftToRestore: 5,
     reason: "Requested seasonal pause before Term 2 renewal",
   },
@@ -154,13 +158,32 @@ const INITIAL_DELETED: DeletedSchoolRecord[] = [
       city: "Faisalabad",
       principalEmail: "director@horizoncity.edu",
       plan: "Growth",
-      monthlyFeePKR: 28000,
+      monthlyFeePKR: 30000,
       studentLimit: 800,
       status: "Locked",
     },
     deletedAt: "2026-12-02",
+    deletedBy: "Zainab Farooq",
     daysLeftToRestore: 24,
     reason: "Merged into another campus group",
+  },
+  {
+    school: {
+      ...MOCK_SCHOOLS[0],
+      id: "sch-del-3",
+      slug: "harbor-view-school",
+      name: "Harbor View School",
+      city: "Gwadar",
+      principalEmail: "admin@harborview.edu",
+      plan: "Enterprise",
+      monthlyFeePKR: 60000,
+      studentLimit: null,
+      status: "Locked",
+    },
+    deletedAt: "2026-12-06",
+    deletedBy: "Zainab Farooq",
+    daysLeftToRestore: 27,
+    reason: "Consolidating into a single multi-campus tenant",
   },
 ];
 
@@ -171,16 +194,16 @@ const INITIAL_BILLING_RULES: BillingRuleConfig = {
   remindDaysBefore: [7, 3, 1],
   templates: {
     reminder: {
-      subject: "SkolGrid Renewal Reminder — {{school_name}} ({{amount_pkr}})",
+      subject: "Ilmchain Renewal Reminder — {{school_name}} ({{amount_pkr}})",
       body: "Hello {{principal_name}}, your First-Payment Anniversary renewal for {{school_name}} is due on {{due_date}}. Please settle {{amount_pkr}} to keep all campuses active without interruption.",
     },
     grace: {
       subject: "Action Needed: {{school_name}} Entered {{grace_days}}-Day Grace Period",
-      body: "Hello {{principal_name}}, your SkolGrid invoice of {{amount_pkr}} is past due. Your school has {{grace_days}} days of Grace Period before automatic lockout takes effect.",
+      body: "Hello {{principal_name}}, your Ilmchain invoice of {{amount_pkr}} is past due. Your school has {{grace_days}} days of Grace Period before automatic lockout takes effect.",
     },
     lockout: {
       subject: "Subscription Suspended — {{school_name}}",
-      body: "Hello {{principal_name}}, {{school_name}} has reached the end of its Grace Period and is now in Lockout Mode ({{lockout_mode}}). Contact SkolGrid billing to restore access immediately.",
+      body: "Hello {{principal_name}}, {{school_name}} has reached the end of its Grace Period and is now in Lockout Mode ({{lockout_mode}}). Contact Ilmchain billing to restore access immediately.",
     },
   },
 };
@@ -194,6 +217,8 @@ export interface NewSchoolInput {
   monthlyFeePKR: number;
   startTrial: boolean;
   enabledRoles: EnabledRoles;
+  /** Extra fields applied on creation (country, campuses, invoices, log…). */
+  extra?: Partial<School>;
 }
 
 interface SuperAdminContextValue {
@@ -204,40 +229,27 @@ interface SuperAdminContextValue {
   addSchool: (input: NewSchoolInput) => School;
   editSchool: (
     schoolId: string,
-    patch: Partial<
-      Pick<
-        School,
-        | "name"
-        | "slug"
-        | "city"
-        | "principalEmail"
-        | "plan"
-        | "monthlyFeePKR"
-        | "studentLimit"
-        | "status"
-        | "lockoutMode"
-        | "enabledRoles"
-        | "nextInvoiceDate"
-      >
-    >
+    patch: Partial<School>
   ) => void;
   softDeleteSchool: (schoolId: string, reason?: string) => void;
   restoreSchool: (schoolId: string) => void;
   permanentlyDeleteSchool: (schoolId: string) => void;
   toggleSchoolFeature: (schoolId: string, feature: FeatureKey) => void;
+  /** Campus override: a module must be ON for the school first; false = off at this campus only. */
+  toggleCampusFeature: (schoolId: string, campusId: string, feature: FeatureKey) => void;
   updatePlanConfig: (tier: PlanTier, patch: Partial<PlanConfig>) => void;
   updateBillingRules: (patch: Partial<BillingRuleConfig>) => void;
 }
 
-const SA_SCHOOLS_KEY = "skolgrid_sa_extra_schools_v1";
-const SA_DELETED_KEY = "skolgrid_sa_deleted_v1";
-const SA_PLANS_KEY = "skolgrid_sa_plans_v1";
-const SA_RULES_KEY = "skolgrid_sa_rules_v1";
+const SA_SCHOOLS_KEY = "ilmchain_sa_extra_schools_v1";
+const SA_DELETED_KEY = "ilmchain_sa_deleted_v1";
+const SA_PLANS_KEY = "ilmchain_sa_plans_v1";
+const SA_RULES_KEY = "ilmchain_sa_rules_v1";
 
 const SuperAdminContext = createContext<SuperAdminContextValue | null>(null);
 
 export function SuperAdminProvider({ children }: { children: React.ReactNode }) {
-  const { schools: authSchools, updateSchoolState } = useAuth();
+  const { schools: authSchools, updateSchoolState, session } = useAuth();
   const [localSchools, setLocalSchools] = useState<School[]>(authSchools);
   const [plans, setPlans] = useState<PlanConfig[]>(INITIAL_PLANS);
   const [deletedSchools, setDeletedSchools] =
@@ -272,7 +284,14 @@ export function SuperAdminProvider({ children }: { children: React.ReactNode }) 
     }
   }, []);
 
+  // Callbacks read the latest lists through refs so actions fired later (e.g. a toast's Undo) never use stale state.
+  const schoolsRef = useRef(localSchools);
+  schoolsRef.current = localSchools;
+  const deletedRef = useRef(deletedSchools);
+  deletedRef.current = deletedSchools;
+
   const persistSchools = useCallback((next: School[]) => {
+    schoolsRef.current = next;
     setLocalSchools(next);
     try {
       window.localStorage.setItem(SA_SCHOOLS_KEY, JSON.stringify(next));
@@ -282,6 +301,7 @@ export function SuperAdminProvider({ children }: { children: React.ReactNode }) 
   }, []);
 
   const persistDeleted = useCallback((next: DeletedSchoolRecord[]) => {
+    deletedRef.current = next;
     setDeletedSchools(next);
     try {
       window.localStorage.setItem(SA_DELETED_KEY, JSON.stringify(next));
@@ -350,8 +370,20 @@ export function SuperAdminProvider({ children }: { children: React.ReactNode }) 
           },
         ],
       };
-      persistSchools([created, ...localSchools]);
-      return created;
+      const full: School = input.extra
+        ? {
+            ...created,
+            ...input.extra,
+            id,
+            campuses: (input.extra.campuses ?? created.campuses).map((c, i) => ({
+              ...c,
+              id: `${id}-C${i + 1}`,
+              school_id: id,
+            })),
+          }
+        : created;
+      persistSchools([full, ...schoolsRef.current]);
+      return full;
     },
     [billingRules.defaultLockoutMode, localSchools, persistSchools, plans]
   );
@@ -359,24 +391,9 @@ export function SuperAdminProvider({ children }: { children: React.ReactNode }) 
   const editSchool = useCallback(
     (
       schoolId: string,
-      patch: Partial<
-        Pick<
-          School,
-          | "name"
-          | "slug"
-          | "city"
-          | "principalEmail"
-          | "plan"
-          | "monthlyFeePKR"
-          | "studentLimit"
-          | "status"
-          | "lockoutMode"
-          | "enabledRoles"
-          | "nextInvoiceDate"
-        >
-      >
+      patch: Partial<School>
     ) => {
-      const next = localSchools.map((s) =>
+      const next = schoolsRef.current.map((s) =>
         s.id === schoolId ? { ...s, ...patch } : s
       );
       persistSchools(next);
@@ -392,40 +409,41 @@ export function SuperAdminProvider({ children }: { children: React.ReactNode }) 
 
   const softDeleteSchool = useCallback(
     (schoolId: string, reason = "Archived by Super Admin") => {
-      const target = localSchools.find((s) => s.id === schoolId);
+      const target = schoolsRef.current.find((s) => s.id === schoolId);
       if (!target) return;
-      persistSchools(localSchools.filter((s) => s.id !== schoolId));
+      persistSchools(schoolsRef.current.filter((s) => s.id !== schoolId));
       const record: DeletedSchoolRecord = {
         school: target,
         deletedAt: "2026-12-08",
         daysLeftToRestore: 30,
         reason,
+        deletedBy: session?.user.name ?? "Super Admin",
       };
-      persistDeleted([record, ...deletedSchools]);
+      persistDeleted([record, ...deletedRef.current]);
     },
-    [deletedSchools, localSchools, persistDeleted, persistSchools]
+    [deletedSchools, localSchools, persistDeleted, persistSchools, session]
   );
 
   const restoreSchool = useCallback(
     (schoolId: string) => {
-      const rec = deletedSchools.find((d) => d.school.id === schoolId);
+      const rec = deletedRef.current.find((d) => d.school.id === schoolId);
       if (!rec) return;
-      persistDeleted(deletedSchools.filter((d) => d.school.id !== schoolId));
-      persistSchools([{ ...rec.school, status: "Active" }, ...localSchools]);
+      persistDeleted(deletedRef.current.filter((d) => d.school.id !== schoolId));
+      persistSchools([{ ...rec.school, status: "Active" }, ...schoolsRef.current]);
     },
     [deletedSchools, localSchools, persistDeleted, persistSchools]
   );
 
   const permanentlyDeleteSchool = useCallback(
     (schoolId: string) => {
-      persistDeleted(deletedSchools.filter((d) => d.school.id !== schoolId));
+      persistDeleted(deletedRef.current.filter((d) => d.school.id !== schoolId));
     },
     [deletedSchools, persistDeleted]
   );
 
   const toggleSchoolFeature = useCallback(
     (schoolId: string, feature: FeatureKey) => {
-      const next = localSchools.map((s) => {
+      const next = schoolsRef.current.map((s) => {
         if (s.id !== schoolId) return s;
         return {
           ...s,
@@ -433,6 +451,26 @@ export function SuperAdminProvider({ children }: { children: React.ReactNode }) 
             ...s.features,
             [feature]: !s.features[feature],
           },
+        };
+      });
+      persistSchools(next);
+    },
+    [localSchools, persistSchools]
+  );
+
+  const toggleCampusFeature = useCallback(
+    (schoolId: string, campusId: string, feature: FeatureKey) => {
+      const next = schoolsRef.current.map((s) => {
+        if (s.id !== schoolId) return s;
+        return {
+          ...s,
+          campuses: s.campuses.map((c) => {
+            if (c.id !== campusId) return c;
+            const features = { ...c.features };
+            if (features[feature] === false) delete features[feature];
+            else features[feature] = false;
+            return { ...c, features };
+          }),
         };
       });
       persistSchools(next);
@@ -482,6 +520,7 @@ export function SuperAdminProvider({ children }: { children: React.ReactNode }) 
       restoreSchool,
       permanentlyDeleteSchool,
       toggleSchoolFeature,
+      toggleCampusFeature,
       updatePlanConfig,
       updateBillingRules,
     }),
@@ -496,6 +535,7 @@ export function SuperAdminProvider({ children }: { children: React.ReactNode }) 
       restoreSchool,
       softDeleteSchool,
       toggleSchoolFeature,
+      toggleCampusFeature,
       updateBillingRules,
       updatePlanConfig,
     ]

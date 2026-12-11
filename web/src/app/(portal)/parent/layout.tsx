@@ -1,10 +1,26 @@
 import React from "react";
+import type { Metadata } from "next";
+import "@/styles/design.css";
+import "@/styles/design-parent.css";
+import "@/styles/theme-ilmchain.css";
+import "@/styles/theme-ilmchain-parent.css";
+import "@/styles/ilmchain-palette.css";
 import { ParentProvider } from "@/lib/services/parentStore";
+import { ParentUiProvider } from "@/components/parent/pcUi";
+import { DesignShell } from "@/components/design/DesignShell";
+
+export const metadata: Metadata = { title: "Ilmchain · Parent" };
 
 export default function ParentLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  return <ParentProvider>{children}</ParentProvider>;
+  return (
+    <ParentProvider>
+      <ParentUiProvider>
+        <DesignShell role="parent">{children}</DesignShell>
+      </ParentUiProvider>
+    </ParentProvider>
+  );
 }

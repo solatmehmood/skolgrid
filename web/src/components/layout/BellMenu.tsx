@@ -51,13 +51,13 @@ export function BellMenu() {
         aria-expanded={open}
         aria-controls="bell-menu"
         onClick={() => setOpen((v) => !v)}
-        className="relative grid h-9 w-9 place-items-center rounded-lg border border-line bg-surface text-ink-2 transition hover:border-line-2 hover:bg-fill-2 hover:text-ink"
+        className="relative grid h-[34px] w-[34px] place-items-center rounded-[8px] border border-transparent text-[var(--text-2)] transition hover:bg-fill hover:text-ink"
       >
-        <Bell className="h-[17px] w-[17px]" />
+        <Bell className="h-[18px] w-[18px]" strokeWidth={1.75} />
         {unreadCount > 0 ? (
           <span
             data-testid="bell-unread-count"
-            className="absolute -right-1 -top-1 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-rose-600 px-1 text-[10.5px] font-bold leading-none text-white ring-2 ring-surface"
+            className="absolute -right-[3px] -top-[3px] grid h-4 min-w-4 place-items-center rounded-full bg-[var(--topbar-dot)] px-1 text-[10px] font-bold leading-none text-white ring-2 ring-surface"
           >
             {unreadCount}
           </span>

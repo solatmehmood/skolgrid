@@ -1,10 +1,16 @@
 import React from "react";
-import { SuperAdminProvider } from "@/lib/services/superAdminStore";
+import type { Metadata } from "next";
+import "@/styles/design.css";
+import "@/styles/theme-ilmchain.css";
+import "@/styles/ilmchain-palette.css";
+import { DesignShell } from "@/components/design/DesignShell";
+
+export const metadata: Metadata = { title: "Ilmchain · Super Admin" };
 
 export default function SuperAdminLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  return <SuperAdminProvider>{children}</SuperAdminProvider>;
+  return <DesignShell>{children}</DesignShell>;
 }

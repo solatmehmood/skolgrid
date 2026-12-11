@@ -1,309 +1,521 @@
 "use client";
 
-import React, { useMemo } from "react";
-import Link from "next/link";
+/* Exact DOM port of design-preview/super-admin-locked.html → P['sa-overview'] (final definition). */
+
+import React, { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import {
-  AlertTriangle,
-  Building2,
-  Clock,
-  GraduationCap,
-  Plus,
-  TrendingUp,
-  Wallet,
-} from "lucide-react";
-import type { PlanTier, School } from "@/lib/types/domain";
+import type { PlanTier, School, SchoolInvoice } from "@/lib/types/domain";
 import { useSuperAdmin } from "@/lib/services/superAdminStore";
-import { formatDate, formatPKR, getGreeting } from "@/lib/utils/format";
-import { useAuth } from "@/components/auth/AuthProvider";
-import { Badge, type BadgeTone } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
-import { DataTable, type Column } from "@/components/ui/DataTable";
-import { StatCard } from "@/components/ui/StatCard";
+import { DEMO_TODAY } from "@/lib/services/authService";
+import { Icon } from "@/components/design/Icon";
+import { Badge, Chart, PageHead, PlanBadge, Stat, Tween } from "@/components/design/kit";
+import { AddSchoolDrawer } from "@/components/super-admin/AddSchoolDrawer";
+import { SER, colChart, fdate, monthLabel as dMonthLabel, tipAttr, usd } from "@/lib/design/charts";
 
-const PLAN_TONE: Record<PlanTier, BadgeTone> = {
-  Starter: "gray",
-  Growth: "blue",
-  Enterprise: "navy",
-};
+const DAY_MS = 86_400_000;
+const FALLBACK_MONTHS = ["2026-10", "2026-11", "2026-12"];
 
-const STATUS_TONE: Record<School["status"], BadgeTone> = {
-  Active: "green",
-  Trial: "blue",
-  Grace: "amber",
-  Locked: "red",
-};
+function monthLabel(period: string): string {
+  const [year, month] = period.split("-").map(Number);
+  const name = new Date(Date.UTC(year, month - 1, 1)).toLocaleString("en-US", {
+    month: "short",
+    timeZone: "UTC",
+  });
+  return `${name} ${year}`;
+}
+
+function daysUntil(iso: string): number {
+  return Math.round(
+    (Date.parse(`${iso}T00:00:00Z`) - Date.parse(`${DEMO_TODAY}T00:00:00Z`)) /
+      DAY_MS
+  );
+}
+
+function invoicesFor(school: School): SchoolInvoice[] {
+  if (school.invoices?.length) return school.invoices;
+  if (school.status === "Trial") return [];
+  return FALLBACK_MONTHS.map((period, index) => ({
+    id: `${school.id}-${period}`,
+    period,
+    issued: `${period}-01`,
+    amount: school.monthlyFeePKR,
+    paidOn:
+      school.status === "Active" ||
+      (school.status === "Grace" && index < FALLBACK_MONTHS.length - 1)
+        ? `${period}-02`
+        : undefined,
+  }));
+}
 
 export function SuperAdminOverview() {
   const router = useRouter();
-  const { session } = useAuth();
-  const { schools, deletedSchools } = useSuperAdmin();
+  const { schools } = useSuperAdmin();
+  const [planFilter, setPlanFilter] = useState<"all" | PlanTier>("all");
+  const [addOpen, setAddOpen] = useState(false);
 
   const metrics = useMemo(() => {
-    const activeMrr = schools
-      .filter((s) => s.status === "Active" || s.status === "Grace")
-      .reduce((acc, s) => acc + s.monthlyFeePKR, 0);
-    const totalCampuses = schools.reduce((acc, s) => acc + s.campuses.length, 0);
-    const totalStudents = schools.reduce(
+    const countByStatus = (status: School["status"]) =>
+      schools.filter((s) => s.status === status).length;
+
+    const priced = (status: School["status"]) =>
+      schools
+        .filter((s) => s.status === status)
+        .reduce((acc, s) => acc + s.monthlyFeePKR, 0);
+
+    const activeValue = priced("Active");
+    const graceValue = priced("Grace");
+    const activeMrr = activeValue + graceValue;
+    const lockedValue = priced("Locked");
+    const totalMonthly = activeMrr + lockedValue;
+    const campuses = schools.reduce((acc, s) => acc + s.campuses.length, 0);
+    const multiCampus = schools.filter((s) => s.campuses.length > 1).length;
+    const students = schools.reduce(
       (acc, s) =>
-        acc + s.campuses.reduce((cAcc, c) => cAcc + c.studentsCount, 0),
+        acc +
+        (s.studentsCount ??
+          s.campuses.reduce((cAcc, c) => cAcc + c.studentsCount, 0)),
       0
     );
-    const attentionSchools = schools.filter(
-      (s) => s.status === "Grace" || s.status === "Trial" || s.status === "Locked"
-    );
-    return { activeMrr, totalCampuses, totalStudents, attentionSchools };
-  }, [schools]);
 
-  const marqueeItems = useMemo(() => {
-    const items = schools
-      .filter(
-        (s) =>
-          s.status === "Grace" ||
-          s.status === "Trial" ||
-          s.status === "Locked"
-      )
-      .map((s) => ({
-        id: s.id,
-        school: s.name,
-        status: s.status === "Trial" ? "15-Day Trial" : s.status,
-        date: s.trialEndsAt || s.nextInvoiceDate,
-        amount: formatPKR(s.monthlyFeePKR),
-      }));
-    if (items.length === 0) {
-      return [
-        {
-          id: "all-clear",
-          school: "All Active Tenants",
-          status: "Healthy",
-          date: "2027-01-01",
-          amount: formatPKR(metrics.activeMrr),
-        },
-      ];
+    const monthTotals = new Map<
+      string,
+      { invoiced: number; collected: number }
+    >();
+    let overdue = 0;
+    let unpaidCount = 0;
+
+    for (const school of schools) {
+      for (const invoice of invoicesFor(school)) {
+        const current = monthTotals.get(invoice.period) ?? {
+          invoiced: 0,
+          collected: 0,
+        };
+        current.invoiced += invoice.amount;
+        if (invoice.paidOn) {
+          current.collected += invoice.amount;
+        } else {
+          overdue += invoice.amount;
+          unpaidCount += 1;
+        }
+        monthTotals.set(invoice.period, current);
+      }
     }
-    return items;
-  }, [metrics.activeMrr, schools]);
 
-  const planDistribution = useMemo(() => {
-    const tiers: PlanTier[] = ["Enterprise", "Growth", "Starter"];
-    return tiers.map((tier) => {
-      const matched = schools.filter((s) => s.plan === tier);
-      const rev = matched.reduce((a, s) => a + s.monthlyFeePKR, 0);
-      return { tier, count: matched.length, rev };
-    });
+    const allMonths = Array.from(monthTotals.keys()).sort();
+    const months = (allMonths.length ? allMonths : FALLBACK_MONTHS).slice(-4);
+    const invoiced = months.map((m) => monthTotals.get(m)?.invoiced ?? 0);
+    const collected = months.map((m) => monthTotals.get(m)?.collected ?? 0);
+    const totalInvoiced = invoiced.reduce((a, b) => a + b, 0);
+    const totalCollected = collected.reduce((a, b) => a + b, 0);
+    const collectionRate = totalInvoiced
+      ? Math.round((totalCollected / totalInvoiced) * 100)
+      : 100;
+
+    const endingSoon = schools
+      .map((school) => {
+        const endsOn = school.trialEndsAt || school.nextInvoiceDate;
+        const daysLeft = school.status === "Locked" ? 0 : daysUntil(endsOn);
+        return { school, daysLeft, endsOn };
+      })
+      .filter((item) => item.daysLeft <= 7)
+      .sort((a, b) => a.daysLeft - b.daysLeft);
+
+    // Design-preview nextBill(): next 1st-of-month on/after today.
+    const todayParts = DEMO_TODAY.split("-").map(Number);
+    const nextBillingCycle =
+      todayParts[2] >= 1
+        ? `${todayParts[1] === 12 ? todayParts[0] + 1 : todayParts[0]}-${String(
+            todayParts[1] === 12 ? 1 : todayParts[1] + 1
+          ).padStart(2, "0")}-01`
+        : `${todayParts[0]}-${String(todayParts[1]).padStart(2, "0")}-01`;
+
+    return {
+      activeValue,
+      graceValue,
+      activeMrr,
+      lockedValue,
+      totalMonthly,
+      campuses,
+      multiCampus,
+      students,
+      months,
+      invoiced,
+      collected,
+      collectionRate,
+      overdue,
+      unpaidCount,
+      endingSoon,
+      nextBillingCycle,
+      activeCount: countByStatus("Active"),
+      graceCount: countByStatus("Grace"),
+      lockedCount: countByStatus("Locked"),
+    };
   }, [schools]);
 
-  const schoolColumns: Column<School>[] = [
-    {
-      key: "name",
-      header: "School",
-      render: (s) => (
-        <div>
-          <div className="font-semibold text-ink">{s.name}</div>
-          <div className="font-mono text-[11.5px] text-ink-muted">
-            skolgrid.com/{s.slug}/login
-          </div>
-        </div>
+  const planRows = useMemo(
+    () =>
+      (["Starter", "Growth", "Enterprise"] as PlanTier[]).map((tier) => {
+        const list = schools.filter((s) => s.plan === tier);
+        const sum = list.reduce((acc, s) => acc + s.monthlyFeePKR, 0);
+        return {
+          tier,
+          count: list.length,
+          sum,
+          unit: list[0]?.monthlyFeePKR ?? 0,
+          share: metrics.totalMonthly
+            ? Math.round((sum / metrics.totalMonthly) * 100)
+            : 0,
+        };
+      }),
+    [metrics.totalMonthly, schools]
+  );
+
+  const endingFiltered = useMemo(
+    () =>
+      metrics.endingSoon.filter(
+        (item) => planFilter === "all" || item.school.plan === planFilter
       ),
-    },
-    {
-      key: "plan",
-      header: "Plan",
-      render: (s) => <Badge tone={PLAN_TONE[s.plan]}>{s.plan}</Badge>,
-    },
-    {
-      key: "campuses",
-      header: "Campuses",
-      render: (s) => (
-        <span className="font-semibold text-ink">{s.campuses.length}</span>
-      ),
-    },
-    {
-      key: "mrr",
-      header: "Monthly Fee (PKR)",
-      render: (s) => (
-        <span className="font-semibold text-ink">
-          {formatPKR(s.monthlyFeePKR)}
-        </span>
-      ),
-    },
-    {
-      key: "next",
-      header: "Next Renewal",
-      render: (s) => (
-        <span className="text-[12.5px] text-ink-2">
-          {formatDate(s.trialEndsAt || s.nextInvoiceDate)}
-        </span>
-      ),
-    },
-    {
-      key: "status",
-      header: "Billing Status",
-      render: (s) => (
-        <Badge tone={STATUS_TONE[s.status]}>
-          {s.status === "Trial" ? "15-Day Trial" : s.status}
-        </Badge>
-      ),
-    },
-  ];
+    [metrics.endingSoon, planFilter]
+  );
+
+  const statusPct = (value: number) =>
+    metrics.totalMonthly ? ((value / metrics.totalMonthly) * 100).toFixed(2) : "0";
+  const { months, invoiced: inv, collected: col } = metrics;
+  const chartSvg = months.length
+    ? colChart({
+        h: 195,
+        labels: months.map((m) => dMonthLabel(m)),
+        series: [
+          { name: "Invoiced", color: SER.b, data: inv },
+          { name: "Collected", color: SER.a, data: col },
+        ],
+        fmt: usd,
+        tickFmt: (v) => (v >= 1000 ? Math.round(v / 1000) + "k" : String(Math.round(v))),
+        tips: (i) =>
+          tipAttr(dMonthLabel(months[i]), [
+            [SER.b, "Invoiced", usd(inv[i])],
+            [SER.a, "Collected", usd(col[i])],
+            ["", "Collection rate", (inv[i] ? Math.round((col[i] / inv[i]) * 100) : 0) + "%"],
+          ]),
+        aria: "Billing and revenue progress by month",
+      })
+    : "";
+
+  const marqueeItems = metrics.endingSoon.map((item, idx) => (
+    <React.Fragment key={item.school.id}>
+      {idx > 0 ? <span className="sg-marquee-sep">•</span> : null}
+      <span>
+        {item.school.name} —{" "}
+        <strong>
+          {item.daysLeft <= 0
+            ? "Expired (Read-Only Lockout)"
+            : `${item.daysLeft} day${item.daysLeft === 1 ? "" : "s"} left · ends ${fdate(item.endsOn)}`}
+        </strong>
+      </span>
+    </React.Fragment>
+  ));
+
+  const goSchools = () => router.push("/super-admin/schools");
+  const lockedOrGrace = metrics.lockedCount ? "Locked" : metrics.graceCount ? "Grace" : "all";
 
   return (
-    <div className="space-y-6">
-      {/* Navy & Gold 1-Week Expiry Marquee */}
-      <div
-        id="sg-expiry-marquee"
-        className="sg-marquee-wrap flex items-center gap-3 overflow-hidden rounded-xl border border-navy-2 bg-navy px-3.5 py-2.5 text-white shadow-sg-sm"
-      >
-        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-amber-400/40 bg-amber-400/15 px-2.5 py-1 text-[11.5px] font-bold text-amber-300">
-          <Clock className="h-3.5 w-3.5" />
-          1-Week Expiry Watch
-        </span>
-        <div className="relative flex-1 overflow-hidden">
-          <div className="sg-marquee-track text-[13px] text-white/90">
-            {[...marqueeItems, ...marqueeItems].map((item, idx) => (
-              <React.Fragment key={`${item.id}-${idx}`}>
-                <Link
-                  href="/super-admin/schools"
-                  className="inline-flex items-center gap-1.5 hover:text-amber-300"
-                >
-                  <strong className="font-semibold text-amber-300">
-                    {item.school}
-                  </strong>
-                  <span>· {item.status}</span>
-                  <span>· Due {formatDate(item.date)}</span>
-                  <span className="font-mono text-[12px] text-white/80">
-                    ({item.amount})
-                  </span>
-                </Link>
-                <span className="text-white/30">•</span>
-              </React.Fragment>
-            ))}
+    <>
+      {metrics.endingSoon.length ? (
+        <div className="sg-marquee-bar" role="status" aria-live="polite" title="Hover to pause alert">
+          <span className="sg-marquee-tag">
+            <Icon name="alert" size={13} />
+            1-Week Expiry Alert ({metrics.endingSoon.length})
+          </span>
+          <div className="sg-marquee-viewport">
+            <div className="sg-marquee-track">
+              {marqueeItems}
+              <span className="sg-marquee-sep">•</span>
+              {marqueeItems}
+            </div>
           </div>
         </div>
-      </div>
-
-      {/* Header */}
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="font-display text-[22px] font-bold tracking-tight text-ink sm:text-[24px]">
-            {getGreeting()}, {session?.user.name ?? "Platform Owner"}
-          </h1>
-          <p className="mt-1 text-[13.5px] text-ink-2">
-            Platform-wide SaaS billing, active schools, and First-Payment
-            Anniversary renewals across SkolGrid.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Link href="/super-admin/revenue">
-            <Button variant="secondary">
-              <TrendingUp className="h-4 w-4" />
-              Revenue &amp; Growth
-            </Button>
-          </Link>
-          <Link href="/super-admin/schools?new=1">
-            <Button id="sg-overview-add-school-btn">
-              <Plus className="h-4 w-4" />
+      ) : null}
+      <PageHead
+        title="Platform Overview"
+        sub="One clear view of every school, subscription, and campus on Ilmchain."
+        actions={
+          <>
+            <button className="btn" onClick={goSchools}>
+              <Icon name="grid" size={14} />
+              Schools And Billing
+            </button>
+            <button className="btn btn-primary" onClick={() => setAddOpen(true)}>
+              <Icon name="plus" />
               Add School
-            </Button>
-          </Link>
-        </div>
-      </div>
-
-      {/* 4 Clickable KPI Cards */}
-      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard
-          label="Monthly Recurring Revenue"
-          value={formatPKR(metrics.activeMrr)}
-          subtitle="Active + Grace monthly billing"
-          icon={<Wallet className="h-4 w-4" />}
-          tone="green"
+            </button>
+          </>
+        }
+      />
+      <div className="stats">
+        <button type="button" className="sg-stat-click" onClick={goSchools} title="View all registered schools">
+          <Stat
+            label="Registered schools"
+            icon="building"
+            tone="navy"
+            value={<Tween k="ov-schools" val={schools.length} />}
+            sub={`${metrics.campuses} campuses · ${metrics.activeCount} active · ${metrics.graceCount} grace · ${metrics.lockedCount} locked`}
+          />
+        </button>
+        <button type="button" className="sg-stat-click" onClick={goSchools} title="View schools and campuses">
+          <Stat
+            label="Total students"
+            icon="users"
+            tone="blue"
+            value={<Tween k="ov-stu" val={metrics.students} />}
+            sub={`across ${metrics.campuses} campuses · ${metrics.multiCampus} multi-campus group${metrics.multiCampus === 1 ? "" : "s"}`}
+          />
+        </button>
+        <button
+          type="button"
+          className="sg-stat-click"
           onClick={() => router.push("/super-admin/revenue")}
-        />
-        <StatCard
-          label="Active Schools"
-          value={`${schools.length}`}
-          subtitle={`${metrics.totalCampuses} campuses onboarded`}
-          icon={<Building2 className="h-4 w-4" />}
-          tone="navy"
-          onClick={() => router.push("/super-admin/schools")}
-        />
-        <StatCard
-          label="Students Enrolled"
-          value={metrics.totalStudents.toLocaleString("en-PK")}
-          subtitle="Across all active campuses"
-          icon={<GraduationCap className="h-4 w-4" />}
-          tone="blue"
-          onClick={() => router.push("/super-admin/plans")}
-        />
-        <StatCard
-          label="Needs Billing Attention"
-          value={`${metrics.attentionSchools.length}`}
-          subtitle={`${deletedSchools.length} schools in Deleted archive`}
-          icon={<AlertTriangle className="h-4 w-4" />}
-          tone="amber"
-          onClick={() => router.push("/super-admin/billing")}
-        />
-      </section>
-
-      {/* Plan Mix + Recent Schools */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <section className="rounded-2xl border border-line bg-surface p-5 shadow-sg-xs">
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="font-display text-[16px] font-bold text-ink">
-              Plan Tier Mix
-            </h2>
-            <Link
-              href="/super-admin/plans"
-              className="text-[12.5px] font-semibold text-brand hover:underline"
-            >
-              Manage Plans
-            </Link>
+          title="Open Revenue & Growth analytics"
+        >
+          <Stat
+            label="Monthly revenue (MRR)"
+            icon="wallet"
+            tone="green"
+            value={<Tween k="ov-mrr" val={metrics.activeMrr} fmt="usd" />}
+            sub={`${usd(metrics.activeMrr * 12)}/yr · ${metrics.collectionRate}% collection rate`}
+          />
+        </button>
+        <button
+          type="button"
+          className="sg-stat-click"
+          onClick={() => router.push(`/super-admin/schools?status=${lockedOrGrace}`)}
+          title="View overdue & renewal accounts"
+        >
+          <Stat
+            label="Overdue And renewals"
+            icon="alert"
+            tone="amber"
+            value={<Tween k="ov-owed" val={metrics.overdue} fmt="usd" />}
+            sub={`${metrics.unpaidCount} unpaid · ${metrics.endingSoon.length} ending ≤ 7 days`}
+          />
+        </button>
+      </div>
+      <div className="grid-2 mb sa-top">
+        <div className="card">
+          <div className="card-head">
+            <div>
+              <h3>
+                <span className="h-ic t-navy">
+                  <Icon name="chart" size={15} />
+                </span>
+                Billing And Revenue Progress
+              </h3>
+              <p>Invoiced vs. collected in PKR ({metrics.collectionRate}% collected)</p>
+            </div>
+            <div className="ch-legend">
+              <span>
+                <i style={{ background: "var(--blue)" }} />
+                Invoiced
+              </span>
+              <span>
+                <i style={{ background: "var(--navy)" }} />
+                Collected
+              </span>
+            </div>
           </div>
-          <div className="space-y-3">
-            {planDistribution.map((row) => (
-              <div
-                key={row.tier}
-                className="flex items-center justify-between rounded-xl border border-line bg-fill-2 px-3.5 py-3"
-              >
-                <div className="flex items-center gap-2.5">
-                  <Badge tone={PLAN_TONE[row.tier]}>{row.tier}</Badge>
-                  <span className="text-[13px] font-medium text-ink-2">
-                    {row.count} {row.count === 1 ? "school" : "schools"}
-                  </span>
-                </div>
-                <span className="font-mono text-[13px] font-bold text-ink">
-                  {formatPKR(row.rev)}
+          <div className="card-body">
+            {months.length ? <Chart svg={chartSvg} /> : <div className="empty-row">No invoices yet.</div>}
+            <div className="mix-wrap">
+              <div className="row-between">
+                <span className="sm strong">School status distribution</span>
+                <span className="sm muted">
+                  {schools.length} schools · {usd(metrics.totalMonthly)} / mo
                 </span>
               </div>
-            ))}
-          </div>
-        </section>
-
-        <section className="rounded-2xl border border-line bg-surface p-5 shadow-sg-xs lg:col-span-2">
-          <div className="mb-4 flex items-center justify-between">
-            <div>
-              <h2 className="font-display text-[16px] font-bold text-ink">
-                Schools &amp; Upcoming Renewals
-              </h2>
-              <p className="text-[12.5px] text-ink-2">
-                First-Payment Anniversary billing schedule across all tenants.
-              </p>
+              <div className="mixbar" role="img" aria-label="School status distribution">
+                <span className="mx-a" style={{ width: `${statusPct(metrics.activeValue)}%` }} />
+                <span className="mx-g" style={{ width: `${statusPct(metrics.graceValue)}%` }} />
+                <span className="mx-l" style={{ width: `${statusPct(metrics.lockedValue)}%` }} />
+              </div>
+              <div className="legend">
+                <span>
+                  <i style={{ background: "var(--emerald)" }} />
+                  Active ({metrics.activeCount}) · {usd(metrics.activeValue)}
+                </span>
+                <span>
+                  <i style={{ background: "var(--amber)" }} />
+                  Grace ({metrics.graceCount}) · {usd(metrics.graceValue)}
+                </span>
+                <span>
+                  <i style={{ background: "var(--rose)" }} />
+                  Locked ({metrics.lockedCount}) · {usd(metrics.lockedValue)}
+                </span>
+              </div>
             </div>
-            <Link
-              href="/super-admin/schools"
-              className="text-[12.5px] font-semibold text-brand hover:underline"
-            >
-              View All
-            </Link>
           </div>
-          <DataTable
-            columns={schoolColumns}
-            data={schools}
-            rowKey={(s) => s.id}
-            emptyText="No schools onboarded yet."
-          />
-        </section>
+        </div>
+        <div className="card">
+          <div className="card-head">
+            <div>
+              <h3>
+                <span className="h-ic t-navy">
+                  <Icon name="layers" size={15} />
+                </span>
+                Subscription Plans Breakdown
+              </h3>
+              <p>Active schools and monthly contract value by tier (PKR)</p>
+            </div>
+            <button className="btn btn-sm" onClick={() => router.push("/super-admin/plans")}>
+              Edit Plans
+            </button>
+          </div>
+          <div className="card-body" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+            {planRows.map((row) => (
+              <div key={row.tier}>
+                <div className="row-between" style={{ marginBottom: 6 }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                    <PlanBadge plan={row.tier} /> <span className="sm muted">{usd(row.unit)}/mo</span>
+                  </div>
+                  <div className="sm">
+                    <span className="strong">
+                      {row.count} school{row.count === 1 ? "" : "s"}
+                    </span>{" "}
+                    <span className="muted">({usd(row.sum)})</span>
+                  </div>
+                </div>
+                <div style={{ height: 8, borderRadius: 999, background: "var(--fill)", overflow: "hidden" }}>
+                  <div
+                    style={{
+                      height: "100%",
+                      width: `${row.share}%`,
+                      background:
+                        row.tier === "Enterprise" ? "var(--navy)" : row.tier === "Growth" ? "var(--blue)" : "var(--emerald)",
+                      borderRadius: 999,
+                    }}
+                  />
+                </div>
+              </div>
+            ))}
+            <div
+              style={{
+                marginTop: "auto",
+                paddingTop: 14,
+                borderTop: "1px solid var(--border)",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                fontSize: "12.5px",
+                color: "var(--text-2)",
+              }}
+            >
+              <span>
+                Next billing cycle: <strong>{fdate(metrics.nextBillingCycle)}</strong>
+              </span>
+              <span>
+                Total: <strong>{usd(metrics.totalMonthly)} / mo</strong>
+              </span>
+            </div>
+          </div>
+        </div>
       </div>
-    </div>
+      <div className="card mb">
+        <div className="card-head" style={{ flexWrap: "wrap", gap: 10 }}>
+          <div>
+            <h3>
+              <span className="h-ic t-amber">
+                <Icon name="clock" size={15} />
+              </span>
+              Subscriptions Ending Within 7 Days
+            </h3>
+            <p>
+              {endingFiltered.length} school{endingFiltered.length === 1 ? "" : "s"} expiring within 1 week or already in
+              grace / lockout
+            </p>
+          </div>
+          <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+            <select
+              className="input"
+              style={{ width: "auto", height: 32 }}
+              value={planFilter}
+              onChange={(e) => setPlanFilter(e.target.value as "all" | PlanTier)}
+              aria-label="Filter expiring schools by plan"
+            >
+              <option value="all">All Plans</option>
+              <option value="Starter">Starter</option>
+              <option value="Growth">Growth</option>
+              <option value="Enterprise">Enterprise</option>
+            </select>
+            <button className="btn btn-sm" onClick={goSchools}>
+              Manage Billing
+            </button>
+          </div>
+        </div>
+        <div className="table-wrap">
+          <table className="table">
+            <thead>
+              <tr>
+                <th>School And Slug</th>
+                <th>Plan (PKR)</th>
+                <th>Expiry Date</th>
+                <th>Time Left</th>
+                <th>Status</th>
+                <th className="r">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {endingFiltered.length ? (
+                endingFiltered.map(({ school: x, daysLeft, endsOn }) => (
+                  <tr key={x.id}>
+                    <td>
+                      <div className="strong">{x.name}</div>
+                      <div className="mono sm muted">ilmchain.com/{x.slug}</div>
+                    </td>
+                    <td>
+                      <div className="strong">{usd(x.monthlyFeePKR)}/mo</div>
+                      <div style={{ marginTop: 3 }}>
+                        <PlanBadge plan={x.plan} />
+                      </div>
+                    </td>
+                    <td>{fdate(endsOn)}</td>
+                    <td>
+                      {daysLeft <= 0 ? (
+                        <span className="pill st-Locked" style={{ height: 24, fontSize: "11.5px" }}>
+                          Expired
+                        </span>
+                      ) : (
+                        <span
+                          className={`pill ${daysLeft <= 3 ? "st-Locked" : "st-Grace"}`}
+                          style={{ height: 24, fontSize: "11.5px" }}
+                        >
+                          {daysLeft} day{daysLeft === 1 ? "" : "s"} left
+                        </span>
+                      )}
+                    </td>
+                    <td>
+                      <Badge>{x.status === "Trial" ? "15-Day Trial" : x.status}</Badge>
+                    </td>
+                    <td className="r">
+                      <button className="btn btn-sm" onClick={goSchools}>
+                        Renew / Bill
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td colSpan={6} className="empty-row">
+                    No subscriptions ending within the next 7 days.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <AddSchoolDrawer
+        open={addOpen}
+        onClose={() => setAddOpen(false)}
+        onView={(id) => router.push(`/super-admin/schools?open=${id}`)}
+      />
+    </>
   );
 }

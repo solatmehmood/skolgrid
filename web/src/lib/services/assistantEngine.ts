@@ -70,7 +70,7 @@ function isOutOfScope(role: Role, q: string): string | null {
     }
   }
   if (role === "group") {
-    if (/(super admin|platform mrr|deleted school|other school|crescent|oakridge)/i.test(q)) {
+    if (/(super admin|platform mrr|deleted school|other school|northfield|cedarhill|riverside|alnoor)/i.test(q)) {
       return "As Executive Principal for Beaconwood Academy, I can only access your own school's 3 campuses.";
     }
   }

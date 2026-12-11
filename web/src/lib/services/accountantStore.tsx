@@ -112,7 +112,7 @@ const INITIAL_CHALLANS: FeeChallan[] = [
   },
 ];
 
-const INITIAL_PAYMENTS: FeePayment[] = [
+export const INITIAL_PAYMENTS: FeePayment[] = [
   {
     id: "RC-10041",
     school_id: "sch-1",
@@ -227,7 +227,7 @@ interface AccountantContextValue {
   getStudent: (studentId: string) => Student | undefined;
 }
 
-const AD_RULES_KEY = "skolgrid_ad_discount_rules_v1";
+const AD_RULES_KEY = "ilmchain_ad_discount_rules_v1";
 
 const AccountantContext = createContext<AccountantContextValue | null>(null);
 

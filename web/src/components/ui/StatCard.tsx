@@ -12,11 +12,11 @@ export interface StatCardProps {
 }
 
 const ICON_TONE: Record<NonNullable<StatCardProps["tone"]>, string> = {
-  navy: "bg-[#E8EDF5] text-[#162B4D]",
-  blue: "bg-[#EFF6FF] text-[#1D4ED8]",
-  green: "bg-[#ECFDF5] text-[#047857]",
-  amber: "bg-[#FFFBEB] text-[#B45309]",
-  red: "bg-[#FEF2F2] text-[#B91C1C]",
+  navy: "bg-[var(--stat-ic-navy-bg)] text-[var(--stat-ic-navy-fg)]",
+  blue: "bg-[var(--stat-ic-blue-bg)] text-[var(--stat-ic-blue-fg)]",
+  green: "bg-[var(--stat-ic-green-bg)] text-[var(--stat-ic-green-fg)]",
+  amber: "bg-[var(--stat-ic-amber-bg)] text-[var(--stat-ic-amber-fg)]",
+  red: "bg-[var(--stat-ic-red-bg)] text-[var(--stat-ic-red-fg)]",
 };
 
 export function StatCard({
@@ -34,20 +34,20 @@ export function StatCard({
       type={onClick ? "button" : undefined}
       onClick={onClick}
       className={cn(
-        "flex w-full flex-col justify-between rounded-xl border border-line bg-surface p-4 text-left shadow-sg-xs transition-all duration-150",
+        "flex w-full flex-col justify-between rounded-[var(--card-radius)] border border-[var(--card-border)] bg-[var(--card-bg)] px-[20px] py-[18px] text-left shadow-[var(--card-shadow)] transition-all duration-150",
         onClick &&
-          "cursor-pointer hover:-translate-y-0.5 hover:border-[#93B4F8] hover:shadow-sg-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#93B4F8]",
+          "cursor-pointer hover:-translate-y-[3px] hover:border-[var(--border-2)] hover:shadow-[var(--shadow-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]",
         className
       )}
     >
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-[12px] font-semibold uppercase tracking-[0.04em] text-ink-muted">
+      <div className="flex items-start justify-between gap-[10px]">
+        <span className="text-[13px] font-medium leading-[1.35] text-[var(--text-2)]">
           {label}
         </span>
         {icon ? (
           <span
             className={cn(
-              "grid h-7 w-7 shrink-0 place-items-center rounded-lg",
+              "-mr-[4px] -mt-[4px] grid h-[36px] w-[36px] shrink-0 place-items-center rounded-[9px]",
               ICON_TONE[tone]
             )}
           >
@@ -55,11 +55,13 @@ export function StatCard({
           </span>
         ) : null}
       </div>
-      <div className="mt-2 font-display text-[22px] font-bold tracking-tight text-ink tabular-nums">
+      <div className="mt-[10px] font-display text-[26px] font-bold tracking-[-0.02em] text-ink tabular-nums">
         {value}
       </div>
       {subtitle ? (
-        <div className="mt-1 truncate text-[12px] text-ink-muted">{subtitle}</div>
+        <div className="mt-[4px] text-[12.5px] leading-[18.75px] text-ink-muted">
+          {subtitle}
+        </div>
       ) : null}
     </Tag>
   );

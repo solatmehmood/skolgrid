@@ -1,145 +1,492 @@
 "use client";
 
+/** Exact port of design P['t-overview'] (final definition, teacher-locked.html ~8857). */
+
 import React from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  BookOpen,
-  CalendarCheck,
-  ClipboardList,
-  GraduationCap,
-} from "lucide-react";
-import { useTeacher, type DiaryEntry } from "@/lib/services/teacherStore";
-import { DEFAULT_SESSION } from "@/lib/services/mockData";
-import { formatDate, getGreeting } from "@/lib/utils/format";
-import { useAuth } from "@/components/auth/AuthProvider";
-import { Badge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
-import { DataTable, type Column } from "@/components/ui/DataTable";
-import { StatCard } from "@/components/ui/StatCard";
+import { Icon } from "@/components/design/Icon";
+import { Chart, Tween } from "@/components/design/kit";
+import { addDays, daysBetween, fdate, lineChart } from "@/lib/design/charts";
+import { useTcUi, useTcView, dow, type TcOnline, type TcView } from "@/components/teacher/tcUi";
+import { DT, OcBadge, Person, StatClick, TcBadge, TcStat, WEEKDAY, fshort, greet, kindCls, ptmKids, t12 } from "@/components/teacher/tcKit";
+import { DEMO_NOW } from "@/components/admin/adDerive";
+
+/** Route of each design teacher page id. */
+export const TC_ROUTE: Record<string, string> = {
+  "t-overview": "/teacher",
+  "t-attendance": "/teacher/attendance",
+  "t-diary": "/teacher/diary",
+  "t-online": "/teacher/online",
+  "t-tests": "/teacher/tests",
+  "t-marks": "/teacher/exams",
+  "t-feedback": "/teacher/feedback",
+  "t-ptm": "/teacher/ptm",
+  "t-guides": "/teacher/guides",
+};
+
+/** Design A['t-go']: preselect the class on Attendance / Marks, then navigate. */
+export function useTGo() {
+  const router = useRouter();
+  const { setUi } = useTcUi();
+  const v = useTcView();
+  return (pg: string, cls?: string) => {
+    if (cls && pg === "t-attendance") setUi((u) => ({ att: { ...u.att, cls, draft: null } }));
+    if (cls && pg === "t-marks") setUi((u) => ({ marks: { ...u.marks, cls, subject: v.mySubjects(cls)[0] ?? "", draft: null } }));
+    router.push(TC_ROUTE[pg] ?? "/teacher");
+  };
+}
+
+/** Design isClash(t). */
+const isClash = (v: TcView, t: TcView["tests"][number]) => !t.done && v.tests.filter((x) => !x.done && x.cls === t.cls && x.date === t.date).length > 1;
+
+/** Design attendanceTrend(n, cls) over the attendance registers. */
+function attendanceTrend(v: TcView, n: number, cls: string) {
+  const byDate: Record<string, { p: number; t: number }> = {};
+  Object.entries(v.registers).forEach(([k, rec]) => {
+    const [c, d] = k.split("|");
+    if (cls && c !== cls) return;
+    const o = (byDate[d!] ||= { p: 0, t: 0 });
+    Object.values(rec).forEach((x) => {
+      o.t++;
+      if (x === "P" || x === "L") o.p++;
+    });
+  });
+  return Object.keys(byDate)
+    .sort()
+    .slice(-n)
+    .map((d) => ({ l: fshort(d), full: `${WEEKDAY[dow(d)]}, ${fdate(d)}`, v: Math.round((byDate[d]!.p / byDate[d]!.t) * 1000) / 10, name: "Present or late", extra: [["", "Students marked", `${byDate[d]!.p} / ${byDate[d]!.t}`]] as Array<[string, string, string]> }));
+}
 
 export function TeacherOverview() {
   const router = useRouter();
-  const { session, activeSchool } = useAuth();
-  const { students, attendance, diary, tests } = useTeacher();
+  const { ui, setUi } = useTcUi();
+  const v = useTcView();
+  const tGo = useTGo();
+  const { feat, today: TODAY, TEACHER } = v;
+  const T = v.myTeach, cls = T.map((x) => x.cls), cts = T.filter((x) => x.ct).map((x) => x.cls), att = feat("attendance");
+  const tCls = ui.tCls !== "all" && !cls.includes(ui.tCls) ? "all" : ui.tCls;
+  const focus = tCls === "all" ? cls : [tCls];
+  const focusCls = tCls === "all" ? cts[0] || cls[0] || "" : tCls;
+  const availSubs = [...new Set(T.filter((x) => focus.includes(x.cls)).flatMap((x) => x.subjects))];
+  const subF = !ui.tSub || (ui.tSub !== "all" && !availSubs.includes(ui.tSub)) ? "all" : ui.tSub;
+  const matchSub = (sub: string) => subF === "all" || !sub || sub === subF;
+  const teachesIn = (c: string, sub: string) => {
+    const t = T.find((x) => x.cls === c);
+    return !!t && (t.ct || t.subjects.includes(sub));
+  };
+  const focusKids = focus.flatMap(v.studentsIn);
+  const ctState = cts.filter((c) => focus.includes(c)).map((c) => {
+    const r = v.registers[`${c}|${TODAY}`];
+    return { c, r, n: v.studentsIn(c).length, p: r ? Object.values(r).filter((x) => x === "P" || x === "L").length : 0 };
+  });
+  const unmarked = ctState.filter((x) => !x.r);
+  const upTests = feat("testsched") ? v.tests.filter((t) => !t.done && focus.includes(t.cls) && teachesIn(t.cls, t.subject) && matchSub(t.subject) && t.date >= TODAY).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)) : [];
+  const ptms = feat("ptm") ? v.ptmScope.filter((p) => p.status === "Upcoming" && p.date >= TODAY && (tCls === "all" || p.cls === tCls || p.cls === "All classes")).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start)) : [];
+  const myOnline: TcOnline[] = feat("online") ? v.online.filter((o) => !o.cancelled && (o.teacher === TEACHER || cts.includes(o.cls)) && focus.includes(o.cls) && matchSub(o.subject)) : [];
+  const upOnline = myOnline.filter((o) => o.date >= TODAY && v.ocStatus(o) !== "Ended").sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
+  const todayOnline = myOnline.filter((o) => o.date === TODAY).sort((a, b) => a.start.localeCompare(b.start));
+  const pendingMarks = feat("exams") ? T.filter((x) => focus.includes(x.cls)).flatMap((x) => x.subjects.filter((sub) => matchSub(sub) && !v.marks[`Mid-Term|${x.cls}|${sub}`]).map((sub) => `${x.cls} · ${sub}`)) : [];
+  const diary = feat("diary") ? v.diary.filter((e) => (e.by === TEACHER || (focus.includes(e.cls) && e.type === "Homework")) && (tCls === "all" || e.cls === tCls || e.cls === "All") && matchSub(e.subject)).slice(0, 6) : [];
+  const hwDue = feat("diary") ? v.diary.filter((e) => focus.includes(e.cls) && e.type === "Homework" && matchSub(e.subject) && e.due && e.due >= TODAY) : [];
+  const watch = focus
+    .flatMap((c) => v.studentsIn(c))
+    .map((s) => ({ s, a: v.attSummary(s) }))
+    .filter((x) => x.a.pct != null && x.a.pct < 90)
+    .sort((a, b) => a.a.pct! - b.a.pct!)
+    .slice(0, 5);
+  const myFb = feat("complaints") ? v.complaints : [];
+  const replied = myFb.filter((c) => c.thread.length && c.status !== "Resolved");
 
-  const presentCount = students.filter(
-    (s) => (attendance[s.id] ?? "Present") === "Present"
-  ).length;
-  const attPct = Math.round((presentCount / Math.max(1, students.length)) * 100);
-  const upcomingTests = tests.filter((t) => t.status === "Scheduled").length;
+  type Ag = { t: string; ic: string; tone: string; b: string; d: string; pg?: string; cls?: string; done?: boolean; badge?: string; link?: string | null };
+  const ag: Ag[] = [];
+  if (att) ctState.forEach((x) => ag.push({ t: "08:00", ic: "check", tone: x.r ? "t-green" : "t-amber", b: x.r ? `Attendance saved · ${x.p}/${x.n} present` : "Mark today’s attendance", d: `${x.c} · Class Teacher`, pg: "t-attendance", cls: x.c, done: !!x.r }));
+  todayOnline.forEach((o) => {
+    const st = v.ocStatus(o);
+    ag.push({ t: o.start, ic: "video", tone: st === "Live" ? "t-red" : st === "Ended" ? "t-green" : "t-blue", b: `${o.subject} online class${o.teacher !== TEACHER ? ` · ${o.teacher}` : " · You host"}`, d: `${o.cls} · ${t12(o.start)} · ${o.dur} min · ${o.platform}`, badge: st, link: st !== "Ended" ? o.link : null, pg: "t-online", done: st === "Ended" });
+  });
+  v.tests.filter((t) => !t.done && t.date === TODAY && focus.includes(t.cls) && teachesIn(t.cls, t.subject) && matchSub(t.subject)).forEach((t) => ag.push({ t: t.time, ic: "clip", tone: "t-amber", b: `${t.subject} ${t.kind.toLowerCase()}`, d: `${t.cls} · ${t.title}`, pg: "t-tests" }));
+  ptms.filter((p) => p.date === TODAY).forEach((p) => ag.push({ t: p.start, ic: "calendar", tone: "t-blue", b: "Parent meeting", d: p.agenda, pg: "t-ptm" }));
+  ag.sort((a, b) => a.t.localeCompare(b.t));
 
-  const diaryCols: Column<DiaryEntry>[] = [
-    {
-      key: "date",
-      header: "Date",
-      render: (d) => <span className="text-[12.5px] text-ink-2">{formatDate(d.date)}</span>,
-    },
-    {
-      key: "cls",
-      header: "Class",
-      render: (d) => <Badge tone="navy">{d.className}</Badge>,
-    },
-    {
-      key: "subj",
-      header: "Subject",
-      render: (d) => <Badge tone="blue">{d.subject}</Badge>,
-    },
-    {
-      key: "title",
-      header: "Homework",
-      render: (d) => <span className="font-semibold text-ink">{d.title}</span>,
-    },
-  ];
+  const todo: Array<[string, string, string, string, string, string?]> = [];
+  unmarked.forEach((x) => todo.push(["t-attendance", "check", "t-red", `Attendance not marked · ${x.c}`, `${x.n} students · Class Teacher duty`, x.c]));
+  if (pendingMarks.length) todo.push(["t-marks", "award", "t-amber", `Mid-Term marks to enter (${pendingMarks.length})`, pendingMarks.join(" · ")]);
+  const wkP = ptms.filter((p) => p.date <= addDays(TODAY, 7)).length;
+  if (wkP) todo.push(["t-ptm", "calendar", "t-blue", `${wkP} parent meeting${wkP > 1 ? "s" : ""} this week`, "Review student notes before meeting"]);
+  if (replied.length) todo.push(["t-feedback", "message", "t-blue", `${replied.length} repl${replied.length > 1 ? "ies" : "y"} from school admin`, replied.map((c) => c.subject).join(" · ")]);
+
+  const totCt = ctState.reduce((a, x) => a + x.n, 0), presCt = ctState.reduce((a, x) => a + x.p, 0);
+  const attVal = !ctState.length ? "Subject only" : unmarked.length ? "Pending" : `${presCt}/${totCt}`;
+  const attSub = !ctState.length ? `${focus[0]} · no homeroom duty` : unmarked.length ? `${unmarked.map((x) => x.c).join(", ")} · due before 9:00 am` : `${Math.round((presCt / totCt) * 100)}% present · ${ctState.map((x) => x.c).join(", ")}`;
+  const t14 = upTests.filter((t) => t.date <= addDays(TODAY, 14)).length;
+  const ss = v.sess, wk = Math.floor(daysBetween(ss.startDate, TODAY) / 7) + 1, totWk = Math.ceil(daysBetween(ss.startDate, ss.endDate) / 7);
+
+  const tabs: Array<{ id: string; label: string; count: number; pg: string; link: string }> = [];
+  if (feat("testsched")) tabs.push({ id: "tests", label: "Upcoming Tests", count: upTests.length, pg: "t-tests", link: "All Tests" });
+  if (feat("online")) tabs.push({ id: "online", label: "Online Classes", count: upOnline.length, pg: "t-online", link: "All Online" });
+  if (feat("ptm")) tabs.push({ id: "ptm", label: "Parent Meetings", count: ptms.length, pg: "t-ptm", link: "All PTMs" });
+  if (feat("diary")) tabs.push({ id: "diary", label: "Diary & Homework", count: diary.length, pg: "t-diary", link: "Open Diary" });
+  const tTab = !ui.tTab || !tabs.some((t) => t.id === ui.tTab) ? (tabs[0] ? tabs[0].id : "tests") : ui.tTab;
+  const activeTabObj = tabs.find((t) => t.id === tTab) || tabs[0];
+  const nav = (pg: string) => router.push(TC_ROUTE[pg]!);
+  const inD = (d: string) => daysBetween(TODAY, d);
+
+  let tabBody: React.ReactNode = null;
+  if (tTab === "tests") {
+    tabBody = upTests.length ? (
+      <div className="tl-list">
+        {upTests.slice(0, 6).map((t) => (
+          <div key={t.id} className="tl-it t-click-row" title="Open Test Schedule" onClick={() => nav("t-tests")}>
+            <DT d={t.date} today={TODAY} />
+            <div className="tl-b">
+              <b>
+                {t.cls} · {t.subject} {t.kind.toLowerCase()}
+              </b>
+              <small>
+                {t.title} · {t12(t.time)} · {t.marks} marks{t.teacher !== TEACHER ? ` · ${t.teacher}` : ""}
+              </small>
+            </div>
+            {isClash(v, t) ? <span className="badge b-red">Clash</span> : <span className={`kind ${kindCls(t.kind)}`}>{inD(t.date) === 0 ? "Today" : `In ${inD(t.date)}d`}</span>}
+          </div>
+        ))}
+      </div>
+    ) : (
+      <div className="empty-row">No upcoming tests for the selected filter.</div>
+    );
+  } else if (tTab === "online") {
+    tabBody = upOnline.length ? (
+      <div className="tl-list">
+        {upOnline.slice(0, 6).map((o) => (
+          <div key={o.id} className="tl-it t-click-row" title="Open Online Classes" onClick={() => nav("t-online")}>
+            <DT d={o.date} today={TODAY} />
+            <div className="tl-b">
+              <b>
+                {o.subject} · {o.cls}
+              </b>
+              <small>
+                {t12(o.start)} · {o.dur} min · {o.platform}
+                {o.teacher !== TEACHER ? ` · ${o.teacher}` : " · You host"}
+              </small>
+            </div>
+            <OcBadge st={v.ocStatus(o)} />
+            {o.link ? (
+              <a className="btn btn-sm" href={o.link} target="_blank" rel="noopener" onClick={(e) => e.stopPropagation()}>
+                <Icon name="video" size={13} />
+                Join
+              </a>
+            ) : null}
+          </div>
+        ))}
+      </div>
+    ) : (
+      <div className="empty-row">No upcoming online classes for the selected filter.</div>
+    );
+  } else if (tTab === "ptm") {
+    tabBody = ptms.length ? (
+      <div className="tl-list">
+        {ptms.slice(0, 6).map((p) => (
+          <div key={p.id} className="tl-it t-click-row" title="Open Parent Meetings" onClick={() => nav("t-ptm")}>
+            <DT d={p.date} today={TODAY} />
+            <div className="tl-b">
+              <b>{p.agenda}</b>
+              <small>
+                {p.cls} · {t12(p.start)} – {t12(p.end)} · {p.mode === "Online" ? "Online" : p.venue}
+                {ptmKids(v, p).length ? " · " + ptmKids(v, p).map((k) => k.name.split(" ")[0]).join(", ") : ""}
+              </small>
+            </div>
+            <span className="chip">{p.mode === "Online" ? "Online" : "In-person"}</span>
+          </div>
+        ))}
+      </div>
+    ) : (
+      <div className="empty-row">No upcoming parent meetings for the selected filter.</div>
+    );
+  } else if (tTab === "diary") {
+    tabBody = diary.length ? (
+      <div className="tl-list">
+        {diary.map((e) => (
+          <div key={e.id} className="tl-it t-click-row" title="Open Daily Diary & Notices" onClick={() => nav("t-diary")}>
+            <DT d={e.date} today={TODAY} />
+            <div className="tl-b">
+              <b>{e.title}</b>
+              <small>
+                {e.cls === "All" ? "All classes" : e.cls} · {e.type}
+                {e.subject ? ` · ${e.subject}` : ""}
+                {e.due ? ` · due ${fshort(e.due)}` : ""}
+              </small>
+            </div>
+            <TcBadge t={e.type} />
+          </div>
+        ))}
+      </div>
+    ) : (
+      <div className="empty-row">No diary posts for the selected filter.</div>
+    );
+  }
+
+  const pts = att ? attendanceTrend(v, 20, focusCls) : [];
+  const hasFilter = tCls !== "all" || subF !== "all";
+  const Open = ({ pg, c }: { pg: string; c?: string }) => (
+    <button
+      type="button"
+      className="btn btn-sm"
+      onClick={(e) => {
+        e.stopPropagation();
+        tGo(pg, c);
+      }}
+    >
+      Open
+    </button>
+  );
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
+    <>
+      <div className="page-head">
         <div>
-          <div className="mb-1.5 flex flex-wrap items-center gap-2">
-            <Badge tone="navy">{activeSchool?.name ?? "Beaconwood Academy"}</Badge>
-            <Badge tone="blue">Class One-A (Homeroom)</Badge>
-            <Badge tone="gray">Session {DEFAULT_SESSION.name}</Badge>
+          <div className="crumbs">
+            {v.school}
+            <span>/</span>
+            {v.campusName}
+            <span>/</span>Teacher
           </div>
-          <h1 className="font-display text-[22px] font-bold tracking-tight text-ink sm:text-[24px]">
-            {getGreeting()}, {session?.user.name ?? "Teacher"}
+          <h1>
+            {greet()}, {v.person}
           </h1>
-          <p className="mt-1 text-[13.5px] text-ink-2">
-            Daily homeroom attendance, homework diary, online classes, and Term
-            2 assessments.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <Link href="/teacher/attendance">
-            <Button id="sg-t-mark-att-btn">
-              <CalendarCheck className="h-4 w-4" />
-              Mark Attendance
-            </Button>
-          </Link>
-          <Link href="/teacher/diary">
-            <Button variant="secondary">
-              <BookOpen className="h-4 w-4" />
-              Daily Diary
-            </Button>
-          </Link>
+          <p>Your classes, daily schedule, attendance, and upcoming work at {v.campusName}, at a glance.</p>
+          <span className="greet-date">
+            <Icon name="calendar" size={13} />
+            {WEEKDAY[dow(TODAY)]}, {fdate(TODAY)} · Week {wk} of {totWk} · {ss.term}
+          </span>
         </div>
       </div>
 
-      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard
-          label="My Students"
-          value={`${students.length}`}
-          subtitle="Class One-A & Nursery-A"
-          icon={<GraduationCap className="h-4 w-4" />}
-          tone="navy"
-          onClick={() => router.push("/teacher/students")}
-        />
-        <StatCard
-          label="Today's Attendance"
-          value={`${attPct}%`}
-          subtitle={`${presentCount} of ${students.length} present`}
-          icon={<CalendarCheck className="h-4 w-4" />}
-          tone="green"
-          onClick={() => router.push("/teacher/attendance")}
-        />
-        <StatCard
-          label="Homework Posted"
-          value={`${diary.length}`}
-          subtitle="Visible to parents instantly"
-          icon={<BookOpen className="h-4 w-4" />}
-          tone="blue"
-          onClick={() => router.push("/teacher/diary")}
-        />
-        <StatCard
-          label="Upcoming Tests"
-          value={`${upcomingTests}`}
-          subtitle={`${tests.length} Term 2 assessments`}
-          icon={<ClipboardList className="h-4 w-4" />}
-          tone="amber"
-          onClick={() => router.push("/teacher/tests")}
-        />
-      </section>
+      <div className="stats mb">
+        {att ? (
+          <StatClick title="Open Daily Attendance" onClick={() => tGo("t-attendance", ctState[0] ? ctState[0].c : focusCls)}>
+            <TcStat label="Today’s Attendance" value={attVal} sub={attSub} />
+          </StatClick>
+        ) : null}
+        <StatClick title="Show all assigned classes" onClick={() => setUi({ tCls: "all", tSub: "all" })}>
+          <TcStat label="My Classes" value={`${focus.length} ${focus.length === 1 ? "Class" : "Classes"}`} sub={`${availSubs.length} subject${availSubs.length === 1 ? "" : "s"} · ${focusKids.length} students`} />
+        </StatClick>
+        {feat("testsched") ? (
+          <StatClick title="Open Test Schedule" onClick={() => nav("t-tests")}>
+            <TcStat label="Upcoming Tests" value={<Tween k="t-up" val={t14} />} sub={upTests[0] ? `Next: ${upTests[0].cls} ${upTests[0].subject} · ${fshort(upTests[0].date)}` : "None in next 14 days"} />
+          </StatClick>
+        ) : null}
+        {feat("ptm") ? (
+          <StatClick title="Open Parent Meetings" onClick={() => nav("t-ptm")}>
+            <TcStat label="Parent Meetings" value={<Tween k="t-pm" val={ptms.length} />} sub={ptms[0] ? `Next on ${fshort(ptms[0].date)} · ${ptms[0].cls}` : "None scheduled"} />
+          </StatClick>
+        ) : null}
+      </div>
 
-      <section className="rounded-2xl border border-line bg-surface p-5 shadow-sg-xs">
-        <div className="mb-4 flex items-center justify-between">
-          <div>
-            <h2 className="font-display text-[16px] font-bold text-ink">
-              Recent Daily Diary Entries
-            </h2>
-            <p className="text-[12.5px] text-ink-2">
-              Latest homework published to your classes.
-            </p>
-          </div>
-          <Link
-            href="/teacher/diary"
-            className="text-[12.5px] font-semibold text-brand hover:underline"
-          >
-            Open Diary
-          </Link>
+      <div className="t-ov-bar">
+        <div className="t-ov-filters">
+          <select aria-label="Filter by class" value={tCls} onChange={(e) => setUi({ tCls: e.target.value, tSub: "all" })}>
+            <option value="all">All My Classes ({cls.length})</option>
+            {T.map((x) => (
+              <option key={x.cls} value={x.cls}>
+                {x.cls}
+                {x.ct ? " (Class Teacher)" : ""}
+              </option>
+            ))}
+          </select>
+          <select aria-label="Filter by subject" value={subF} onChange={(e) => setUi({ tSub: e.target.value })}>
+            <option value="all">All Subjects ({availSubs.length})</option>
+            {availSubs.map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
+          </select>
+          {hasFilter ? (
+            <button type="button" className="btn btn-sm btn-ghost" onClick={() => setUi({ tCls: "all", tSub: "all" })}>
+              Reset
+            </button>
+          ) : null}
         </div>
-        <DataTable columns={diaryCols} data={diary} rowKey={(d) => d.id} />
-      </section>
-    </div>
+        <span className="t-ov-scope">
+          <Icon name="users" size={13} /> {focus.length} class{focus.length === 1 ? "" : "es"} · {focusKids.length} students{hwDue.length ? ` · ${hwDue.length} open homework` : ""}
+        </span>
+      </div>
+
+      <div className="t-eq-row">
+        <div className="card">
+          <div className="card-head">
+            <div>
+              <h3>
+                <span className="h-ic t-blue">
+                  <Icon name="video" size={15} />
+                </span>
+                Today’s Online Classes And Agenda
+              </h3>
+              <p>Online classes, attendance And tests for today · {t12(DEMO_NOW)}</p>
+            </div>
+            {feat("online") ? (
+              <button type="button" className="btn btn-sm" onClick={() => nav("t-online")}>
+                Online Classes
+              </button>
+            ) : null}
+          </div>
+          {ag.length ? (
+            <div className="tday">
+              {ag.map((x, i) => (
+                <div key={i} className={`td-it t-click-row ${x.done ? "done" : ""}`} title={`Open ${x.pg || "item"}`} onClick={x.pg ? () => tGo(x.pg!, x.cls) : undefined}>
+                  <span className="td-t">{t12(x.t)}</span>
+                  <span className="td-line">
+                    <i className={x.tone} />
+                  </span>
+                  <div className="td-b">
+                    <b>{x.b}</b>
+                    <small>{x.d}</small>
+                  </div>
+                  {x.badge ? <OcBadge st={x.badge} /> : null}
+                  {x.link ? (
+                    <a className="btn btn-sm" href={x.link} target="_blank" rel="noopener" onClick={(e) => e.stopPropagation()}>
+                      <Icon name="video" size={13} />
+                      Join
+                    </a>
+                  ) : x.pg && !x.done ? (
+                    <Open pg={x.pg} c={x.cls} />
+                  ) : null}
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="empty-row">Nothing scheduled today for this filter.</div>
+          )}
+        </div>
+        <div className="card">
+          <div className="card-head">
+            <div>
+              <h3>
+                <span className="h-ic t-amber">
+                  <Icon name="flag" size={15} />
+                </span>
+                To Do And Priorities
+              </h3>
+              <p>{todo.length ? `${todo.length} item${todo.length === 1 ? "" : "s"} waiting for your action` : "All caught up for today"}</p>
+            </div>
+          </div>
+          {todo.length ? (
+            <div className="att-list">
+              {todo.map(([pg, ic, tone, t, d, c]) => (
+                <div key={t} className="att-it t-click-row" title="Open" onClick={() => tGo(pg, c)}>
+                  <span className={`h-ic ${tone}`}>
+                    <Icon name={ic} size={15} />
+                  </span>
+                  <div className="att-t">
+                    <b>{t}</b>
+                    <span>{d}</span>
+                  </div>
+                  <Open pg={pg} c={c} />
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="empty-row">
+              <Icon name="check-circle" size={18} />
+              <div className="mt-s">All caught up.</div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {att ? (
+        <div className="t-eq-row">
+          <div className="card">
+            <div className="card-head">
+              <div>
+                <h3>
+                  <span className="h-ic t-green">
+                    <Icon name="trend" size={15} />
+                  </span>
+                  {focusCls} Attendance Trend
+                </h3>
+                <p>Last {pts.length} school days · dashed line = 90% target</p>
+              </div>
+              <button type="button" className="btn btn-sm" onClick={() => tGo("t-attendance", focusCls)}>
+                Daily Attendance
+              </button>
+            </div>
+            <div className="card-body">
+              {pts.length > 1 ? (
+                <Chart svg={lineChart("t-ov-att", { pts, min: Math.min(...pts.map((p) => p.v)) >= 80 ? 80 : 60, max: 100, fmt: (x) => `${x}%`, tickFmt: (x) => `${Math.round(x)}%`, target: 90, aria: `${focusCls} daily attendance` })} />
+              ) : (
+                <div className="empty-row">Not enough data yet.</div>
+              )}
+            </div>
+          </div>
+          <div className="card">
+            <div className="card-head">
+              <div>
+                <h3>
+                  <span className="h-ic t-red">
+                    <Icon name="users" size={15} />
+                  </span>
+                  Low Attendance Students
+                </h3>
+                <p>Students below 90% attendance · {tCls === "all" ? "All your classes" : tCls}</p>
+              </div>
+              <button type="button" className="btn btn-sm" onClick={() => tGo("t-attendance", focusCls)}>
+                Attendance
+              </button>
+            </div>
+            {watch.length ? (
+              <div className="tw-list">
+                {watch.map(({ s, a }) => (
+                  <div key={s.id} className="tw-it t-click-row" title={`Open ${s.cls} Attendance`} onClick={() => tGo("t-attendance", s.cls)}>
+                    <Person name={s.name} sub={`${s.cls} · ${a.A} absent · ${a.L} late`} />
+                    <span className={`tw-v ${a.pct! < 85 ? "lo" : ""}`}>{a.pct}%</span>
+                    <span className={`bar ${a.pct! < 85 ? "warn" : ""}`}>
+                      <span style={{ width: `${a.pct}%` }} />
+                    </span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="empty-row">
+                <Icon name="check-circle" size={18} />
+                <div className="mt-s">Every student is above 90%.</div>
+              </div>
+            )}
+          </div>
+        </div>
+      ) : null}
+
+      {tabs.length ? (
+        <div className="card">
+          <div className="card-head" style={{ paddingBottom: 8, borderBottom: 0 }}>
+            <div>
+              <h3>
+                <span className="h-ic t-navy">
+                  <Icon name="clip" size={15} />
+                </span>
+                Upcoming And Recent Activity
+              </h3>
+              <p>
+                Filtered by {tCls === "all" ? "all your classes" : tCls}
+                {subF !== "all" ? " · " + subF : ""}
+              </p>
+            </div>
+            {activeTabObj ? (
+              <button type="button" className="btn btn-sm" onClick={() => nav(activeTabObj.pg)}>
+                {activeTabObj.link}
+              </button>
+            ) : null}
+          </div>
+          <div className="t-ov-tabs" role="tablist">
+            {tabs.map((t) => (
+              <button key={t.id} type="button" role="tab" aria-selected={tTab === t.id} className={`t-ov-tab ${tTab === t.id ? "on" : ""}`} onClick={() => setUi({ tTab: t.id })}>
+                {t.label}
+                <span className="t-cnt">{t.count}</span>
+              </button>
+            ))}
+          </div>
+          {tabBody}
+        </div>
+      ) : null}
+    </>
   );
 }

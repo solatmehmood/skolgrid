@@ -1,0 +1,235 @@
+/**
+ * Executive Principal campus view model — port of the design's cv(c) / cvRate / cvOpen /
+ * cvToday / cvSpend and the performance score used by gp-overview and gp-campus
+ * (design-preview/executive-principal-locked.html, "campus view model").
+ *
+ * Inputs are app data (executiveStore campus stats, staff, issues, AuthProvider campuses)
+ * plus seeded per-campus extras for fields the app does not track yet (sections, weekly
+ * attendance, results, tests, expenses, PTMs). Seeds are DATA, not design.
+ */
+
+import type { ExecutiveIssue, ExecutiveStaffMember, CampusFinanceSummary } from "@/lib/services/executiveStore";
+import { addDays } from "@/lib/design/charts";
+
+export type CampusStatus = "Active" | "Setting Up";
+
+/** Design campus record (gpCampuses()[i]). */
+export interface GpCampus {
+  id: string;
+  code: string;
+  name: string;
+  area: string;
+  head: string;
+  email: string;
+  phone: string;
+  status: CampusStatus;
+  opened: string;
+  features: Partial<Record<string, boolean>>;
+}
+
+export interface CampusExpenseRow {
+  date: string;
+  type: "OpEx" | "CapEx";
+  cat: string;
+  desc: string;
+  amount: number;
+}
+
+export interface CampusSeed {
+  code: string;
+  area: string;
+  email: string;
+  phone: string;
+  opened: string;
+  sections: number;
+  att: { present: number; marked: number; secUn: number; weeks: number[] };
+  novFees: [number, number];
+  results: Array<[string, number]>;
+  tests: Array<[string, string, string, string, number, number, number]>;
+  upcoming: number;
+  expenses: CampusExpenseRow[];
+  ptms: Array<[string, string, string, string]>;
+}
+
+/** Seeded extras for the demo tenant's campuses (keyed by app campus id). */
+export const CAMPUS_SEEDS: Record<string, CampusSeed> = {
+  "cmp-1": {
+    code: "DHA", area: "DHA Phase 6, Karachi", email: "dha@beacons.edu", phone: "+92 21 3584 7700", opened: "2014",
+    sections: 14, att: { present: 389, marked: 412, secUn: 0, weeks: [95.1, 94.2, 93.8, 95.4, 94.9, 94.6] },
+    novFees: [6120000, 5980000],
+    results: [["English", 82], ["Mathematics", 78], ["Science", 85], ["Urdu", 74]],
+    tests: [["2026-11-20", "Class One-D", "Mathematics", "Unit Test", 79, 97, 56], ["2026-11-27", "Prep-D", "English", "Quiz", 84, 100, 68], ["2026-12-03", "Class One-D", "Science", "Quiz", 81, 96, 62]],
+    upcoming: 3,
+    expenses: [
+      { date: "2026-11-05", type: "OpEx", cat: "Electricity", desc: "K-Electric bill — October", amount: 642000 },
+      { date: "2026-11-18", type: "CapEx", cat: "Furniture", desc: "Classroom desks and chairs (40 sets)", amount: 960000 },
+      { date: "2026-12-01", type: "OpEx", cat: "Internet", desc: "Fibre internet — December", amount: 180000 },
+      { date: "2026-12-03", type: "OpEx", cat: "Kitchen & Supplies", desc: "Kitchen supplies — December", amount: 106000 },
+    ],
+    ptms: [["2026-10-24", "Term-start orientation for families", "All classes", "Completed"], ["2026-11-21", "Progress check — Class One-D", "Class One-D", "Completed"], ["2026-12-19", "Term 2 progress meetings", "All classes", "Upcoming"]],
+  },
+  "cmp-2": {
+    code: "CLF", area: "Block 5, Clifton, Karachi", email: "clifton@beacons.edu", phone: "+92 21 3587 2200", opened: "2018",
+    sections: 11, att: { present: 291, marked: 302, secUn: 1, weeks: [92.4, 91.0, 92.8, 90.6, 91.5, 91.8] },
+    novFees: [4880000, 4560000],
+    results: [["English", 79], ["Mathematics", 72], ["Science", 81], ["Urdu", 70]],
+    tests: [["2026-11-19", "Class One-C", "English", "Quiz", 76, 94, 55], ["2026-11-26", "Prep-C", "Mathematics", "Quiz", 71, 92, 48], ["2026-12-02", "Class One-C", "Science", "Unit Test", 78, 95, 57]],
+    upcoming: 2,
+    expenses: [
+      { date: "2026-11-04", type: "OpEx", cat: "Electricity", desc: "K-Electric bill — October", amount: 518000 },
+      { date: "2026-11-22", type: "CapEx", cat: "Computers & IT", desc: "Computer lab upgrade (12 PCs)", amount: 1780000 },
+      { date: "2026-12-02", type: "OpEx", cat: "Water", desc: "Water tanker and bottled water — December", amount: 64000 },
+      { date: "2026-12-03", type: "OpEx", cat: "Maintenance & Repairs", desc: "Classroom fan repairs", amount: 134000 },
+    ],
+    ptms: [["2026-10-31", "Term-start orientation for families", "All classes", "Completed"], ["2026-11-28", "Science lab follow-up — Grade 6-B", "Grade 6-B", "Completed"], ["2026-12-19", "Term 2 progress meetings", "All classes", "Upcoming"]],
+  },
+  "cmp-3": {
+    code: "PEC", area: "Block 2, PECHS, Karachi", email: "pechs@beacons.edu", phone: "+92 21 3455 9100", opened: "2021",
+    sections: 10, att: { present: 268, marked: 281, secUn: 1, weeks: [93.9, 92.7, 93.5, 94.1, 92.8, 93.2] },
+    novFees: [4390000, 4210000],
+    results: [["English", 80], ["Mathematics", 75], ["Science", 77], ["Urdu", 78]],
+    tests: [["2026-11-18", "Class One-P", "Urdu", "Quiz", 77, 93, 58], ["2026-11-25", "Prep-P", "Mathematics", "Unit Test", 74, 90, 51], ["2026-12-01", "Class One-P", "English", "Quiz", 82, 98, 63]],
+    upcoming: 2,
+    expenses: [
+      { date: "2026-11-06", type: "OpEx", cat: "Electricity", desc: "K-Electric bill — October", amount: 455000 },
+      { date: "2026-11-20", type: "CapEx", cat: "Lab Equipment", desc: "Science lab microscopes (10)", amount: 420000 },
+      { date: "2026-12-02", type: "OpEx", cat: "Stationery", desc: "Stationery restock — December", amount: 86000 },
+      { date: "2026-12-04", type: "OpEx", cat: "Transport Fuel", desc: "School van fuel — December", amount: 152000 },
+    ],
+    ptms: [["2026-10-30", "Term-start orientation for families", "All classes", "Completed"], ["2026-11-27", "Weekend revision review", "All classes", "Completed"], ["2026-12-19", "Term 2 progress meetings", "All classes", "Upcoming"]],
+  },
+};
+
+/** Fallback seed for a campus with no records yet (design cv() `!m` branch). */
+const derivedCode = (name: string, i: number) => {
+  const tail = (name.split(/—|-/).pop() || "").trim().replace(/[^A-Za-z0-9]/g, "");
+  return (tail.slice(0, 3) || `C${i + 1}`).toUpperCase();
+};
+
+export interface CampusView {
+  empty?: boolean;
+  students: number;
+  sections: number;
+  staff: number;
+  teachers: number;
+  att: { present: number; marked: number; secUn: number; term: number | null; weeks: Array<{ w: string; pct: number | null }> };
+  fees: { months: Array<{ m: string; billed: number; collected: number }>; billed: number; collected: number; overdue: number };
+  results: Array<{ subject: string; avg: number }>;
+  tests: Array<{ date: string; cls: string; subject: string; kind: string; avg: number; hi: number; lo: number }>;
+  upcoming: number;
+  expenses: CampusExpenseRow[];
+  ptms: Array<{ date: string; title: string; cls: string; status: string }>;
+  complaints: Array<{ id: string; subject: string; source: string; type: string; status: string; date: string }>;
+}
+
+/** Design wkStart(): Monday of the week containing iso. */
+export function wkStart(iso: string): string {
+  const d = new Date(`${iso}T00:00:00Z`);
+  const dow = (d.getUTCDay() + 6) % 7;
+  return addDays(iso, -dow);
+}
+/** Design CW(): the last 6 week starts ending with the current week. */
+export const CW = (today: string) => Array.from({ length: 6 }, (_, i) => wkStart(addDays(today, -7 * (5 - i))));
+
+export interface BuildCampusInput {
+  campus: { id: string; name: string; headName: string; studentsCount: number; features: Partial<Record<string, boolean>> };
+  index: number;
+  stats?: CampusFinanceSummary;
+  staff: ExecutiveStaffMember[];
+  override?: Partial<GpCampus>;
+}
+
+export function buildGpCampus({ campus, index, staff, override }: BuildCampusInput): GpCampus {
+  const seed = CAMPUS_SEEDS[campus.id];
+  const admin = staff.find((s) => s.campus_id === campus.id && s.role === "School Admin");
+  return {
+    id: campus.id,
+    code: seed?.code ?? derivedCode(campus.name, index),
+    name: campus.name,
+    area: seed?.area ?? "",
+    head: admin?.name ?? campus.headName ?? "To be assigned",
+    email: seed?.email ?? "",
+    phone: seed?.phone ?? "",
+    status: "Active",
+    opened: seed?.opened ?? "",
+    features: campus.features,
+    ...override,
+  };
+}
+
+/** Design cv(c) applied to app data. */
+export function campusView(
+  c: GpCampus,
+  today: string,
+  stats: CampusFinanceSummary | undefined,
+  staff: ExecutiveStaffMember[],
+  issues: ExecutiveIssue[],
+  addedExpenses: Array<CampusExpenseRow & { campus_id: string }>
+): CampusView {
+  const ppl = staff.filter((s) => s.campus_id === c.id);
+  const teachers = ppl.filter((p) => p.role === "Teacher").length;
+  const complaints = issues
+    .filter((i) => i.campus_id === c.id)
+    .map((i) => ({ id: i.id, subject: i.subject, source: i.reporterRole, type: i.type, status: i.status, date: i.date }));
+  const extra = addedExpenses.filter((x) => x.campus_id === c.id).map(({ campus_id: _cid, ...x }) => x);
+  const m = CAMPUS_SEEDS[c.id];
+  if (!m || !stats) {
+    return {
+      empty: true, students: stats?.studentsCount ?? 0, sections: 0, staff: ppl.length, teachers,
+      att: { present: 0, marked: 0, secUn: 0, term: stats?.attendancePct ?? null, weeks: [] },
+      fees: { months: [], billed: stats?.billedPKR ?? 0, collected: stats?.collectedPKR ?? 0, overdue: 0 },
+      results: [], tests: [], upcoming: 0, expenses: extra, ptms: [], complaints,
+    };
+  }
+  const W = CW(today);
+  const perStudent = stats.studentsCount ? stats.billedPKR / stats.studentsCount : 0;
+  return {
+    students: stats.studentsCount,
+    sections: m.sections,
+    staff: ppl.length,
+    teachers,
+    att: { ...m.att, term: stats.attendancePct, weeks: m.att.weeks.map((v, i) => ({ w: W[i], pct: v })) },
+    fees: {
+      months: [
+        { m: "2026-11", billed: m.novFees[0], collected: m.novFees[1] },
+        { m: "2026-12", billed: stats.billedPKR, collected: stats.collectedPKR },
+      ],
+      billed: stats.billedPKR,
+      collected: stats.collectedPKR,
+      // Overdue students derived from the app's overdue PKR and the average monthly fee per student.
+      overdue: perStudent ? Math.round(stats.overduePKR / perStudent) : 0,
+    },
+    results: m.results.map(([subject, avg]) => ({ subject, avg })),
+    tests: m.tests.map(([date, cls, subject, kind, avg, hi, lo]) => ({ date, cls, subject, kind, avg, hi, lo })),
+    upcoming: m.upcoming,
+    expenses: [...extra, ...m.expenses],
+    ptms: m.ptms.map(([date, title, cls, status]) => ({ date, title, cls, status })),
+    complaints,
+  };
+}
+
+export const avgOf = (a: number[]) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);
+export const cvRate = (v: CampusView) => (v.fees.billed ? Math.round((v.fees.collected / v.fees.billed) * 100) : 0);
+export const cvOpen = (v: CampusView) => v.complaints.filter((x) => x.status !== "Resolved").length;
+export const cvToday = (v: CampusView) => (v.att.marked ? Math.round((v.att.present / v.att.marked) * 1000) / 10 : null);
+export const cvSpend = (v: CampusView, t: "OpEx" | "CapEx") => v.expenses.filter((x) => x.type === t).reduce((a, x) => a + x.amount, 0);
+export const gpGrade = (p: number) => (p >= 90 ? "A+" : p >= 80 ? "A" : p >= 70 ? "B" : p >= 60 ? "C" : p >= 50 ? "D" : "E");
+export const CTONE = ["t-blue", "t-amber", "t-navy", "t-green", "t-red"];
+
+/** Design composite performance score (gp-overview perfList / gp-campus enriched). */
+export function campusScore(v: CampusView) {
+  const att = v.att.term != null ? v.att.term : 80;
+  const fee = v.fees.billed ? cvRate(v) : 80;
+  const acad = v.results.length ? Math.round(avgOf(v.results.map((r) => r.avg))) : 78;
+  const open = cvOpen(v);
+  const score = Math.max(0, Math.min(100, Math.round(att * 0.35 + fee * 0.35 + acad * 0.3 - open * 2)));
+  const standing = score >= 82 ? "well" : score >= 70 ? "steady" : "attention";
+  const standingLbl = score >= 82 ? "Performing Well" : score >= 70 ? "Steady" : "Needs Attention";
+  const standingCls = score >= 82 ? "st-Active" : score >= 70 ? "st-Grace" : "st-Locked";
+  const barColor = score >= 82 ? "var(--emerald)" : score >= 70 ? "var(--amber)" : "var(--rose)";
+  return { att, fee, acad, open, score, standing, standingLbl, standingCls, barColor };
+}
+
+/** Design OPEX_CATS / CAPEX_CATS. */
+export const OPEX_CATS = ["Electricity", "Internet", "Kitchen & Supplies", "Water", "Stationery", "Maintenance & Repairs", "Transport Fuel"];
+export const CAPEX_CATS = ["Furniture", "Computers & IT", "Lab Equipment", "Sports Equipment", "Vehicles", "Building Improvements"];

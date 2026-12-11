@@ -166,7 +166,7 @@ const INITIAL_ASSETS: CampusAsset[] = [
 const INITIAL_ISSUES: CampusIssue[] = [
   { id: "ci-1", school_id: "sch-1", campus_id: "cmp-1", type: "Complaint", subject: "Gate 2 Dismissal Traffic", detail: "Pickup cars block the main lane around 01:40 PM. Requesting staggered primary dismissal.", reporterName: "Imran Malik", reporterRole: "Parent", date: "2026-12-06", status: "Open", response: "" },
   { id: "ci-2", school_id: "sch-1", campus_id: "cmp-1", type: "Suggestion", subject: "Add Extra Reading Corner Books", detail: "Class One-A students finish weekly storybooks quickly and would love a refreshed Urdu & English shelf.", reporterName: "Ms. Sarah Ahmed", reporterRole: "Teacher", date: "2026-12-05", status: "In Review", response: "Order sent to library vendor." },
-  { id: "ci-3", school_id: "sch-1", campus_id: "cmp-1", type: "Feedback", subject: "Smooth Monthly Challan SMS Alerts", detail: "Receiving the fee due reminder 5 days ahead was very convenient.", reporterName: "Salman Raza", reporterRole: "Parent", date: "2026-12-03", status: "Resolved", response: "Thank you for the positive feedback." },
+  { id: "ci-3", school_id: "sch-1", campus_id: "cmp-1", type: "Feedback", subject: "Smooth Monthly Challan WhatsApp Alerts", detail: "Receiving the fee due reminder 5 days ahead was very convenient.", reporterName: "Salman Raza", reporterRole: "Parent", date: "2026-12-03", status: "Resolved", response: "Thank you for the positive feedback." },
 ];
 
 export type AdminStudent = Student & { admittedMonth: string };
@@ -195,9 +195,9 @@ interface AdminContextValue {
   getDefaultDiscountPct: (type: FeeDiscountType) => number;
 }
 
-const AD_RULES_KEY = "skolgrid_ad_discount_rules_v1";
-const AD_STUDENTS_KEY = "skolgrid_ad_students_v1";
-const AD_STAFF_KEY = "skolgrid_ad_staff_v1";
+const AD_RULES_KEY = "ilmchain_ad_discount_rules_v1";
+const AD_STUDENTS_KEY = "ilmchain_ad_students_v1";
+const AD_STAFF_KEY = "ilmchain_ad_staff_v1";
 
 const AdminContext = createContext<AdminContextValue | null>(null);
 

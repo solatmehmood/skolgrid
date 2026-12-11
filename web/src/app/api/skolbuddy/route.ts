@@ -37,7 +37,7 @@ async function callGeminiFlash(params: {
   if (!apiKey) return null;
 
   const systemInstruction = [
-    `You are ${params.assistantName}, the built-in AI assistant for SkolGrid.`,
+    `You are ${params.assistantName}, the built-in AI assistant for Ilmchain.`,
     ROLE_SCOPE_DESCRIPTIONS[params.role],
     "Strict Rules:",
     "1. Answer ONLY using the verified JSON data in SCOPED_CONTEXT below. Never invent numbers, grades, or student names.",
@@ -143,7 +143,7 @@ export async function POST(request: Request) {
 
   // Fetch custom per-school assistant_name (defaults to "SkolBuddy")
   let assistantName = "SkolBuddy";
-  let schoolName = "SkolGrid";
+  let schoolName = "Ilmchain";
   if (schoolId) {
     const { data: sch } = await guard.supabase
       .from("schools")
