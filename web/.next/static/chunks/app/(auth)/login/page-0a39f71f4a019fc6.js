@@ -1,1 +1,0 @@
-(self.webpackChunk_N_E=self.webpackChunk_N_E||[]).push([[72],{898:(e,r,s)=>{Promise.resolve().then(s.bind(s,4423))},4423:(e,r,s)=>{"use strict";s.r(r),s.d(r,{default:()=>a});var n=s(5155);s(2115);var u=s(8575);function a(){return(0,n.jsx)(u.m,{mode:"superadmin",defaultEmail:"owner@skolgrid.com"})}}},e=>{e.O(0,[4909,297,3691,6104,8441,1255,7358],()=>e(e.s=898)),_N_E=e.O()}]);

@@ -1,1 +1,8 @@
-node_modules/
+node_modules
+.next/
+*.tsbuildinfo
+.env
+.env.local
+.playwright-mcp/
+.commandcode/
+.DS_Store
