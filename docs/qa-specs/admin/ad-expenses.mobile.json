@@ -1,0 +1,1130 @@
+{
+ "role": "admin",
+ "page": "ad-expenses",
+ "route": "/admin/expenses",
+ "viewport": "mobile",
+ "count": 43,
+ "elements": [
+  {
+   "region": "content",
+   "key": "content|button|Export|",
+   "tag": "button",
+   "cls": "btn",
+   "label": "Export",
+   "icon": "svg",
+   "attrs": {},
+   "style": {
+    "color": "rgb(89, 76, 47)",
+    "backgroundColor": "rgb(255, 255, 255)",
+    "fontSize": "13.5px",
+    "fontWeight": "600",
+    "fontFamily": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "borderRadius": "8px",
+    "borderTopWidth": "1px",
+    "borderTopColor": "rgb(214, 206, 188)",
+    "paddingTop": "0px",
+    "paddingRight": "14px",
+    "height": "36px",
+    "opacity": "1",
+    "boxShadow": "rgba(39, 32, 17, 0.05) 0px 1px 2px 0px"
+   }
+  },
+  {
+   "region": "content",
+   "key": "content|button|CSV|",
+   "tag": "button",
+   "cls": "btn",
+   "label": "CSV",
+   "icon": "svg",
+   "attrs": {
+    "type": "button"
+   },
+   "style": {
+    "color": "rgb(89, 76, 47)",
+    "backgroundColor": "rgb(255, 255, 255)",
+    "fontSize": "13.5px",
+    "fontWeight": "600",
+    "fontFamily": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "borderRadius": "8px",
+    "borderTopWidth": "1px",
+    "borderTopColor": "rgb(214, 206, 188)",
+    "paddingTop": "0px",
+    "paddingRight": "14px",
+    "height": "36px",
+    "opacity": "1",
+    "boxShadow": "rgba(39, 32, 17, 0.05) 0px 1px 2px 0px"
+   }
+  },
+  {
+   "region": "content",
+   "key": "content|button|PDF|",
+   "tag": "button",
+   "cls": "btn",
+   "label": "PDF",
+   "icon": "svg",
+   "attrs": {
+    "type": "button"
+   },
+   "style": {
+    "color": "rgb(89, 76, 47)",
+    "backgroundColor": "rgb(255, 255, 255)",
+    "fontSize": "13.5px",
+    "fontWeight": "600",
+    "fontFamily": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "borderRadius": "8px",
+    "borderTopWidth": "1px",
+    "borderTopColor": "rgb(214, 206, 188)",
+    "paddingTop": "0px",
+    "paddingRight": "14px",
+    "height": "36px",
+    "opacity": "1",
+    "boxShadow": "rgba(39, 32, 17, 0.05) 0px 1px 2px 0px"
+   }
+  },
+  {
+   "region": "content",
+   "key": "content|button|Record Expense / Asset|",
+   "tag": "button",
+   "cls": "btn btn-primary",
+   "label": "Record Expense / Asset",
+   "icon": "svg",
+   "attrs": {},
+   "style": {
+    "color": "rgb(255, 255, 255)",
+    "backgroundColor": "rgb(15, 61, 46)",
+    "fontSize": "13.5px",
+    "fontWeight": "600",
+    "fontFamily": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "borderRadius": "8px",
+    "borderTopWidth": "1px",
+    "borderTopColor": "rgb(15, 61, 46)",
+    "paddingTop": "0px",
+    "paddingRight": "14px",
+    "height": "36px",
+    "opacity": "1",
+    "boxShadow": "rgba(39, 32, 17, 0.12) 0px 1px 2px 0px, rgba(0, 0, 0, 0.15) 0px -1px 0px 0px inset"
+   }
+  },
+  {
+   "region": "content",
+   "key": "content|button|All Session (3)|",
+   "tag": "button",
+   "cls": "",
+   "label": "All Session (3)",
+   "icon": "",
+   "attrs": {
+    "type": "button"
+   },
+   "style": {
+    "color": "rgb(20, 35, 29)",
+    "backgroundColor": "rgba(0, 0, 0, 0)",
+    "fontSize": "13px",
+    "fontWeight": "600",
+    "fontFamily": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "borderRadius": "8px",
+    "borderTopWidth": "0px",
+    "borderTopColor": "rgb(20, 35, 29)",
+    "paddingTop": "0px",
+    "paddingRight": "6px",
+    "height": "28px",
+    "opacity": "1",
+    "boxShadow": "none"
+   }
+  },
+  {
+   "region": "content",
+   "key": "content|button|Nov 2026|",
+   "tag": "button",
+   "cls": "",
+   "label": "Nov 2026",
+   "icon": "",
+   "attrs": {
+    "type": "button"
+   },
+   "style": {
+    "color": "rgb(118, 131, 124)",
+    "backgroundColor": "rgba(0, 0, 0, 0)",
+    "fontSize": "13px",
+    "fontWeight": "500",
+    "fontFamily": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "borderRadius": "8px",
+    "borderTopWidth": "0px",
+    "borderTopColor": "rgb(118, 131, 124)",
+    "paddingTop": "0px",
+    "paddingRight": "6px",
+    "height": "28px",
+    "opacity": "1",
+    "boxShadow": "none"
+   }
+  },
+  {
+   "region": "content",
+   "key": "content|button|Dec 2026|",
+   "tag": "button",
+   "cls": "",
+   "label": "Dec 2026",
+   "icon": "",
+   "attrs": {
+    "type": "button"
+   },
+   "style": {
+    "color": "rgb(118, 131, 124)",
+    "backgroundColor": "rgba(0, 0, 0, 0)",
+    "fontSize": "13px",
+    "fontWeight": "500",
+    "fontFamily": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "borderRadius": "8px",
+    "borderTopWidth": "0px",
+    "borderTopColor": "rgb(118, 131, 124)",
+    "paddingTop": "0px",
+    "paddingRight": "6px",
+    "height": "28px",
+    "opacity": "1",
+    "boxShadow": "none"
+   }
+  },
+  {
+   "region": "content",
+   "key": "content|input|Filter expenses by month|",
+   "tag": "input",
+   "cls": "input",
+   "label": "Filter expenses by month",
+   "icon": "",
+   "attrs": {
+    "aria-label": "Filter expenses by month",
+    "type": "month"
+   },
+   "style": {
+    "color": "rgba(0, 0, 0, 0)",
+    "backgroundColor": "rgb(255, 255, 255)",
+    "fontSize": "13px",
+    "fontWeight": "400",
+    "fontFamily": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "borderRadius": "9px",
+    "borderTopWidth": "2px",
+    "borderTopColor": "rgb(118, 118, 118)",
+    "paddingTop": "0px",
+    "paddingRight": "10px",
+    "height": "34px",
+    "opacity": "1",
+    "boxShadow": "none"
+   }
+  },
+  {
+   "region": "content",
+   "key": "content|button|Operational Expenses (OpEx) PKR 154,500 3 records · session |",
+   "tag": "button",
+   "cls": "sg-stat-click",
+   "label": "Operational Expenses (OpEx) PKR 154,500 3 records · session ",
+   "icon": "svg",
+   "attrs": {
+    "type": "button",
+    "title": "Filter Operational Expenses (OpEx)"
+   },
+   "style": {
+    "color": "rgb(20, 35, 29)",
+    "backgroundColor": "rgba(0, 0, 0, 0)",
+    "fontSize": "14px",
+    "fontWeight": "400",
+    "fontFamily": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "borderRadius": "0px",
+    "borderTopWidth": "0px",
+    "borderTopColor": "rgb(20, 35, 29)",
+    "paddingTop": "0px",
+    "paddingRight": "0px",
+    "height": "141.75px",
+    "opacity": "1",
+    "boxShadow": "none"
+   }
+  },
+  {
+   "region": "content",
+   "key": "content|button|Asset Purchases (CapEx) PKR 0 0 assets · session to date|",
+   "tag": "button",
+   "cls": "sg-stat-click",
+   "label": "Asset Purchases (CapEx) PKR 0 0 assets · session to date",
+   "icon": "svg",
+   "attrs": {
+    "type": "button",
+    "title": "Filter Asset Purchases (CapEx)"
+   },
+   "style": {
+    "color": "rgb(20, 35, 29)",
+    "backgroundColor": "rgba(0, 0, 0, 0)",
+    "fontSize": "14px",
+    "fontWeight": "400",
+    "fontFamily": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "borderRadius": "0px",
+    "borderTopWidth": "0px",
+    "borderTopColor": "rgb(20, 35, 29)",
+    "paddingTop": "0px",
+    "paddingRight": "0px",
+    "height": "141.75px",
+    "opacity": "1",
+    "boxShadow": "none"
+   }
+  },
+  {
+   "region": "content",
+   "key": "content|button|Total Spend PKR 154,500 All types · session to date|",
+   "tag": "button",
+   "cls": "sg-stat-click",
+   "label": "Total Spend PKR 154,500 All types · session to date",
+   "icon": "svg",
+   "attrs": {
+    "type": "button",
+    "title": "Show all expenses and assets"
+   },
+   "style": {
+    "color": "rgb(20, 35, 29)",
+    "backgroundColor": "rgba(0, 0, 0, 0)",
+    "fontSize": "14px",
+    "fontWeight": "400",
+    "fontFamily": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "borderRadius": "0px",
+    "borderTopWidth": "0px",
+    "borderTopColor": "rgb(20, 35, 29)",
+    "paddingTop": "0px",
+    "paddingRight": "0px",
+    "height": "141.75px",
+    "opacity": "1",
+    "boxShadow": "none"
+   }
+  },
+  {
+   "region": "content",
+   "key": "content|button|Monthly OpEx Average PKR 77,250 Session to date|",
+   "tag": "button",
+   "cls": "sg-stat-click",
+   "label": "Monthly OpEx Average PKR 77,250 Session to date",
+   "icon": "svg",
+   "attrs": {
+    "type": "button",
+    "title": "View all months summary"
+   },
+   "style": {
+    "color": "rgb(20, 35, 29)",
+    "backgroundColor": "rgba(0, 0, 0, 0)",
+    "fontSize": "14px",
+    "fontWeight": "400",
+    "fontFamily": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "borderRadius": "0px",
+    "borderTopWidth": "0px",
+    "borderTopColor": "rgb(20, 35, 29)",
+    "paddingTop": "0px",
+    "paddingRight": "0px",
+    "height": "141.75px",
+    "opacity": "1",
+    "boxShadow": "none"
+   }
+  },
+  {
+   "region": "content",
+   "key": "content|button|All|",
+   "tag": "button",
+   "cls": "",
+   "label": "All",
+   "icon": "svg",
+   "attrs": {
+    "type": "button"
+   },
+   "style": {
+    "color": "rgb(20, 35, 29)",
+    "backgroundColor": "rgba(0, 0, 0, 0)",
+    "fontSize": "13px",
+    "fontWeight": "600",
+    "fontFamily": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "borderRadius": "8px",
+    "borderTopWidth": "0px",
+    "borderTopColor": "rgb(20, 35, 29)",
+    "paddingTop": "0px",
+    "paddingRight": "6px",
+    "height": "28px",
+    "opacity": "1",
+    "boxShadow": "none"
+   }
+  },
+  {
+   "region": "content",
+   "key": "content|button|OpEx|",
+   "tag": "button",
+   "cls": "",
+   "label": "OpEx",
+   "icon": "svg",
+   "attrs": {
+    "type": "button"
+   },
+   "style": {
+    "color": "rgb(118, 131, 124)",
+    "backgroundColor": "rgba(0, 0, 0, 0)",
+    "fontSize": "13px",
+    "fontWeight": "500",
+    "fontFamily": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "borderRadius": "8px",
+    "borderTopWidth": "0px",
+    "borderTopColor": "rgb(118, 131, 124)",
+    "paddingTop": "0px",
+    "paddingRight": "6px",
+    "height": "28px",
+    "opacity": "1",
+    "boxShadow": "none"
+   }
+  },
+  {
+   "region": "content",
+   "key": "content|button|Asset / CapEx|",
+   "tag": "button",
+   "cls": "",
+   "label": "Asset / CapEx",
+   "icon": "svg",
+   "attrs": {
+    "type": "button"
+   },
+   "style": {
+    "color": "rgb(118, 131, 124)",
+    "backgroundColor": "rgba(0, 0, 0, 0)",
+    "fontSize": "13px",
+    "fontWeight": "500",
+    "fontFamily": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "borderRadius": "8px",
+    "borderTopWidth": "0px",
+    "borderTopColor": "rgb(118, 131, 124)",
+    "paddingTop": "0px",
+    "paddingRight": "6px",
+    "height": "28px",
+    "opacity": "1",
+    "boxShadow": "none"
+   }
+  },
+  {
+   "region": "content",
+   "key": "content|input|Search expenses|",
+   "tag": "input",
+   "cls": "",
+   "label": "Search expenses",
+   "icon": "",
+   "attrs": {
+    "placeholder": "Search vendor, item or tag",
+    "aria-label": "Search expenses",
+    "type": "search"
+   },
+   "style": {
+    "color": "rgb(20, 35, 29)",
+    "backgroundColor": "rgb(255, 255, 255)",
+    "fontSize": "14px",
+    "fontWeight": "400",
+    "fontFamily": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "borderRadius": "11px",
+    "borderTopWidth": "1px",
+    "borderTopColor": "rgb(241, 237, 226)",
+    "paddingTop": "0px",
+    "paddingRight": "11px",
+    "height": "38px",
+    "opacity": "1",
+    "boxShadow": "none"
+   }
+  },
+  {
+   "region": "sidebar",
+   "key": "sidebar|button|Close menu|",
+   "tag": "button",
+   "cls": "icon-btn side-x",
+   "label": "Close menu",
+   "icon": "svg",
+   "attrs": {
+    "aria-label": "Close menu"
+   },
+   "style": {
+    "color": "rgb(255, 255, 255)",
+    "backgroundColor": "rgba(255, 255, 255, 0.08)",
+    "fontSize": "11px",
+    "fontWeight": "700",
+    "fontFamily": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "borderRadius": "8px",
+    "borderTopWidth": "1px",
+    "borderTopColor": "rgba(255, 255, 255, 0.14)",
+    "paddingTop": "0px",
+    "paddingRight": "0px",
+    "height": "36px",
+    "opacity": "1",
+    "boxShadow": "none"
+   }
+  },
+  {
+   "region": "sidebar",
+   "key": "sidebar|button|Overview And Session|",
+   "tag": "button",
+   "cls": "nav-item",
+   "label": "Overview And Session",
+   "icon": "svg",
+   "attrs": {
+    "title": "Overview And Session"
+   },
+   "style": {
+    "color": "rgb(228, 219, 200)",
+    "backgroundColor": "rgba(0, 0, 0, 0)",
+    "fontSize": "13.5px",
+    "fontWeight": "500",
+    "fontFamily": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "borderRadius": "8px",
+    "borderTopWidth": "0px",
+    "borderTopColor": "rgb(228, 219, 200)",
+    "paddingTop": "0px",
+    "paddingRight": "6px",
+    "height": "46px",
+    "opacity": "1",
+    "boxShadow": "none"
+   }
+  },
+  {
+   "region": "sidebar",
+   "key": "sidebar|button|School Setup|",
+   "tag": "button",
+   "cls": "nav-item",
+   "label": "School Setup",
+   "icon": "svg",
+   "attrs": {
+    "title": "School Setup"
+   },
+   "style": {
+    "color": "rgb(228, 219, 200)",
+    "backgroundColor": "rgba(0, 0, 0, 0)",
+    "fontSize": "13.5px",
+    "fontWeight": "500",
+    "fontFamily": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "borderRadius": "8px",
+    "borderTopWidth": "0px",
+    "borderTopColor": "rgb(228, 219, 200)",
+    "paddingTop": "0px",
+    "paddingRight": "6px",
+    "height": "46px",
+    "opacity": "1",
+    "boxShadow": "none"
+   }
+  },
+  {
+   "region": "sidebar",
+   "key": "sidebar|button|Students And Admissions|",
+   "tag": "button",
+   "cls": "nav-item",
+   "label": "Students And Admissions",
+   "icon": "svg",
+   "attrs": {
+    "title": "Students And Admissions"
+   },
+   "style": {
+    "color": "rgb(228, 219, 200)",
+    "backgroundColor": "rgba(0, 0, 0, 0)",
+    "fontSize": "13.5px",
+    "fontWeight": "500",
+    "fontFamily": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "borderRadius": "8px",
+    "borderTopWidth": "0px",
+    "borderTopColor": "rgb(228, 219, 200)",
+    "paddingTop": "0px",
+    "paddingRight": "6px",
+    "height": "46px",
+    "opacity": "1",
+    "boxShadow": "none"
+   }
+  },
+  {
+   "region": "sidebar",
+   "key": "sidebar|button|Sibling Links|",
+   "tag": "button",
+   "cls": "nav-item",
+   "label": "Sibling Links",
+   "icon": "svg",
+   "attrs": {
+    "title": "Sibling Links"
+   },
+   "style": {
+    "color": "rgb(228, 219, 200)",
+    "backgroundColor": "rgba(0, 0, 0, 0)",
+    "fontSize": "13.5px",
+    "fontWeight": "500",
+    "fontFamily": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "borderRadius": "8px",
+    "borderTopWidth": "0px",
+    "borderTopColor": "rgb(228, 219, 200)",
+    "paddingTop": "0px",
+    "paddingRight": "6px",
+    "height": "46px",
+    "opacity": "1",
+    "boxShadow": "none"
+   }
+  },
+  {
+   "region": "sidebar",
+   "key": "sidebar|button|Attendance|",
+   "tag": "button",
+   "cls": "nav-item",
+   "label": "Attendance",
+   "icon": "svg",
+   "attrs": {
+    "title": "Attendance"
+   },
+   "style": {
+    "color": "rgb(228, 219, 200)",
+    "backgroundColor": "rgba(0, 0, 0, 0)",
+    "fontSize": "13.5px",
+    "fontWeight": "500",
+    "fontFamily": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "borderRadius": "8px",
+    "borderTopWidth": "0px",
+    "borderTopColor": "rgb(228, 219, 200)",
+    "paddingTop": "0px",
+    "paddingRight": "6px",
+    "height": "46px",
+    "opacity": "1",
+    "boxShadow": "none"
+   }
+  },
+  {
+   "region": "sidebar",
+   "key": "sidebar|button|Online Classes 1 live|",
+   "tag": "button",
+   "cls": "nav-item",
+   "label": "Online Classes 1 live",
+   "icon": "svg",
+   "attrs": {
+    "title": "Online Classes"
+   },
+   "style": {
+    "color": "rgb(228, 219, 200)",
+    "backgroundColor": "rgba(0, 0, 0, 0)",
+    "fontSize": "13.5px",
+    "fontWeight": "500",
+    "fontFamily": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "borderRadius": "8px",
+    "borderTopWidth": "0px",
+    "borderTopColor": "rgb(228, 219, 200)",
+    "paddingTop": "0px",
+    "paddingRight": "6px",
+    "height": "46px",
+    "opacity": "1",
+    "boxShadow": "none"
+   }
+  },
+  {
+   "region": "sidebar",
+   "key": "sidebar|button|Test Schedule|",
+   "tag": "button",
+   "cls": "nav-item",
+   "label": "Test Schedule",
+   "icon": "svg",
+   "attrs": {
+    "title": "Test Schedule"
+   },
+   "style": {
+    "color": "rgb(228, 219, 200)",
+    "backgroundColor": "rgba(0, 0, 0, 0)",
+    "fontSize": "13.5px",
+    "fontWeight": "500",
+    "fontFamily": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "borderRadius": "8px",
+    "borderTopWidth": "0px",
+    "borderTopColor": "rgb(228, 219, 200)",
+    "paddingTop": "0px",
+    "paddingRight": "6px",
+    "height": "46px",
+    "opacity": "1",
+    "boxShadow": "none"
+   }
+  },
+  {
+   "region": "sidebar",
+   "key": "sidebar|button|Test Reports|",
+   "tag": "button",
+   "cls": "nav-item",
+   "label": "Test Reports",
+   "icon": "svg",
+   "attrs": {
+    "title": "Test Reports"
+   },
+   "style": {
+    "color": "rgb(228, 219, 200)",
+    "backgroundColor": "rgba(0, 0, 0, 0)",
+    "fontSize": "13.5px",
+    "fontWeight": "500",
+    "fontFamily": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "borderRadius": "8px",
+    "borderTopWidth": "0px",
+    "borderTopColor": "rgb(228, 219, 200)",
+    "paddingTop": "0px",
+    "paddingRight": "6px",
+    "height": "46px",
+    "opacity": "1",
+    "boxShadow": "none"
+   }
+  },
+  {
+   "region": "sidebar",
+   "key": "sidebar|button|Parent Meetings (PTM)|",
+   "tag": "button",
+   "cls": "nav-item",
+   "label": "Parent Meetings (PTM)",
+   "icon": "svg",
+   "attrs": {
+    "title": "Parent Meetings (PTM)"
+   },
+   "style": {
+    "color": "rgb(228, 219, 200)",
+    "backgroundColor": "rgba(0, 0, 0, 0)",
+    "fontSize": "13.5px",
+    "fontWeight": "500",
+    "fontFamily": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "borderRadius": "8px",
+    "borderTopWidth": "0px",
+    "borderTopColor": "rgb(228, 219, 200)",
+    "paddingTop": "0px",
+    "paddingRight": "6px",
+    "height": "46px",
+    "opacity": "1",
+    "boxShadow": "none"
+   }
+  },
+  {
+   "region": "sidebar",
+   "key": "sidebar|button|School Reports|",
+   "tag": "button",
+   "cls": "nav-item",
+   "label": "School Reports",
+   "icon": "svg",
+   "attrs": {
+    "title": "School Reports"
+   },
+   "style": {
+    "color": "rgb(228, 219, 200)",
+    "backgroundColor": "rgba(0, 0, 0, 0)",
+    "fontSize": "13.5px",
+    "fontWeight": "500",
+    "fontFamily": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "borderRadius": "8px",
+    "borderTopWidth": "0px",
+    "borderTopColor": "rgb(228, 219, 200)",
+    "paddingTop": "0px",
+    "paddingRight": "6px",
+    "height": "46px",
+    "opacity": "1",
+    "boxShadow": "none"
+   }
+  },
+  {
+   "region": "sidebar",
+   "key": "sidebar|button|Expenses And Assets|",
+   "tag": "button",
+   "cls": "nav-item",
+   "label": "Expenses And Assets",
+   "icon": "svg",
+   "attrs": {
+    "title": "Expenses And Assets"
+   },
+   "style": {
+    "color": "rgb(255, 255, 255)",
+    "backgroundColor": "rgba(0, 0, 0, 0)",
+    "fontSize": "13.5px",
+    "fontWeight": "500",
+    "fontFamily": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "borderRadius": "8px",
+    "borderTopWidth": "0px",
+    "borderTopColor": "rgb(255, 255, 255)",
+    "paddingTop": "0px",
+    "paddingRight": "6px",
+    "height": "46px",
+    "opacity": "1",
+    "boxShadow": "none"
+   }
+  },
+  {
+   "region": "sidebar",
+   "key": "sidebar|button|Complaints And Feedback 1|",
+   "tag": "button",
+   "cls": "nav-item",
+   "label": "Complaints And Feedback 1",
+   "icon": "svg",
+   "attrs": {
+    "title": "Complaints And Feedback"
+   },
+   "style": {
+    "color": "rgb(228, 219, 200)",
+    "backgroundColor": "rgba(0, 0, 0, 0)",
+    "fontSize": "13.5px",
+    "fontWeight": "500",
+    "fontFamily": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "borderRadius": "8px",
+    "borderTopWidth": "0px",
+    "borderTopColor": "rgb(228, 219, 200)",
+    "paddingTop": "0px",
+    "paddingRight": "6px",
+    "height": "46px",
+    "opacity": "1",
+    "boxShadow": "none"
+   }
+  },
+  {
+   "region": "sidebar",
+   "key": "sidebar|button|How To Use|",
+   "tag": "button",
+   "cls": "nav-item",
+   "label": "How To Use",
+   "icon": "svg",
+   "attrs": {
+    "title": "How To Use"
+   },
+   "style": {
+    "color": "rgb(228, 219, 200)",
+    "backgroundColor": "rgba(0, 0, 0, 0)",
+    "fontSize": "13.5px",
+    "fontWeight": "500",
+    "fontFamily": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "borderRadius": "8px",
+    "borderTopWidth": "0px",
+    "borderTopColor": "rgb(228, 219, 200)",
+    "paddingTop": "0px",
+    "paddingRight": "6px",
+    "height": "46px",
+    "opacity": "1",
+    "boxShadow": "none"
+   }
+  },
+  {
+   "region": "topbar",
+   "key": "topbar|button|Open menu|",
+   "tag": "button",
+   "cls": "icon-btn menu-toggle",
+   "label": "Open menu",
+   "icon": "svg",
+   "attrs": {
+    "aria-label": "Open menu",
+    "title": "Menu"
+   },
+   "style": {
+    "color": "rgb(75, 90, 83)",
+    "backgroundColor": "rgb(255, 255, 255)",
+    "fontSize": "14px",
+    "fontWeight": "400",
+    "fontFamily": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "borderRadius": "8px",
+    "borderTopWidth": "1px",
+    "borderTopColor": "rgb(230, 224, 210)",
+    "paddingTop": "0px",
+    "paddingRight": "10px",
+    "height": "38px",
+    "opacity": "1",
+    "boxShadow": "none"
+   }
+  },
+  {
+   "region": "topbar",
+   "key": "topbar|button|2|",
+   "tag": "button",
+   "cls": "icon-btn",
+   "label": "2",
+   "icon": "svg",
+   "attrs": {
+    "aria-label": "Notifications",
+    "title": "Notifications"
+   },
+   "style": {
+    "color": "rgb(75, 90, 83)",
+    "backgroundColor": "rgba(0, 0, 0, 0)",
+    "fontSize": "14px",
+    "fontWeight": "400",
+    "fontFamily": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "borderRadius": "8px",
+    "borderTopWidth": "1px",
+    "borderTopColor": "rgba(0, 0, 0, 0)",
+    "paddingTop": "0px",
+    "paddingRight": "0px",
+    "height": "34px",
+    "opacity": "1",
+    "boxShadow": "none"
+   }
+  },
+  {
+   "region": "topbar",
+   "key": "topbar|button|idx2|",
+   "tag": "button",
+   "cls": "btn btn-sm",
+   "label": "",
+   "icon": "",
+   "attrs": {
+    "type": "button"
+   },
+   "style": {
+    "color": "rgb(89, 76, 47)",
+    "backgroundColor": "rgb(255, 255, 255)",
+    "fontSize": "13px",
+    "fontWeight": "600",
+    "fontFamily": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "borderRadius": "8px",
+    "borderTopWidth": "1px",
+    "borderTopColor": "rgb(214, 206, 188)",
+    "paddingTop": "0px",
+    "paddingRight": "12px",
+    "height": "32px",
+    "opacity": "1",
+    "boxShadow": "rgba(39, 32, 17, 0.05) 0px 1px 2px 0px"
+   }
+  },
+  {
+   "region": "topbar",
+   "key": "topbar|button|idx3|",
+   "tag": "button",
+   "cls": "btn btn-sm",
+   "label": "",
+   "icon": "",
+   "attrs": {
+    "type": "button"
+   },
+   "style": {
+    "color": "rgb(89, 76, 47)",
+    "backgroundColor": "rgb(255, 255, 255)",
+    "fontSize": "13px",
+    "fontWeight": "600",
+    "fontFamily": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "borderRadius": "8px",
+    "borderTopWidth": "1px",
+    "borderTopColor": "rgb(214, 206, 188)",
+    "paddingTop": "0px",
+    "paddingRight": "12px",
+    "height": "32px",
+    "opacity": "1",
+    "boxShadow": "rgba(39, 32, 17, 0.05) 0px 1px 2px 0px"
+   }
+  },
+  {
+   "region": "topbar",
+   "key": "topbar|button|idx4|",
+   "tag": "button",
+   "cls": "btn btn-sm",
+   "label": "",
+   "icon": "",
+   "attrs": {
+    "type": "button"
+   },
+   "style": {
+    "color": "rgb(89, 76, 47)",
+    "backgroundColor": "rgb(255, 255, 255)",
+    "fontSize": "13px",
+    "fontWeight": "600",
+    "fontFamily": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "borderRadius": "8px",
+    "borderTopWidth": "1px",
+    "borderTopColor": "rgb(214, 206, 188)",
+    "paddingTop": "0px",
+    "paddingRight": "12px",
+    "height": "32px",
+    "opacity": "1",
+    "boxShadow": "rgba(39, 32, 17, 0.05) 0px 1px 2px 0px"
+   }
+  },
+  {
+   "region": "topbar",
+   "key": "topbar|button|NK Dr. Nadia Karim|",
+   "tag": "button",
+   "cls": "menu-btn",
+   "label": "NK Dr. Nadia Karim",
+   "icon": "svg",
+   "attrs": {
+    "type": "button",
+    "title": "Account menu"
+   },
+   "style": {
+    "color": "rgb(20, 35, 29)",
+    "backgroundColor": "rgb(255, 255, 255)",
+    "fontSize": "14px",
+    "fontWeight": "400",
+    "fontFamily": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "borderRadius": "999px",
+    "borderTopWidth": "1px",
+    "borderTopColor": "rgb(230, 224, 210)",
+    "paddingTop": "0px",
+    "paddingRight": "6px",
+    "height": "38px",
+    "opacity": "1",
+    "boxShadow": "none"
+   }
+  },
+  {
+   "region": "topbar",
+   "key": "topbar|button|idx6|",
+   "tag": "button",
+   "cls": "menu-item",
+   "label": "",
+   "icon": "svg",
+   "attrs": {
+    "type": "button",
+    "role": "menuitem"
+   },
+   "style": {
+    "color": "rgb(20, 35, 29)",
+    "backgroundColor": "rgba(0, 0, 0, 0)",
+    "fontSize": "14px",
+    "fontWeight": "400",
+    "fontFamily": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "borderRadius": "8px",
+    "borderTopWidth": "0px",
+    "borderTopColor": "rgb(20, 35, 29)",
+    "paddingTop": "8px",
+    "paddingRight": "10px",
+    "height": "58.5px",
+    "opacity": "1",
+    "boxShadow": "none"
+   }
+  },
+  {
+   "region": "topbar",
+   "key": "topbar|button|idx7|",
+   "tag": "button",
+   "cls": "menu-item",
+   "label": "",
+   "icon": "svg",
+   "attrs": {
+    "type": "button",
+    "role": "menuitem"
+   },
+   "style": {
+    "color": "rgb(168, 50, 58)",
+    "backgroundColor": "rgba(0, 0, 0, 0)",
+    "fontSize": "14px",
+    "fontWeight": "400",
+    "fontFamily": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "borderRadius": "8px",
+    "borderTopWidth": "0px",
+    "borderTopColor": "rgb(168, 50, 58)",
+    "paddingTop": "8px",
+    "paddingRight": "10px",
+    "height": "58.5px",
+    "opacity": "1",
+    "boxShadow": "none"
+   }
+  },
+  {
+   "region": "bnav",
+   "key": "bnav|button|Overview|",
+   "tag": "button",
+   "cls": "bn-it",
+   "label": "Overview",
+   "icon": "svg",
+   "attrs": {},
+   "style": {
+    "color": "rgb(118, 131, 124)",
+    "backgroundColor": "rgba(0, 0, 0, 0)",
+    "fontSize": "14px",
+    "fontWeight": "400",
+    "fontFamily": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "borderRadius": "12px",
+    "borderTopWidth": "0px",
+    "borderTopColor": "rgb(118, 131, 124)",
+    "paddingTop": "0px",
+    "paddingRight": "0px",
+    "height": "51px",
+    "opacity": "1",
+    "boxShadow": "none"
+   }
+  },
+  {
+   "region": "bnav",
+   "key": "bnav|button|Students|",
+   "tag": "button",
+   "cls": "bn-it",
+   "label": "Students",
+   "icon": "svg",
+   "attrs": {},
+   "style": {
+    "color": "rgb(118, 131, 124)",
+    "backgroundColor": "rgba(0, 0, 0, 0)",
+    "fontSize": "14px",
+    "fontWeight": "400",
+    "fontFamily": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "borderRadius": "12px",
+    "borderTopWidth": "0px",
+    "borderTopColor": "rgb(118, 131, 124)",
+    "paddingTop": "0px",
+    "paddingRight": "0px",
+    "height": "51px",
+    "opacity": "1",
+    "boxShadow": "none"
+   }
+  },
+  {
+   "region": "bnav",
+   "key": "bnav|button|Inbox|",
+   "tag": "button",
+   "cls": "bn-it",
+   "label": "Inbox",
+   "icon": "svg",
+   "attrs": {},
+   "style": {
+    "color": "rgb(118, 131, 124)",
+    "backgroundColor": "rgba(0, 0, 0, 0)",
+    "fontSize": "14px",
+    "fontWeight": "400",
+    "fontFamily": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "borderRadius": "12px",
+    "borderTopWidth": "0px",
+    "borderTopColor": "rgb(118, 131, 124)",
+    "paddingTop": "0px",
+    "paddingRight": "0px",
+    "height": "51px",
+    "opacity": "1",
+    "boxShadow": "none"
+   }
+  },
+  {
+   "region": "bnav",
+   "key": "bnav|button|More|",
+   "tag": "button",
+   "cls": "bn-it",
+   "label": "More",
+   "icon": "svg",
+   "attrs": {
+    "aria-label": "All pages"
+   },
+   "style": {
+    "color": "rgb(20, 35, 29)",
+    "backgroundColor": "rgba(0, 0, 0, 0)",
+    "fontSize": "14px",
+    "fontWeight": "400",
+    "fontFamily": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "borderRadius": "12px",
+    "borderTopWidth": "0px",
+    "borderTopColor": "rgb(20, 35, 29)",
+    "paddingTop": "0px",
+    "paddingRight": "0px",
+    "height": "51px",
+    "opacity": "1",
+    "boxShadow": "none"
+   }
+  },
+  {
+   "region": "ticker",
+   "key": "ticker|button|Pause ticker|",
+   "tag": "button",
+   "cls": "tk-btn",
+   "label": "Pause ticker",
+   "icon": "svg",
+   "attrs": {
+    "title": "Pause ticker",
+    "aria-label": "Pause ticker"
+   },
+   "style": {
+    "color": "rgb(75, 90, 83)",
+    "backgroundColor": "rgba(0, 0, 0, 0)",
+    "fontSize": "14px",
+    "fontWeight": "400",
+    "fontFamily": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "borderRadius": "0px",
+    "borderTopWidth": "0px",
+    "borderTopColor": "rgb(75, 90, 83)",
+    "paddingTop": "0px",
+    "paddingRight": "0px",
+    "height": "41px",
+    "opacity": "1",
+    "boxShadow": "none"
+   }
+  }
+ ]
+}

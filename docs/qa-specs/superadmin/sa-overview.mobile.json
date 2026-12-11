@@ -1,0 +1,1034 @@
+{
+ "role": "superadmin",
+ "page": "sa-overview",
+ "route": "/super-admin",
+ "viewport": "mobile",
+ "count": 40,
+ "elements": [
+  {
+   "region": "content",
+   "key": "content|button|Schools And Billing|",
+   "tag": "button",
+   "cls": "btn",
+   "label": "Schools And Billing",
+   "icon": "svg",
+   "attrs": {},
+   "style": {
+    "color": "rgb(89, 76, 47)",
+    "backgroundColor": "rgb(255, 255, 255)",
+    "fontSize": "13.5px",
+    "fontWeight": "600",
+    "fontFamily": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "borderRadius": "8px",
+    "borderTopWidth": "1px",
+    "borderTopColor": "rgb(214, 206, 188)",
+    "paddingTop": "0px",
+    "paddingRight": "14px",
+    "height": "36px",
+    "opacity": "1",
+    "boxShadow": "rgba(39, 32, 17, 0.05) 0px 1px 2px 0px"
+   }
+  },
+  {
+   "region": "content",
+   "key": "content|button|Add School|",
+   "tag": "button",
+   "cls": "btn btn-primary",
+   "label": "Add School",
+   "icon": "svg",
+   "attrs": {},
+   "style": {
+    "color": "rgb(255, 255, 255)",
+    "backgroundColor": "rgb(15, 61, 46)",
+    "fontSize": "13.5px",
+    "fontWeight": "600",
+    "fontFamily": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "borderRadius": "8px",
+    "borderTopWidth": "1px",
+    "borderTopColor": "rgb(15, 61, 46)",
+    "paddingTop": "0px",
+    "paddingRight": "14px",
+    "height": "36px",
+    "opacity": "1",
+    "boxShadow": "rgba(39, 32, 17, 0.12) 0px 1px 2px 0px, rgba(0, 0, 0, 0.15) 0px -1px 0px 0px inset"
+   }
+  },
+  {
+   "region": "content",
+   "key": "content|button|Registered Schools 5 12 campuses · 3 active · 1 grace · 1 lo|",
+   "tag": "button",
+   "cls": "sg-stat-click",
+   "label": "Registered Schools 5 12 campuses · 3 active · 1 grace · 1 lo",
+   "icon": "svg",
+   "attrs": {
+    "type": "button",
+    "title": "View all registered schools"
+   },
+   "style": {
+    "color": "rgb(20, 35, 29)",
+    "backgroundColor": "rgba(0, 0, 0, 0)",
+    "fontSize": "14px",
+    "fontWeight": "400",
+    "fontFamily": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "borderRadius": "0px",
+    "borderTopWidth": "0px",
+    "borderTopColor": "rgb(20, 35, 29)",
+    "paddingTop": "0px",
+    "paddingRight": "0px",
+    "height": "182.344px",
+    "opacity": "1",
+    "boxShadow": "none"
+   }
+  },
+  {
+   "region": "content",
+   "key": "content|button|Total Students 3,101 across 12 campuses · 3 multi-campus gro|",
+   "tag": "button",
+   "cls": "sg-stat-click",
+   "label": "Total Students 3,101 across 12 campuses · 3 multi-campus gro",
+   "icon": "svg",
+   "attrs": {
+    "type": "button",
+    "title": "View schools and campuses"
+   },
+   "style": {
+    "color": "rgb(20, 35, 29)",
+    "backgroundColor": "rgba(0, 0, 0, 0)",
+    "fontSize": "14px",
+    "fontWeight": "400",
+    "fontFamily": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "borderRadius": "0px",
+    "borderTopWidth": "0px",
+    "borderTopColor": "rgb(20, 35, 29)",
+    "paddingTop": "0px",
+    "paddingRight": "0px",
+    "height": "182.344px",
+    "opacity": "1",
+    "boxShadow": "none"
+   }
+  },
+  {
+   "region": "content",
+   "key": "content|button|Monthly Revenue (MRR) PKR 165,000 PKR 1,980,000/yr · 81% col|",
+   "tag": "button",
+   "cls": "sg-stat-click",
+   "label": "Monthly Revenue (MRR) PKR 165,000 PKR 1,980,000/yr · 81% col",
+   "icon": "svg",
+   "attrs": {
+    "type": "button",
+    "title": "Open Revenue & Growth analytics"
+   },
+   "style": {
+    "color": "rgb(20, 35, 29)",
+    "backgroundColor": "rgba(0, 0, 0, 0)",
+    "fontSize": "14px",
+    "fontWeight": "400",
+    "fontFamily": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "borderRadius": "0px",
+    "borderTopWidth": "0px",
+    "borderTopColor": "rgb(20, 35, 29)",
+    "paddingTop": "0px",
+    "paddingRight": "0px",
+    "height": "220.141px",
+    "opacity": "1",
+    "boxShadow": "none"
+   }
+  },
+  {
+   "region": "content",
+   "key": "content|button|Overdue And Renewals PKR 105,000 4 unpaid · 5 ending ≤ 7 day|",
+   "tag": "button",
+   "cls": "sg-stat-click",
+   "label": "Overdue And Renewals PKR 105,000 4 unpaid · 5 ending ≤ 7 day",
+   "icon": "svg",
+   "attrs": {
+    "type": "button",
+    "title": "View overdue & renewal accounts"
+   },
+   "style": {
+    "color": "rgb(20, 35, 29)",
+    "backgroundColor": "rgba(0, 0, 0, 0)",
+    "fontSize": "14px",
+    "fontWeight": "400",
+    "fontFamily": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "borderRadius": "0px",
+    "borderTopWidth": "0px",
+    "borderTopColor": "rgb(20, 35, 29)",
+    "paddingTop": "0px",
+    "paddingRight": "0px",
+    "height": "220.141px",
+    "opacity": "1",
+    "boxShadow": "none"
+   }
+  },
+  {
+   "region": "content",
+   "key": "content|button|Edit Plans|",
+   "tag": "button",
+   "cls": "btn btn-sm",
+   "label": "Edit Plans",
+   "icon": "",
+   "attrs": {},
+   "style": {
+    "color": "rgb(89, 76, 47)",
+    "backgroundColor": "rgb(255, 255, 255)",
+    "fontSize": "13px",
+    "fontWeight": "600",
+    "fontFamily": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "borderRadius": "8px",
+    "borderTopWidth": "1px",
+    "borderTopColor": "rgb(214, 206, 188)",
+    "paddingTop": "0px",
+    "paddingRight": "12px",
+    "height": "32px",
+    "opacity": "1",
+    "boxShadow": "rgba(39, 32, 17, 0.05) 0px 1px 2px 0px"
+   }
+  },
+  {
+   "region": "content",
+   "key": "content|select|All Plans Starter Growth Enterprise|",
+   "tag": "select",
+   "cls": "input",
+   "label": "All Plans Starter Growth Enterprise",
+   "icon": "",
+   "attrs": {
+    "aria-label": "Filter expiring schools by plan"
+   },
+   "style": {
+    "color": "rgb(20, 35, 29)",
+    "backgroundColor": "rgb(251, 254, 253)",
+    "fontSize": "14px",
+    "fontWeight": "400",
+    "fontFamily": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "borderRadius": "11px",
+    "borderTopWidth": "1px",
+    "borderTopColor": "rgb(241, 237, 226)",
+    "paddingTop": "0px",
+    "paddingRight": "30px",
+    "height": "32px",
+    "opacity": "1",
+    "boxShadow": "none"
+   }
+  },
+  {
+   "region": "content",
+   "key": "content|button|Manage Billing|",
+   "tag": "button",
+   "cls": "btn btn-sm",
+   "label": "Manage Billing",
+   "icon": "",
+   "attrs": {},
+   "style": {
+    "color": "rgb(89, 76, 47)",
+    "backgroundColor": "rgb(255, 255, 255)",
+    "fontSize": "13px",
+    "fontWeight": "600",
+    "fontFamily": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "borderRadius": "8px",
+    "borderTopWidth": "1px",
+    "borderTopColor": "rgb(214, 206, 188)",
+    "paddingTop": "0px",
+    "paddingRight": "12px",
+    "height": "32px",
+    "opacity": "1",
+    "boxShadow": "rgba(39, 32, 17, 0.05) 0px 1px 2px 0px"
+   }
+  },
+  {
+   "region": "content",
+   "key": "content|button|Renew / Bill|",
+   "tag": "button",
+   "cls": "btn btn-sm",
+   "label": "Renew / Bill",
+   "icon": "",
+   "attrs": {},
+   "style": {
+    "color": "rgb(89, 76, 47)",
+    "backgroundColor": "rgb(255, 255, 255)",
+    "fontSize": "13px",
+    "fontWeight": "600",
+    "fontFamily": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "borderRadius": "8px",
+    "borderTopWidth": "1px",
+    "borderTopColor": "rgb(214, 206, 188)",
+    "paddingTop": "0px",
+    "paddingRight": "12px",
+    "height": "32px",
+    "opacity": "1",
+    "boxShadow": "rgba(39, 32, 17, 0.05) 0px 1px 2px 0px"
+   }
+  },
+  {
+   "region": "content",
+   "key": "content|button|Renew / Bill|",
+   "tag": "button",
+   "cls": "btn btn-sm",
+   "label": "Renew / Bill",
+   "icon": "",
+   "attrs": {},
+   "style": {
+    "color": "rgb(89, 76, 47)",
+    "backgroundColor": "rgb(255, 255, 255)",
+    "fontSize": "13px",
+    "fontWeight": "600",
+    "fontFamily": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "borderRadius": "8px",
+    "borderTopWidth": "1px",
+    "borderTopColor": "rgb(214, 206, 188)",
+    "paddingTop": "0px",
+    "paddingRight": "12px",
+    "height": "32px",
+    "opacity": "1",
+    "boxShadow": "rgba(39, 32, 17, 0.05) 0px 1px 2px 0px"
+   }
+  },
+  {
+   "region": "content",
+   "key": "content|button|Renew / Bill|",
+   "tag": "button",
+   "cls": "btn btn-sm",
+   "label": "Renew / Bill",
+   "icon": "",
+   "attrs": {},
+   "style": {
+    "color": "rgb(89, 76, 47)",
+    "backgroundColor": "rgb(255, 255, 255)",
+    "fontSize": "13px",
+    "fontWeight": "600",
+    "fontFamily": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "borderRadius": "8px",
+    "borderTopWidth": "1px",
+    "borderTopColor": "rgb(214, 206, 188)",
+    "paddingTop": "0px",
+    "paddingRight": "12px",
+    "height": "32px",
+    "opacity": "1",
+    "boxShadow": "rgba(39, 32, 17, 0.05) 0px 1px 2px 0px"
+   }
+  },
+  {
+   "region": "content",
+   "key": "content|button|Renew / Bill|",
+   "tag": "button",
+   "cls": "btn btn-sm",
+   "label": "Renew / Bill",
+   "icon": "",
+   "attrs": {},
+   "style": {
+    "color": "rgb(89, 76, 47)",
+    "backgroundColor": "rgb(255, 255, 255)",
+    "fontSize": "13px",
+    "fontWeight": "600",
+    "fontFamily": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "borderRadius": "8px",
+    "borderTopWidth": "1px",
+    "borderTopColor": "rgb(214, 206, 188)",
+    "paddingTop": "0px",
+    "paddingRight": "12px",
+    "height": "32px",
+    "opacity": "1",
+    "boxShadow": "rgba(39, 32, 17, 0.05) 0px 1px 2px 0px"
+   }
+  },
+  {
+   "region": "content",
+   "key": "content|button|Renew / Bill|",
+   "tag": "button",
+   "cls": "btn btn-sm",
+   "label": "Renew / Bill",
+   "icon": "",
+   "attrs": {},
+   "style": {
+    "color": "rgb(89, 76, 47)",
+    "backgroundColor": "rgb(255, 255, 255)",
+    "fontSize": "13px",
+    "fontWeight": "600",
+    "fontFamily": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "borderRadius": "8px",
+    "borderTopWidth": "1px",
+    "borderTopColor": "rgb(214, 206, 188)",
+    "paddingTop": "0px",
+    "paddingRight": "12px",
+    "height": "32px",
+    "opacity": "1",
+    "boxShadow": "rgba(39, 32, 17, 0.05) 0px 1px 2px 0px"
+   }
+  },
+  {
+   "region": "sidebar",
+   "key": "sidebar|button|Close menu|",
+   "tag": "button",
+   "cls": "icon-btn side-x",
+   "label": "Close menu",
+   "icon": "svg",
+   "attrs": {
+    "aria-label": "Close menu"
+   },
+   "style": {
+    "color": "rgb(255, 255, 255)",
+    "backgroundColor": "rgba(255, 255, 255, 0.08)",
+    "fontSize": "11px",
+    "fontWeight": "700",
+    "fontFamily": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "borderRadius": "8px",
+    "borderTopWidth": "1px",
+    "borderTopColor": "rgba(255, 255, 255, 0.14)",
+    "paddingTop": "0px",
+    "paddingRight": "0px",
+    "height": "36px",
+    "opacity": "1",
+    "boxShadow": "none"
+   }
+  },
+  {
+   "region": "sidebar",
+   "key": "sidebar|button|Overview|",
+   "tag": "button",
+   "cls": "nav-item",
+   "label": "Overview",
+   "icon": "svg",
+   "attrs": {
+    "title": "Overview"
+   },
+   "style": {
+    "color": "rgb(255, 255, 255)",
+    "backgroundColor": "rgba(0, 0, 0, 0)",
+    "fontSize": "13.5px",
+    "fontWeight": "500",
+    "fontFamily": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "borderRadius": "8px",
+    "borderTopWidth": "0px",
+    "borderTopColor": "rgb(255, 255, 255)",
+    "paddingTop": "0px",
+    "paddingRight": "6px",
+    "height": "46px",
+    "opacity": "1",
+    "boxShadow": "none"
+   }
+  },
+  {
+   "region": "sidebar",
+   "key": "sidebar|button|Revenue And Growth|",
+   "tag": "button",
+   "cls": "nav-item",
+   "label": "Revenue And Growth",
+   "icon": "svg",
+   "attrs": {
+    "title": "Revenue And Growth"
+   },
+   "style": {
+    "color": "rgb(228, 219, 200)",
+    "backgroundColor": "rgba(0, 0, 0, 0)",
+    "fontSize": "13.5px",
+    "fontWeight": "500",
+    "fontFamily": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "borderRadius": "8px",
+    "borderTopWidth": "0px",
+    "borderTopColor": "rgb(228, 219, 200)",
+    "paddingTop": "0px",
+    "paddingRight": "6px",
+    "height": "46px",
+    "opacity": "1",
+    "boxShadow": "none"
+   }
+  },
+  {
+   "region": "sidebar",
+   "key": "sidebar|button|Schools And Billing|",
+   "tag": "button",
+   "cls": "nav-item",
+   "label": "Schools And Billing",
+   "icon": "svg",
+   "attrs": {
+    "title": "Schools And Billing"
+   },
+   "style": {
+    "color": "rgb(228, 219, 200)",
+    "backgroundColor": "rgba(0, 0, 0, 0)",
+    "fontSize": "13.5px",
+    "fontWeight": "500",
+    "fontFamily": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "borderRadius": "8px",
+    "borderTopWidth": "0px",
+    "borderTopColor": "rgb(228, 219, 200)",
+    "paddingTop": "0px",
+    "paddingRight": "6px",
+    "height": "46px",
+    "opacity": "1",
+    "boxShadow": "none"
+   }
+  },
+  {
+   "region": "sidebar",
+   "key": "sidebar|button|Plans And Pricing|",
+   "tag": "button",
+   "cls": "nav-item",
+   "label": "Plans And Pricing",
+   "icon": "svg",
+   "attrs": {
+    "title": "Plans And Pricing"
+   },
+   "style": {
+    "color": "rgb(228, 219, 200)",
+    "backgroundColor": "rgba(0, 0, 0, 0)",
+    "fontSize": "13.5px",
+    "fontWeight": "500",
+    "fontFamily": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "borderRadius": "8px",
+    "borderTopWidth": "0px",
+    "borderTopColor": "rgb(228, 219, 200)",
+    "paddingTop": "0px",
+    "paddingRight": "6px",
+    "height": "46px",
+    "opacity": "1",
+    "boxShadow": "none"
+   }
+  },
+  {
+   "region": "sidebar",
+   "key": "sidebar|button|Feature Toggles|",
+   "tag": "button",
+   "cls": "nav-item",
+   "label": "Feature Toggles",
+   "icon": "svg",
+   "attrs": {
+    "title": "Feature Toggles"
+   },
+   "style": {
+    "color": "rgb(228, 219, 200)",
+    "backgroundColor": "rgba(0, 0, 0, 0)",
+    "fontSize": "13.5px",
+    "fontWeight": "500",
+    "fontFamily": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "borderRadius": "8px",
+    "borderTopWidth": "0px",
+    "borderTopColor": "rgb(228, 219, 200)",
+    "paddingTop": "0px",
+    "paddingRight": "6px",
+    "height": "46px",
+    "opacity": "1",
+    "boxShadow": "none"
+   }
+  },
+  {
+   "region": "sidebar",
+   "key": "sidebar|button|Billing And Lockout Rules|",
+   "tag": "button",
+   "cls": "nav-item",
+   "label": "Billing And Lockout Rules",
+   "icon": "svg",
+   "attrs": {
+    "title": "Billing And Lockout Rules"
+   },
+   "style": {
+    "color": "rgb(228, 219, 200)",
+    "backgroundColor": "rgba(0, 0, 0, 0)",
+    "fontSize": "13.5px",
+    "fontWeight": "500",
+    "fontFamily": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "borderRadius": "8px",
+    "borderTopWidth": "0px",
+    "borderTopColor": "rgb(228, 219, 200)",
+    "paddingTop": "0px",
+    "paddingRight": "6px",
+    "height": "46px",
+    "opacity": "1",
+    "boxShadow": "none"
+   }
+  },
+  {
+   "region": "sidebar",
+   "key": "sidebar|button|Deleted Schools 3|",
+   "tag": "button",
+   "cls": "nav-item",
+   "label": "Deleted Schools 3",
+   "icon": "svg",
+   "attrs": {
+    "title": "Deleted Schools"
+   },
+   "style": {
+    "color": "rgb(228, 219, 200)",
+    "backgroundColor": "rgba(0, 0, 0, 0)",
+    "fontSize": "13.5px",
+    "fontWeight": "500",
+    "fontFamily": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "borderRadius": "8px",
+    "borderTopWidth": "0px",
+    "borderTopColor": "rgb(228, 219, 200)",
+    "paddingTop": "0px",
+    "paddingRight": "6px",
+    "height": "46px",
+    "opacity": "1",
+    "boxShadow": "none"
+   }
+  },
+  {
+   "region": "sidebar",
+   "key": "sidebar|button|How To Use|",
+   "tag": "button",
+   "cls": "nav-item",
+   "label": "How To Use",
+   "icon": "svg",
+   "attrs": {
+    "title": "How To Use"
+   },
+   "style": {
+    "color": "rgb(228, 219, 200)",
+    "backgroundColor": "rgba(0, 0, 0, 0)",
+    "fontSize": "13.5px",
+    "fontWeight": "500",
+    "fontFamily": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "borderRadius": "8px",
+    "borderTopWidth": "0px",
+    "borderTopColor": "rgb(228, 219, 200)",
+    "paddingTop": "0px",
+    "paddingRight": "6px",
+    "height": "46px",
+    "opacity": "1",
+    "boxShadow": "none"
+   }
+  },
+  {
+   "region": "topbar",
+   "key": "topbar|button|Open menu|",
+   "tag": "button",
+   "cls": "icon-btn menu-toggle",
+   "label": "Open menu",
+   "icon": "svg",
+   "attrs": {
+    "aria-label": "Open menu",
+    "title": "Menu"
+   },
+   "style": {
+    "color": "rgb(75, 90, 83)",
+    "backgroundColor": "rgb(255, 255, 255)",
+    "fontSize": "14px",
+    "fontWeight": "400",
+    "fontFamily": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "borderRadius": "8px",
+    "borderTopWidth": "1px",
+    "borderTopColor": "rgb(230, 224, 210)",
+    "paddingTop": "0px",
+    "paddingRight": "10px",
+    "height": "38px",
+    "opacity": "1",
+    "boxShadow": "none"
+   }
+  },
+  {
+   "region": "topbar",
+   "key": "topbar|button|7|",
+   "tag": "button",
+   "cls": "icon-btn",
+   "label": "7",
+   "icon": "svg",
+   "attrs": {
+    "aria-label": "Billing Notifications",
+    "title": "Billing Notifications"
+   },
+   "style": {
+    "color": "rgb(75, 90, 83)",
+    "backgroundColor": "rgba(0, 0, 0, 0)",
+    "fontSize": "14px",
+    "fontWeight": "400",
+    "fontFamily": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "borderRadius": "8px",
+    "borderTopWidth": "1px",
+    "borderTopColor": "rgba(0, 0, 0, 0)",
+    "paddingTop": "0px",
+    "paddingRight": "0px",
+    "height": "34px",
+    "opacity": "1",
+    "boxShadow": "none"
+   }
+  },
+  {
+   "region": "topbar",
+   "key": "topbar|button|idx2|",
+   "tag": "button",
+   "cls": "btn btn-sm",
+   "label": "",
+   "icon": "",
+   "attrs": {
+    "type": "button"
+   },
+   "style": {
+    "color": "rgb(89, 76, 47)",
+    "backgroundColor": "rgb(255, 255, 255)",
+    "fontSize": "13px",
+    "fontWeight": "600",
+    "fontFamily": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "borderRadius": "8px",
+    "borderTopWidth": "1px",
+    "borderTopColor": "rgb(214, 206, 188)",
+    "paddingTop": "0px",
+    "paddingRight": "12px",
+    "height": "32px",
+    "opacity": "1",
+    "boxShadow": "rgba(39, 32, 17, 0.05) 0px 1px 2px 0px"
+   }
+  },
+  {
+   "region": "topbar",
+   "key": "topbar|button|idx3|",
+   "tag": "button",
+   "cls": "btn btn-sm",
+   "label": "",
+   "icon": "",
+   "attrs": {
+    "type": "button"
+   },
+   "style": {
+    "color": "rgb(89, 76, 47)",
+    "backgroundColor": "rgb(255, 255, 255)",
+    "fontSize": "13px",
+    "fontWeight": "600",
+    "fontFamily": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "borderRadius": "8px",
+    "borderTopWidth": "1px",
+    "borderTopColor": "rgb(214, 206, 188)",
+    "paddingTop": "0px",
+    "paddingRight": "12px",
+    "height": "32px",
+    "opacity": "1",
+    "boxShadow": "rgba(39, 32, 17, 0.05) 0px 1px 2px 0px"
+   }
+  },
+  {
+   "region": "topbar",
+   "key": "topbar|button|idx4|",
+   "tag": "button",
+   "cls": "btn btn-sm",
+   "label": "",
+   "icon": "",
+   "attrs": {
+    "type": "button"
+   },
+   "style": {
+    "color": "rgb(89, 76, 47)",
+    "backgroundColor": "rgb(255, 255, 255)",
+    "fontSize": "13px",
+    "fontWeight": "600",
+    "fontFamily": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "borderRadius": "8px",
+    "borderTopWidth": "1px",
+    "borderTopColor": "rgb(214, 206, 188)",
+    "paddingTop": "0px",
+    "paddingRight": "12px",
+    "height": "32px",
+    "opacity": "1",
+    "boxShadow": "rgba(39, 32, 17, 0.05) 0px 1px 2px 0px"
+   }
+  },
+  {
+   "region": "topbar",
+   "key": "topbar|button|idx5|",
+   "tag": "button",
+   "cls": "btn btn-sm",
+   "label": "",
+   "icon": "",
+   "attrs": {
+    "type": "button"
+   },
+   "style": {
+    "color": "rgb(89, 76, 47)",
+    "backgroundColor": "rgb(255, 255, 255)",
+    "fontSize": "13px",
+    "fontWeight": "600",
+    "fontFamily": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "borderRadius": "8px",
+    "borderTopWidth": "1px",
+    "borderTopColor": "rgb(214, 206, 188)",
+    "paddingTop": "0px",
+    "paddingRight": "12px",
+    "height": "32px",
+    "opacity": "1",
+    "boxShadow": "rgba(39, 32, 17, 0.05) 0px 1px 2px 0px"
+   }
+  },
+  {
+   "region": "topbar",
+   "key": "topbar|button|idx6|",
+   "tag": "button",
+   "cls": "btn btn-sm",
+   "label": "",
+   "icon": "",
+   "attrs": {
+    "type": "button"
+   },
+   "style": {
+    "color": "rgb(89, 76, 47)",
+    "backgroundColor": "rgb(255, 255, 255)",
+    "fontSize": "13px",
+    "fontWeight": "600",
+    "fontFamily": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "borderRadius": "8px",
+    "borderTopWidth": "1px",
+    "borderTopColor": "rgb(214, 206, 188)",
+    "paddingTop": "0px",
+    "paddingRight": "12px",
+    "height": "32px",
+    "opacity": "1",
+    "boxShadow": "rgba(39, 32, 17, 0.05) 0px 1px 2px 0px"
+   }
+  },
+  {
+   "region": "topbar",
+   "key": "topbar|button|idx7|",
+   "tag": "button",
+   "cls": "btn btn-sm",
+   "label": "",
+   "icon": "",
+   "attrs": {
+    "type": "button"
+   },
+   "style": {
+    "color": "rgb(89, 76, 47)",
+    "backgroundColor": "rgb(255, 255, 255)",
+    "fontSize": "13px",
+    "fontWeight": "600",
+    "fontFamily": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "borderRadius": "8px",
+    "borderTopWidth": "1px",
+    "borderTopColor": "rgb(214, 206, 188)",
+    "paddingTop": "0px",
+    "paddingRight": "12px",
+    "height": "32px",
+    "opacity": "1",
+    "boxShadow": "rgba(39, 32, 17, 0.05) 0px 1px 2px 0px"
+   }
+  },
+  {
+   "region": "topbar",
+   "key": "topbar|button|idx8|",
+   "tag": "button",
+   "cls": "btn btn-sm",
+   "label": "",
+   "icon": "",
+   "attrs": {
+    "type": "button"
+   },
+   "style": {
+    "color": "rgb(89, 76, 47)",
+    "backgroundColor": "rgb(255, 255, 255)",
+    "fontSize": "13px",
+    "fontWeight": "600",
+    "fontFamily": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "borderRadius": "8px",
+    "borderTopWidth": "1px",
+    "borderTopColor": "rgb(214, 206, 188)",
+    "paddingTop": "0px",
+    "paddingRight": "12px",
+    "height": "32px",
+    "opacity": "1",
+    "boxShadow": "rgba(39, 32, 17, 0.05) 0px 1px 2px 0px"
+   }
+  },
+  {
+   "region": "topbar",
+   "key": "topbar|button|idx9|",
+   "tag": "button",
+   "cls": "btn btn-sm",
+   "label": "",
+   "icon": "",
+   "attrs": {
+    "type": "button"
+   },
+   "style": {
+    "color": "rgb(89, 76, 47)",
+    "backgroundColor": "rgb(255, 255, 255)",
+    "fontSize": "13px",
+    "fontWeight": "600",
+    "fontFamily": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "borderRadius": "8px",
+    "borderTopWidth": "1px",
+    "borderTopColor": "rgb(214, 206, 188)",
+    "paddingTop": "0px",
+    "paddingRight": "12px",
+    "height": "32px",
+    "opacity": "1",
+    "boxShadow": "rgba(39, 32, 17, 0.05) 0px 1px 2px 0px"
+   }
+  },
+  {
+   "region": "topbar",
+   "key": "topbar|button|ZF Zainab Farooq|",
+   "tag": "button",
+   "cls": "menu-btn",
+   "label": "ZF Zainab Farooq",
+   "icon": "svg",
+   "attrs": {
+    "type": "button",
+    "title": "Account menu"
+   },
+   "style": {
+    "color": "rgb(20, 35, 29)",
+    "backgroundColor": "rgb(255, 255, 255)",
+    "fontSize": "14px",
+    "fontWeight": "400",
+    "fontFamily": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "borderRadius": "999px",
+    "borderTopWidth": "1px",
+    "borderTopColor": "rgb(230, 224, 210)",
+    "paddingTop": "0px",
+    "paddingRight": "6px",
+    "height": "38px",
+    "opacity": "1",
+    "boxShadow": "none"
+   }
+  },
+  {
+   "region": "topbar",
+   "key": "topbar|button|idx11|",
+   "tag": "button",
+   "cls": "menu-item",
+   "label": "",
+   "icon": "svg",
+   "attrs": {
+    "type": "button",
+    "role": "menuitem"
+   },
+   "style": {
+    "color": "rgb(20, 35, 29)",
+    "backgroundColor": "rgba(0, 0, 0, 0)",
+    "fontSize": "14px",
+    "fontWeight": "400",
+    "fontFamily": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "borderRadius": "8px",
+    "borderTopWidth": "0px",
+    "borderTopColor": "rgb(20, 35, 29)",
+    "paddingTop": "8px",
+    "paddingRight": "10px",
+    "height": "58.5px",
+    "opacity": "1",
+    "boxShadow": "none"
+   }
+  },
+  {
+   "region": "topbar",
+   "key": "topbar|button|idx12|",
+   "tag": "button",
+   "cls": "menu-item",
+   "label": "",
+   "icon": "svg",
+   "attrs": {
+    "type": "button",
+    "role": "menuitem"
+   },
+   "style": {
+    "color": "rgb(168, 50, 58)",
+    "backgroundColor": "rgba(0, 0, 0, 0)",
+    "fontSize": "14px",
+    "fontWeight": "400",
+    "fontFamily": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "borderRadius": "8px",
+    "borderTopWidth": "0px",
+    "borderTopColor": "rgb(168, 50, 58)",
+    "paddingTop": "8px",
+    "paddingRight": "10px",
+    "height": "58.5px",
+    "opacity": "1",
+    "boxShadow": "none"
+   }
+  },
+  {
+   "region": "bnav",
+   "key": "bnav|button|Overview|",
+   "tag": "button",
+   "cls": "bn-it",
+   "label": "Overview",
+   "icon": "svg",
+   "attrs": {},
+   "style": {
+    "color": "rgb(20, 35, 29)",
+    "backgroundColor": "rgba(0, 0, 0, 0)",
+    "fontSize": "14px",
+    "fontWeight": "400",
+    "fontFamily": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "borderRadius": "12px",
+    "borderTopWidth": "0px",
+    "borderTopColor": "rgb(20, 35, 29)",
+    "paddingTop": "0px",
+    "paddingRight": "0px",
+    "height": "51px",
+    "opacity": "1",
+    "boxShadow": "none"
+   }
+  },
+  {
+   "region": "bnav",
+   "key": "bnav|button|Revenue And Growth|",
+   "tag": "button",
+   "cls": "bn-it",
+   "label": "Revenue And Growth",
+   "icon": "svg",
+   "attrs": {},
+   "style": {
+    "color": "rgb(118, 131, 124)",
+    "backgroundColor": "rgba(0, 0, 0, 0)",
+    "fontSize": "14px",
+    "fontWeight": "400",
+    "fontFamily": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "borderRadius": "12px",
+    "borderTopWidth": "0px",
+    "borderTopColor": "rgb(118, 131, 124)",
+    "paddingTop": "0px",
+    "paddingRight": "0px",
+    "height": "51px",
+    "opacity": "1",
+    "boxShadow": "none"
+   }
+  },
+  {
+   "region": "bnav",
+   "key": "bnav|button|Schools|",
+   "tag": "button",
+   "cls": "bn-it",
+   "label": "Schools",
+   "icon": "svg",
+   "attrs": {},
+   "style": {
+    "color": "rgb(118, 131, 124)",
+    "backgroundColor": "rgba(0, 0, 0, 0)",
+    "fontSize": "14px",
+    "fontWeight": "400",
+    "fontFamily": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "borderRadius": "12px",
+    "borderTopWidth": "0px",
+    "borderTopColor": "rgb(118, 131, 124)",
+    "paddingTop": "0px",
+    "paddingRight": "0px",
+    "height": "51px",
+    "opacity": "1",
+    "boxShadow": "none"
+   }
+  },
+  {
+   "region": "bnav",
+   "key": "bnav|button|More|",
+   "tag": "button",
+   "cls": "bn-it",
+   "label": "More",
+   "icon": "svg",
+   "attrs": {
+    "aria-label": "All pages"
+   },
+   "style": {
+    "color": "rgb(118, 131, 124)",
+    "backgroundColor": "rgba(0, 0, 0, 0)",
+    "fontSize": "14px",
+    "fontWeight": "400",
+    "fontFamily": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "borderRadius": "12px",
+    "borderTopWidth": "0px",
+    "borderTopColor": "rgb(118, 131, 124)",
+    "paddingTop": "0px",
+    "paddingRight": "0px",
+    "height": "51px",
+    "opacity": "1",
+    "boxShadow": "none"
+   }
+  }
+ ]
+}
