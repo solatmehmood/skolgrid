@@ -1,5 +1,5 @@
 -- =====================================================================
--- SkolGrid Backend Module B2: Multi-Tenant Row-Level Security (RLS)
+-- Ilmchain Backend Module B2: Multi-Tenant Row-Level Security (RLS)
 -- & Database-Level Security Guard Triggers
 -- Guarantees strict school_id, campus_id, role, and lockout isolation.
 -- =====================================================================

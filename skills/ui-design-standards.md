@@ -1,6 +1,6 @@
 # UI Design Standards (`skills/ui-design-standards.md`)
 
-> **Locked Visual Reference:** `reference/skolgrid-claude-mockup.html` is the canonical, locked visual baseline. All layout structure, spacing, cards, sidebar, topbar, and refined SaaS aesthetic must be preserved faithfully.
+> **Locked Visual Reference:** `reference/SKOLGRID_BIBLE.md` is the canonical, locked visual baseline. All layout structure, spacing, cards, sidebar, topbar, and refined SaaS aesthetic must be preserved faithfully.
 
 ## 1. Core Aesthetic
 - **Senior SaaS Restraint:** Clean, high-trust, structured layout. No generic AI gradients, neon clutter, glassmorphism gimmicks, or decorative noise.
@@ -8,7 +8,7 @@
 - **Headings:** Word-by-word capitalized headings (e.g., `Fee Vouchers & Defaulters`, `Daily Diary & Notices`).
 - **Tabular Numerals:** Enforce `font-variant-numeric: tabular-nums` on all tables, currency amounts, dates, and KPI cards.
 - **Full Responsiveness Across All Screens:** Every page (login, dashboards, KPI grids, charts, tables, drawers, and modals) must adapt cleanly across desktop (`1280px+`), tablet (`768px–960px`), and mobile (`360px–640px`) viewports with zero horizontal overflow and smooth touch-scrollable tables.
-- **Global Center-Aligned Tables:** All data table headers (`th`) and cells (`td`) across SkolGrid use clean center alignment (`text-align: center; vertical-align: middle`) with centered inner flex controls.
+- **Global Center-Aligned Tables:** All data table headers (`th`) and cells (`td`) across Ilmchain use clean center alignment (`text-align: center; vertical-align: middle`) with centered inner flex controls.
 
 ---
 
@@ -25,14 +25,14 @@
 ---
 
 ## 3. Branded Login Pages & Self-Service Profile Panel
-- **Super Admin Login (`skolgrid.com/login` — 🔒 LOCKED):**
-  - Centered `420px` card over `assets/login-bg.jpg` with navy header (`SkolGrid` + `Super Admin` badge), full-width Email/Password inputs, inline `Show`/`Hide` toggle, and `SkolGrid Platform` footer.
-- **Branded School & Campus Logins (`skolgrid.com/[schoolSlug]/login` — 🔒 LOCKED):**
-  - Displays the school's **uploaded logo** (with a clean monogram/crest fallback e.g. `BA` when no logo is uploaded), **full school name**, and **active session (`Session 2026–27`)**, with a subtle **`Powered by SkolGrid`** footer note only (no campus dropdown or color picker on the login screen; unique email auto-routes each user to their assigned campus and role).
-  - **Synced School Portal Accent Color:** The page background permanently stays our SkolGrid backdrop (`assets/login-bg.jpg` over `#F4F6F9`). Only the **login card header** and **`Sign In` button** change color based on the school's selected theme (**4 curated presets**: `Classic Navy #162B4D`, `Royal Emerald #065F46`, `Oxford Crimson #7F1D1D`, `Deep Indigo #312E81` + **custom color picker**), while keeping card surface (`#FFFFFF`), font family, font weights, and high-contrast text colors strictly locked.
+- **Super Admin Login (`ilmchain.com/login` — 🔒 LOCKED):**
+  - Centered `420px` card over `assets/login-bg.jpg` with navy header (`Ilmchain` + `Super Admin` badge), full-width Email/Password inputs, inline `Show`/`Hide` toggle, and `Ilmchain Platform` footer.
+- **Branded School & Campus Logins (`ilmchain.com/[schoolSlug]/login` — 🔒 LOCKED):**
+  - Displays the school's **uploaded logo** (with a clean monogram/crest fallback e.g. `BA` when no logo is uploaded), **full school name**, and **active session (`Session 2026–27`)**, with a subtle **`Powered by Ilmchain`** footer note only (no campus dropdown or color picker on the login screen; unique email auto-routes each user to their assigned campus and role).
+  - **Synced School Portal Accent Color:** The page background permanently stays our Ilmchain backdrop (`assets/login-bg.jpg` over `#F4F6F9`). Only the **login card header** and **`Sign In` button** change color based on the school's selected theme (**4 curated presets**: `Classic Navy #162B4D`, `Royal Emerald #065F46`, `Oxford Crimson #7F1D1D`, `Deep Indigo #312E81` + **custom color picker**), while keeping card surface (`#FFFFFF`), font family, font weights, and high-contrast text colors strictly locked.
 - **User Profile / Account Settings & Logout (All Roles):**
   - Accessible from the top-right signed-in Profile dropdown (`Account Settings` + `Logout`) for `Super Admin` and all school/campus roles.
-  - Supports personal self-edit (full name, phone, email, picture upload/remove); for `Executive Principal` / `School Admin`, includes the **School Logo & Portal Accent Color** sync card and a clear **Logout** button returning directly to `skolgrid.com/[schoolSlug]/login`.
+  - Supports personal self-edit (full name, phone, email, picture upload/remove); for `Executive Principal` / `School Admin`, includes the **School Logo & Portal Accent Color** sync card and a clear **Logout** button returning directly to `ilmchain.com/[schoolSlug]/login`.
 
 ---
 
@@ -48,6 +48,6 @@
 - **Sample Record Cap:**
   - Maximum **3–5 sample records** per module table or list.
 - **Super Admin Visual Alignment Verification (All 14 Pages & Sub-Views — 🔒 LOCKED):**
-  - Verified against `reference/skolgrid-claude-mockup.html` in `design-preview/super-admin-locked.html`: unified SkolGrid Navy (`#162B4D`) / Blue (`#2563EB`) / Gold (`#FBBF24`) / Emerald (`#059669`) palette, PKR tabular numerals (`tabular-nums`), compact `k` Y-axis chart ticks, `180ms–240ms` staggered animations (reduced-motion safe), plan-specific badges (`Starter`, `Growth`, `Enterprise`), zero role-switcher/demo clutter, and full desktop/tablet/mobile responsiveness.
+  - Verified against `reference/SKOLGRID_BIBLE.md` in `design-preview/super-admin-locked.html`: unified Ilmchain Navy (`#162B4D`) / Blue (`#2563EB`) / Gold (`#FBBF24`) / Emerald (`#059669`) palette, PKR tabular numerals (`tabular-nums`), compact `k` Y-axis chart ticks, `180ms–240ms` staggered animations (reduced-motion safe), plan-specific badges (`Starter`, `Growth`, `Enterprise`), zero role-switcher/demo clutter, and full desktop/tablet/mobile responsiveness.
 - **Branded School Login & Executive Principal Visual Alignment Verification (All 8 Surfaces — 🔒 LOCKED):**
-  - Verified against `reference/skolgrid-claude-mockup.html` in `design-preview/executive-principal-locked.html`: full responsiveness across desktop (`1280px+`), tablet (`768px–960px`), and mobile (`360px–640px`) with `min-width: 0` grid guards, viewport-clamped dropdowns, clean Issue Details Drawer, 3-level Campus Selector, and synced School Accent Color strictly scoped to login header + `Sign In` button.
+  - Verified against `reference/SKOLGRID_BIBLE.md` in `design-preview/executive-principal-locked.html`: full responsiveness across desktop (`1280px+`), tablet (`768px–960px`), and mobile (`360px–640px`) with `min-width: 0` grid guards, viewport-clamped dropdowns, clean Issue Details Drawer, 3-level Campus Selector, and synced School Accent Color strictly scoped to login header + `Sign In` button.

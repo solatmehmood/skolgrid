@@ -1,0 +1,126 @@
+# Executive Principal Module — Knowledge Base
+
+Status: **ALL PAGES PORTED** (rounds 1–3), awaiting QA layout sign-off. Data is dummy app data by user decision (layout-only parity; 08 Dec date and seeds kept). Handoff: `docs/progress/executive-principal.md`.
+Design: `design-preview/executive-principal-locked.html` (role `group`, `ui.page.group`). Final `P['…']` definitions are the spec.
+Routes: `/executive` (gp-overview), `/executive/campuses` (gp-campus), `/executive/staff` (gp-staff), `/executive/finance` (gp-finance), `/executive/ops` (gp-ops), `/executive/complaints` (app-only). `/executive/notices` (gp-notices), `/executive/guides` (gp-guides), `/executive/settings` (account-settings).
+Login: `/beacons/login` → `principal@beacons.edu` / `Beacons@2026`.
+Demo "today": `DEMO_TODAY` (2026-12-08). The design uses 2026-12-04 (open question for the user).
+
+## Architecture (user-approved 2026-12-10)
+- **Shared shell**: `components/design/DesignShell.tsx` holds `ROLE_SHELL = { superadmin: useSuperAdminShell, group: useExecutiveShell }`. Each entry is a hook that returns a `ShellConfig` (= `ShellFrameProps` without children). `components/design/ShellFrame.tsx` renders the generic DOM (topbar, sidebar, `nav-ind`, bell, profile menu, bnav, toasts host, ticker slot, banner slot, `body.is-locked`) and runs the same auth/role guard as `AppShell`. A new role only adds a config hook. The SA DOM was proven byte-identical to the pre-refactor baseline with `strict.cjs`.
+- `ShellFrame` `appOnlyNavIds`: app-only nav items are skipped when numbering the design tile tones (`tn-i`), so design items keep their design tones.
+- **CSS**: `executive/layout.tsx` imports the base `styles/design.css` (SA verbatim, never edited) and then `styles/design-executive.css`, which holds only the rules that differ in the EP design: `.sg-login-*`, `.toasts` z-index 150, the extra `@media` 960/640 rules (without the menu-width line that the later BUG-028 rule in the base replaces), grid `min-width:0`, and chart svg `max-width`.
+- `PortalShell.tsx` `DESIGN_SHELL_PREFIXES = ["/super-admin", "/executive"]` bypasses the legacy `AppShell`.
+- `QuickSearch.tsx` exports `QuickSearchBox({all})` (the `#cmdk` DOM and keys). SA's `QuickSearch` and the executive config both build items and pass them in.
+- Kit `Stat` has a `noCount` prop. Design `countUpStats()` runs only on a page change, never on an in-page level change.
+
+## Data sources
+| Store | File | Holds |
+|---|---|---|
+| `useExecutive()` | `lib/services/executiveStore.tsx` | Seeded campuses, staff, notices, issues, ticker. `ui` (design global `ui`: `gpCampusOpen`, `gpCampus`, `gpCampusSub`, filters, `tkPaused`, `gsCampus`) + `setUi`. `sessionName`, `readNotifs`/`markNotifsRead`. Staff CRUD `addStaffMember` (prepends), `updateStaffMember`, `deleteStaffMember` → `{member,index}`, `restoreStaffMember`. `addNotice`, `updateIssue`, `updateCampusInfo` (overrides), `addExpense`. localStorage: `ilmchain_ex_campus_overrides_v1`, `ilmchain_ex_expenses_v1` (plus the existing staff/notices keys). |
+| `useGpCampuses()` | same file | `{C, V, sfeat, cfeat}` — design `C` (campus list built from `useAuth().activeSchool.campuses`) and `V` (per-campus view), plus school and campus feature gates. |
+| View model | `lib/services/executiveCampus.ts` | `CAMPUS_SEEDS` (code, area, email, phone, opened, sections, weekly attendance, results, tests, expenses, PTMs per campus), `buildGpCampus`, `campusView`, `campusScore` (att / fee / acad / open → score, standing, pill class, bar colour), `cvRate`, `cvOpen`, `cvToday`, `gpGrade`, `CTONE`, `OPEX_CATS`, `CAPEX_CATS`. |
+| `useAuth()` | `components/auth/AuthProvider.tsx` | session, active school and campuses, `signOut`. |
+| Markup | `lib/design/markup.ts` | `crestSVG(size)`, `ACCENT_PRESETS`, `DEFAULT_ACCENT` (raw hex stays outside `src/components`). |
+
+Formulas: December fees = app billed/collected. Term attendance = app `attendancePct`. Overdue students = round(overdue PKR ÷ (billed ÷ students)). Complaints come from app issues. Staff counts come from the store.
+
+## Shell (`components/executive/executiveShellConfig.tsx`)
+| Element | Behaviour |
+|---|---|
+| Sidebar | Design NAV.group order: Overview, Campuses, Staff, Revenue And Expenses, Attendance And Issues, **Complaints And Feedback (app-only, user-approved)**, Announcements, How To Use. Feature-gated (`campuses`, `complaints`, `guides`). A side note lists hidden modules ("N page(s) hidden — … turned off by the platform admin."). Tenant pill: crest, school name, "{n} Campuses · Session {session}", globe `ilmchain.com/{slug}`. |
+| Bell | Per campus: open complaints (inbox, t-red) and unmarked sections (check, t-amber), max 6. A click sets `ui.gpCampus` and goes to `/executive/campuses` (it lands on L1, as in the design, because `gpCampusOpen` is not set). Read / Mark All Read (toast "All notifications marked as read."), empty "You’re all caught up.". |
+| Ticker | `SCHOOL_TICKER_EVENTS`; duration max(28, n×9)s; the pause/play `tk-btn` toggles `ui.tkPaused`. |
+| Banner | Grace / Locked (school status). "Open billing" shows the info toast "Billing is managed by Ilmchain" (the design switches to the SA role instead; intentional). Locked → `body.is-locked`, and `useGuard()` blocks writes with the toast "Action blocked — read-only lockout". |
+| Bottom nav | Overview, Campuses, Staff + More. |
+| Ctrl/Cmd+K | Pages, 4 actions, campuses. |
+| Profile | Account Settings → `/executive/settings` (not ported yet); Logout. |
+| Extras | Staff form drawer (quick action "Add staff"). |
+
+## Overview (`executive/ExecutiveOverview.tsx`, design `gp-overview`)
+- Page head: greeting, crumbs, greet-date (week of session from `DEFAULT_SESSION`), **Export** → `ExportCampusesModal`, session select (toast), **New Announcement** → `NewAnnouncementModal`.
+- 8 clickable stats: campuses / students / staff / complaints count up; each links to the related page.
+- `gp-charts` grid-3: fee colChart, attendance `gp-bars` (tooltips), stacked expense colChart.
+- Performance Ranking table: **Inspect** → sets `ui` to that campus at L2 → `/executive/campuses`.
+- Org chart: a campus node sets `ui.gsCampus` and goes to `/executive/staff`.
+- The design's unreturned `cmp`/`cards` blocks are intentionally not ported (the final definition does not render them).
+
+## Campuses (`executive/CampusSelectorView.tsx`, design `gp-campus`)
+| Level | Content / buttons |
+|---|---|
+| L1 directory | Head "Campuses Directory" + Export + New Announcement. 4 stat buttons (all / well / attention filters, finance link). Table with search, performance + status selects, Reset. A row click or **Explore →** opens L2. |
+| L2 campus | Top bar: ← All Campuses, campus switch select, term select, standing pill. `gp-hero`: Edit Campus Info → `EditCampusModal`, Add Staff → `StaffFormDrawer`, Manage Staff → L3 staff. 6 stat buttons → L3 subs. Charts: revenue vs expenses (Oct/Nov/Dec ×0.84/0.92/1 and ×0.88/0.95/1), weekly attendance line (target 90). |
+| L3 subs | Sub bar: ← Back To {campus} Overview, All Campuses, sub buttons (active = `btn-primary`). Head `{campus} · {title}` + Export. `#gp-body`: **students** (class progress + student table, design non-live formula), **staff** (search, role filter, Add Staff, inline role select → toast "Staff role updated.", Edit → drawer, Delete → `StaffDeleteModal` with Undo), **fees** (month filter ×1/0.92/0.85 + billed/collected chart and table), **expenses** (Add Expense → `AddExpenseModal`, OpEx/CapEx segx), **attendance** (stats, weekly line, week table, diary + Zoom/Meet tables), **results** (subjects, tests, PTMs, complaints segx). Feature-off campuses show an EmptyState. |
+
+## Staff Directory (`executive/StaffDirectoryView.tsx`, design `gp-staff` + `gsBlocks()`)
+- Head: **Export** (single option → downloads `staff-directory-all-campuses.csv` directly, like design `openExport`), **Add Staff Member** → `StaffFormDrawer` (campus = filter campus or first).
+- Stats: Total staff / Teachers / Accountants tween (`gs-all`, `gs-t`, `gs-a`); Campus admins `covered/total`.
+- School Admins strip (`gs-admins`): per campus Edit → drawer, **Replace** → `useReplaceCheck` (demo admin login → info toast) → `ReplaceAdminModal` (promote existing / add new person, previous admin stays as Teacher/Accountant or is removed; toast "Campus Admin replaced"). No admin → **Assign School Admin** (drawer preset role).
+- Filter bar (`gs-bar`): search (`ui.gsQ`), campus select (`ui.gsCampus`, also set by the overview org chart), role segx (`ui.gsRole`). Per-campus tables sorted admin → accountant → teacher, then name. Edit / Delete (`useStaffDeleteCheck` → `StaffDeleteModal` + Undo).
+- `RoleBadge` (gpKit) shows "Campus Admin" for the app role value "School Admin" (design badge text).
+
+## Fees And Expenses (`executive/FinanceSummaryView.tsx`, design `gp-finance`)
+- Head: Add Expense → `AddExpenseModal` (default campus = campus filter), Back To Overview → `/executive`. No Export (design has none).
+- Filter card: month (`ui.gpFinMon`; multiplier 1 / 0.92 Nov / 0.85 older), campus, expense type, Reset.
+- Stats: `{Mon} fee revenue`, `{Mon} expenses`, Pending fees, `Net surplus ({Mon})`. Charts: billed vs collected, stacked OpEx/CapEx by campus.
+- Expense table (first 5 for the month), Campus Fee Collection Summary (**Inspect Campus** → gp-campus L2), read-only defaulters sample (campus names from app campuses).
+
+## Attendance And Issues (`executive/OperationsAttendanceView.tsx`, design `gp-ops`)
+- Head: Back To Overview. Stats: Attendance today, Open issues, Resolved issues.
+- Term attendance bars (target marker 90%), stacked open/resolved issues chart.
+- Issues Center: tabs All / Students-Parents / Staff-Teachers / To Executive (`ui.gpOpsTab`; first complaint per campus = "To Executive", as design), search, campus + status selects, Reset. Row or button → `IssueDetailDrawer` (status + Executive response + email checkbox; empty reply → error toast; saved reply shows under the issue and the button becomes "View / Reply"). Replies are stored as the issue `response` (shared with the Complaints page).
+
+## Complaints And Feedback (`executive/ComplaintsFeedbackView.tsx`, app-only, user-approved)
+- Not in the locked design: built only from kit + gpKit in the design page grammar. Keeps app logic: type segx (`ui.cfType`), campus select (`ui.cfCamp`), table Type / Subject / Reporter / Date / Status / Open, drawer with status + response → `updateIssue`, toast "Updated issue status to X.".
+
+## Announcements (`executive/NoticesPtmView.tsx`, design `gp-notices`)
+- Head: **New Announcement** → `NewAnnouncementModal` (writes `addNotice`). Stats: Announcements, All-campus broadcasts, Email alerts sent.
+- Table from store notices (date desc): scope + audience, title + summary, "Email Sent" pill (app notices are always emailed), status Upcoming (date after `DEMO_TODAY`) / Published. Scope filter `ui.gpNotScope` (All Scopes / All Campuses Only / each campus name).
+
+## How To Use (`executive/ExecutiveGuidesView.tsx`, design `guidesPage()` for group)
+- Reuses `super-admin/SuperAdminGuidesView` with `viewer="group"` and a `GpHead` head: only group guides (`useShell().guides`), no role tabs, no Add / Edit / Remove (design `guideMgr()`), empty text "Try another topic.", player button "Open {module}" → module page. SA renders the same component with defaults (DOM unchanged).
+
+## Account Settings (`executive/ExecutiveAccountView.tsx`, design `account-settings` with `canBrand`)
+- Personal Profile: upload/remove picture (compressed), name, phone, email (read-only: sign-in identity) → **Save Changes** (`updateProfileSelf`, toast "Account settings saved."); Cancel / Back To Overview → `/executive`.
+- School Logo And Portal Accent Color: upload logo (`school-logo` compression) / Reset To Crest → `updateSchoolState(logoUrl)`; 4 presets + custom picker → `updateSchoolState(accentColor)` and `--school-accent` (feeds the branded `/<slug>/login`); hex values in `lib/design/markup.ts` `ACCENT_PRESETS`. Logout box → `signOut()`; shows `ilmchain.com/<slug>/login`.
+
+Overlays live in `executive/ExecutiveOverlays.tsx`. Shared bits (`GpStat` icon/tone map, `GpHead`, `ExportBtn`, `GpBadge`, `Person`, `Segx`, `pf` pluralFix, `amp` titleFix) live in `executive/gpKit.tsx`.
+
+## Known gaps / decisions
+- **App-only (user, 2026-12-11):** "New Announcement" button removed from Overview and Campuses page heads (redundant) — only on Announcements (`NoticesPtmView.tsx`). Smoke cases updated (`smoke-group.cjs`); `TARGET=design` will fail those 2 steps by design.
+- **App-only (user, 2026-12-11), ALL roles:** every modal opens as the right-side drawer (same DOM, style and animation as Add School). `kit.tsx` `ModalAsDrawerContext` (default `true`) → `DesignModal` renders `DesignDrawer`; the design's centre modal (`CentreModal`) only renders inside `<ModalAsDrawerContext.Provider value={false}>`. QA: smoke selectors use `:is(.modal,.drawer).open`; overlaydiff2 modal cases show `modal`/`m-*` vs `drawer`/`d-*` class diffs — expected, not GAP.
+- **Approved app-only page**: Complaints And Feedback (`/executive/complaints`) is kept in the sidebar after Attendance And Issues (user, 2026-12-10).
+- DATA differences (allowed): app campus names ("Campus 1 — DHA"), app student/fee/attendance numbers, seeded code/area/email/phone/opened/sections/weekly/results/tests/expenses/PTMs. Short chart labels strip "Campus N — ". Staff role value is "School Admin" (design "Campus Admin"; the label is the same). The students sub uses the design's non-live formula for every campus (the app has no per-class data in the executive store).
+- Campus-info edits are stored as executive overrides, not written back to AuthProvider schools.
+- Greet-date week/term comes from the app session config ("Week 19 of 43 · Term 2" vs design "Week 18 of 48 · Mid-Term").
+- "Open billing" banner button → toast (no role switch in the app).
+- CSV exports are zipped (app policy).
+- No SMS wording: gp-finance defaulter card says "WhatsApp" where the design says "SMS" (project rule).
+- The old app Finance page CSV/PDF export buttons were dropped (design gp-finance has no export).
+- Account settings email is read-only (design allows editing; the app's sign-in email is the identity, same decision as SA).
+
+## Final sign-off (2026-12-11) — DONE
+- QA rounds 1–3 (layout only): strict 0 structural GAP on 7 gp pages + campus explore + 6 subs + account settings; overlays 15/15 0 structural; anim match; 375px geometry identical; SA strict byte-identical, SA overlays 0, SA anim match.
+- Last 2 GAPs fixed: "Report exported" toast after Export Campus Data modal (`ExecutiveOverlays.tsx` `go()`) and Staff Directory Export (`StaffDirectoryView.tsx` `exportStaff`).
+- `ROLE=group node scripts/design-qa/smoke.cjs` → 74/74 OK. Only console error: `/favicon.ico` 404 (app-wide, no favicon file; not executive).
+- `npm run typecheck`, `npm run lint:tokens` clean; `NODE_ENV=production next build` exit 0 (built in an isolated copy because a dev server was running).
+- Rule from user (2026-12-11): data is dummy — never change it; only layout matters.
+
+## Verification (round 1, dev self-check)
+- `strict.cjs` default role: all SA `*-a.txt` byte-identical to the pre-refactor baseline.
+- `ROLE=group strict.cjs` gp-overview / gp-campus: content, topbar and ticker diffs are all DATA. The sidebar diff is the tenant slug plus the approved Complaints item.
+- L2 and the 6 L3 subs diffed against the design (text stripped): structure differs only in row counts / pill tone (DATA).
+- Click-through smoke (exports, modals, drawer, delete modal, level navigation, mobile 375px no horizontal scroll): no page errors.
+- `npm run typecheck`, `npm run lint:tokens` clean.
+
+## Troubleshooting map
+| Symptom | Look at |
+|---|---|
+| Executive page shows legacy AppShell | `PortalShell.tsx` `DESIGN_SHELL_PREFIXES`. |
+| Shell change affected SA | `ShellFrame.tsx` is shared — re-run `strict.cjs` (default role) and compare with the baseline. |
+| Style off only for executive | `styles/design-executive.css` override (import order in `executive/layout.tsx`). |
+| Wrong nav tile colour | `appOnlyNavIds` in `executiveShellConfig.tsx`. |
+| Campus level resets / wrong campus | `ui.gpCampusOpen/gpCampus/gpCampusSub` in `executiveStore.tsx`; `onNav` resets the level for gp-campus. |
+| Stats count up on level change | `noCount` gate in `CampusSelectorView.tsx`. |
+| Write allowed while Locked | `useGuard()` in `ExecutiveOverlays.tsx`. |
+| Campus numbers odd | `executiveCampus.ts` `campusView` / `CAMPUS_SEEDS`. |

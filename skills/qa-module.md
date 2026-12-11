@@ -1,6 +1,6 @@
 # Skill: Module-Level QA Audit (`skills/qa-module.md`)
 
-> **Reusable QA Workflow for SkolGrid (`skolgrid.com`)**  
+> **Reusable QA Workflow for Ilmchain (`ilmchain.com`)**  
 > **Default Academic Session:** `2026–27` (multi-year, multi-session SaaS)  
 > **Scope Guardrail:** Follow the active project phase (do NOT build backend code, API routes, or database schemas/migrations during UI/architecture phases).
 
@@ -10,13 +10,13 @@
 Whenever the user invokes the `qa-module` skill:
 1. **Stop immediately** before reading/editing any module files or running any audit.
 2. Ask the user verbatim:
-   > *"Which module of SkolGrid do you want me to QA right now?"*
+   > *"Which module of Ilmchain do you want me to QA right now?"*
 3. **Wait for the user's reply** specifying the target module (e.g., `Super Admin Login`, `Super Admin Overview`, `Schools & Billing`, `Fee Vouchers & Parent SMS`, `Students & Siblings`, `Attendance & Meet Sync`, etc.) before proceeding to Step 2.
 
 ---
 
 ## Step 2: Zero-Omission UI & Micro-Check Audit
-Once the user names the target module, inspect `design-preview/` against `reference/skolgrid-claude-mockup.html` and `SKOLGRID_BIBLE.md` with **zero skipped or summarized items**. Verify every single applicable item in the checklist below:
+Once the user names the target module, inspect `design-preview/` against `reference/SKOLGRID_BIBLE.md` and `SKOLGRID_BIBLE.md` with **zero skipped or summarized items**. Verify every single applicable item in the checklist below:
 
 1. **Visible UI Elements & Micro-Checks:**
    - Every heading (word-by-word capitalized), subtitle, label, badge, KPI card (`tabular-nums`), table column, empty state, banner, modal, drawer, and toast.
@@ -40,14 +40,14 @@ Once the user names the target module, inspect `design-preview/` against `refere
 7. **Sample Record Cap:**
    - Strictly **3–5 sample records** per module table/list.
 8. **Route / Slug, Role / Campus Scope & Responsiveness Across All Screens:**
-   - Routes: `skolgrid.com/login`, `skolgrid.com/[schoolSlug]/login`, `skolgrid.com/[schoolSlug]/[campusSlug]/login`.
+   - Routes: `ilmchain.com/login`, `ilmchain.com/[schoolSlug]/login`, `ilmchain.com/[schoolSlug]/[campusSlug]/login`.
    - Roles & Campuses: `Super Admin`, `Executive Principal`, `School Admin`, `Accountant`, `Teacher`, `Parent / Student` across `Campus 1, 2, 3`.
    - **Mandatory Live Responsiveness Check (`1280×800` Desktop · `768×1024` Tablet · `375×812` Mobile):** Never rely on CSS inspection alone — run a live headless Chromium viewport audit across every view/tab/sub-view of the audited module at `1280×800`, `768×1024`, and `375×812` verifying:
      - `document.documentElement.scrollWidth <= window.innerWidth` (`0px` horizontal page overflow on every view)
      - No `.card`, `.stats`, `.page-head`, `.toolbar`, modal, or drawer overflows the viewport width
      - Clean grid stacking (`.sg-grid-3`, `.sg-grid-2`, `.ad-kpi-grid`, KPI grids), readable charts/axes, touch-scrollable tables (`.table-wrap`), mobile sidebar drawer + bottom nav, and properly aligned 1-col modals/drawers on mobile
      - Report exact live pass/fail results per viewport (`Desktop-1280`, `Tablet-768`, `Mobile-375`) in the QA summary, and log any overflow as a `BUG-xxx`.
-   - Visual fidelity check against `reference/skolgrid-claude-mockup.html` (locked visual baseline).
+   - Visual fidelity check against `reference/SKOLGRID_BIBLE.md` (locked visual baseline).
 
 ---
 

@@ -1,0 +1,80 @@
+# Teacher Module — Knowledge Base
+
+Status: **ALL PAGES + OVERLAYS PORTED** (dev self-diff: pages DATA only; overlays: see the progress file), awaiting QA sign-off. Layout-only parity; the app store and mock data are kept (user decision). Handoff: `docs/progress/teacher.md`.
+Design: `design-preview/teacher-locked.html` (role `teacher`). The final `P['t-*']` definitions are the spec (`t-overview` final ~8857, `t-online` ~9941, `t-tests` ~9988, `t-marks` ~6302, `t-feedback` ~6350, `t-ptm` ~7958, `t-attendance` ~6137, `t-diary` ~6221).
+Login: `/beacons/login` → `sarah.ahmed@beacons.edu` / `Beacons@2026`. Demo today `DEMO_TODAY` 2026-12-08 (design 2026-12-04), demo now 10:20.
+
+| Design page | Route | File |
+|---|---|---|
+| t-overview | `/teacher` | `components/teacher/TeacherOverview.tsx` (+ `TC_ROUTE`, `useTGo`) |
+| t-attendance | `/teacher/attendance` | `MarkAttendanceView.tsx` |
+| t-diary | `/teacher/diary` | `DailyDiaryView.tsx` (+ `Seg`) |
+| t-online | `/teacher/online` | `TeacherOnlineView.tsx` |
+| t-tests | `/teacher/tests` | `TeacherTestsView.tsx` |
+| t-marks | `/teacher/exams` (app route kept; nav id `t-exams`) | `ExamMarksView.tsx` |
+| t-feedback | `/teacher/feedback` | `TeacherFeedbackView.tsx` |
+| t-ptm | `/teacher/ptm` (new route) | `TeacherPtmView.tsx` |
+| t-guides | `/teacher/guides` | `TeacherGuidesView.tsx` → shared `SuperAdminGuidesView` (viewer `teacher`) |
+| account-settings | `/teacher/settings` | `TeacherAccountView.tsx` → shared `ExecutiveAccountView` (`canBrand={false}`) |
+| **app-only** | `/teacher/students` (nav `t-students`), `/teacher/[...slug]` | legacy views inside the design shell; `t-students` skipped in guides (`GUIDE_SKIP`) |
+
+## Architecture
+- Shell: `ROLE_SHELL.teacher = useTeacherShell` (`teacher/teacherShellConfig.tsx`): design nav with feature gates, BNAV overview/attendance/diary, nav counts (`t-attendance` "Due" amber when the home class has no register today; `t-ptm` = meetings in the next 7 days), bell = design `notifications()` teacher branch, quick-search actions (Post diary or notice / Schedule online class / Schedule a test / Submit teacher feedback), campus tenant pill, ticker + banner, extras `QuickSearchBox` + `TeacherOverlayHost`.
+- CSS: `teacher/layout.tsx` → `design.css` + `styles/design-teacher.css` (accountant override rules + teacher-only rules: `.marks-in`, drawer url/search inputs, the teacher "Pass #5" block `.t-ov-*`, `.t-att-*`, `.t-diary-*`, `.t-marks-tbl`, `.ptm-sec-head`, `.t-ptm-tbl`, `#ptm-form`).
+- `PortalShell` prefix `/teacher`. Nesting: `TeacherProvider > TeacherUiProvider > DesignShell role="teacher"`.
+- Inline design colours (raw hex) live in `lib/design/tcMarkup.ts` (`TC_HEX`).
+- Shared kit changes: `design/kit.tsx` `DesignDrawer` autofocuses the first editable `.d-body` field after 220ms (design openDrawer; `noAutofocus` when `DesignModal` renders it — design openModal has none); `Field` accepts `style` (design toggles `display:none` on diary subject / due fields); `SuperAdminGuidesView` maps `t-exams`→`t-marks` and skips `t-students`; `FormError` + `markInvalidFields` = design `formError()` (message `.show` replay, scroll into view, `.invalid` on empty required fields, cleared on next input) — used by every role's form errors (teacher `FormErr` is an alias).
+
+## Data sources
+| Source | Holds |
+|---|---|
+| `useTeacher()` `lib/services/teacherStore.tsx` | students, attendance (today), diary, onlineClasses, tests, examMarks, feedback + actions (setStudentAttendance, addDiaryEntry, addOnlineClass, addTest, setExamMark, addFeedback). |
+| `useTcUi()` `teacher/tcUi.tsx` | overlay (`TcOverlay`), `ui` filters (design defaults), notif reads, ticker pause, `guard()` locked toast, session-only `ext` (att registers, diary/online/test/feedback meta, deleted tests, marks sheets, PTMs). |
+| `useTcView()` same file | design getters over store + ext: myTeach / myClasses / ctClasses / mySubjects, registers, attSummary, diary, online (+ocStatus/ocSum), tests, complaints, marks, ptms / ptmScope. |
+| `tcKit.tsx` | TcHead, TcStat (runtime STAT_META), kindCls, rowCalc/validW/validP, ptmFiltered/ptmKids, diaryVisible, `exportDef` (injectExport EXPORTS), `tcCSV` / `tcPDF`. |
+
+Display derivations (app data never changed): diary type Homework / no due / by the teacher; online 40 min, host = teacher, no join logs; tests kind from title, 09:00, 20 min; feedback category "General", admin response → one thread message; exam score split 70:30 on the Mid-Term sheet; PTMs session-only (none in the app).
+
+## Shell — buttons → behaviour (shared `DesignShell` + `teacherShellConfig.tsx`)
+- **Bell**: opens the menu; items come from the design `notifications()` teacher branch ("Attendance not marked · <class>" → `/teacher/attendance`; "Reply on “<subject>”" → `/teacher/feedback`; max 6); item click → its page (data-dependent: today's register already saved → no "not marked" item). **Mark All Read** → toast "All notifications marked as read" (titleFix'd) and clears the dot.
+- **Quick search** (Ctrl/Cmd+K, `/`, topbar box): pages + actions "Post diary or notice" → `add-diary`, "Schedule online class" → `add-online`, "Schedule a test" → `add-test`, "Submit teacher feedback" → `add-feedback`; Esc closes. No "Switch role" entries (preview-only).
+- **Profile menu**: Account Settings → `/teacher/settings`; Logout. Sidebar collapse, ticker pause toggle, mobile bnav (Overview / Attendance / Diary / More → opens sidebar). Esc closes any drawer.
+- **Drawers** autofocus the first editable `.d-body` field after 220ms (design openDrawer); modal-as-drawer (Export) keeps focus on the opener (design openModal).
+
+## Pages — buttons → behaviour
+- **Overview**: 4 stat buttons (attendance → `useTGo('t-attendance', cls)`, My Classes → reset filters, Upcoming Tests → tests, Parent Meetings → ptm); class / subject filters + Reset; agenda rows + Open / Join; To Do rows → page (preselect class); trend "Daily Attendance"; low-attendance rows; activity tabs (tests / online / ptm / diary) + "All …" button. Card-head buttons: "Online Classes" (Today's agenda) → `/teacher/online`; "Attendance" (Daily Attendance trend and Low Attendance Students cards) → `useTGo('t-attendance', focus class)`; activity card "All …" → that tab's page.
+- **Attendance**: Export → `export att` overlay; CSV / PDF; Mark All Present (draft); stat filters; class / date / search / Reset; Segx filter; per-student Present/Absent/Late/Leave (draft); Discard; Save Attendance (validation toasts; `ext.att` + store for today).
+- **Diary**: Export (dlCSV diary.csv); CSV / PDF; Post Diary / Notice → `add-diary`; stats filter type; seg tabs; class / subject / search / Reset; row → `diary-view`.
+- **Online**: Export; CSV / PDF; Schedule Online Class → `add-online`; stats → Today/All/Upcoming; Segx; class / platform / search / Reset; row / Log → `online`.
+- **Tests**: Export; CSV / PDF; Schedule Test → `add-test`; stats; Segx; class / subject / search / Reset; row / Edit / View → `test`.
+- **Exam marks**: Export → `export marks`; Export CSV / Export PDF; term / class / subject; pending chips; inputs (draft, invalid class); Save Marks (validation toasts; `ext.marks`).
+- **Feedback**: Export (my-submissions.csv); CSV / PDF; Submit Feedback → `add-feedback`; stats; Segx; category / search / Reset; row → `fb-view`.
+- **PTM**: Export (parent-meetings.csv); CSV / PDF; Schedule PTM → `ptm`; stats; Segx; class / search / Reset; row → `ptm {id}`.
+- **Guides** (`SuperAdminGuidesView` viewer `teacher`): search; card → player (design guide modal as drawer); player "Open <page>" button → that teacher page (`t-exams`→`t-marks` mapping, `t-students` skipped); Esc closes.
+- **Settings** (`ExecutiveAccountView`, `canBrand={false}`): avatar upload / remove, Full Name / Phone / Email, Save → "Account settings saved." (desc "Your name, phone, email, and picture have been updated."); empty name → error "Full Name is required."; bad email → "Enter a valid email address." (design `sgSaveAccountSettings`); Back → overview; Logout.
+
+## Overlays (`teacher/TeacherOverlays.tsx`, all right-side drawers)
+| Kind | Design | Save / actions |
+|---|---|---|
+| add-diary | diaryForm | store `addDiaryEntry` + `ext.diaryMeta`; toast "<Type> posted to <cls>.( Parents notified.)" |
+| diary-view | A['t-diary-view'] | Close |
+| add-feedback | feedbackForm('teacher') | store `addFeedback` (returns the new id) + `ext.cfMeta`; toast "<id> submitted. Status: Open." |
+| fb-view | A['t-fb-view'] + threadHTML | Close |
+| add-online | openOnlineForm + save-online | past / clash validation; store `addOnlineClass` + `ext.onlineMeta` dur; toast "Online class scheduled" |
+| online | openOnline | Cancel class (+Undo → "Class restored"), Copy link (design copyText: info toast with link / warn fallback), Export log, log Segx |
+| add-test / test | openTest + save-test | edit → `ext.testMeta`, new → store `addTest` + meta; clash warn toasts; Remove (+Undo) |
+| ptm | openPtm (teacher branch) + save-ptm | validation incl. clash; `ext.ptms`; toast "PTM scheduled" / "Meeting saved" |
+| export | openExport('att'/'marks') | radio options → dlCSV + "Report exported" toast |
+
+## Intentional differences
+- No SMS: diary checkbox "Notify parents by app and WhatsApp" (design "app and SMS").
+- Design CSV buttons call an undefined `downloadCSV` (design bug): app downloads (zip policy) + shows the handler's toast.
+- Completed test drawer: Highest / Lowest / Passed show "—" (app tests carry only the class average).
+
+## Troubleshooting
+- Wrong class preselected after Overview click → `useTGo` in `TeacherOverview.tsx` sets `ui.att` / `ui.marks`.
+- Row missing after a write → check the `ext` key format in `tcUi.tsx` (date|cls|title etc.).
+- QA: `ROLE=teacher` on every `web/scripts/design-qa/` script; overlay cases `CASES_TEACHER` in `overlaydiff2.cjs`; smoke `smoke-teacher.cjs`.
+
+## Form errors (QA verified 2026-12-11)
+Teacher forms (diary, feedback, PTM, test) use the shared kit `FormError` = design `formError()`: verbatim message, `.show` replay on same-message resubmit, scroll into view, `.invalid` on empty required fields (cleared on next input), invalid input keeps the drawer open. Verified design vs app with `web/scripts/design-qa/formcheck.cjs` (ROLE=teacher). Foot buttons that are `type="button"` must call `form.requestSubmit()` and the form needs `noValidate`.

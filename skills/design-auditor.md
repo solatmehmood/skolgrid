@@ -1,8 +1,8 @@
 # Skill: Senior UI/UX Design Auditor (`skills/design-auditor.md`)
 
-> **Reusable International SaaS Design Audit Workflow for SkolGrid (`skolgrid.com`)**  
+> **Reusable International SaaS Design Audit Workflow for Ilmchain (`ilmchain.com`)**  
 > **Default Academic Session:** `2026–27` (multi-year, multi-session SaaS)  
-> **Canonical Visual Reference:** `reference/skolgrid-claude-mockup.html`  
+> **Canonical Visual Reference:** `reference/SKOLGRID_BIBLE.md`  
 > **Scope Guardrail:** Strictly UI design, visual polish, and architecture specs only. Do **NOT** build backend code, API routes, or database schemas/migrations during UI/architecture phases.
 
 ---
@@ -11,15 +11,15 @@
 Whenever the user invokes the **Design Auditor** without explicitly naming a target module:
 1. **Stop immediately** before reading/editing any module preview files or starting an audit.
 2. Ask the user verbatim:
-   > *"Which SkolGrid module should I audit for design loopholes and micro-details right now?"*
+   > *"Which Ilmchain module should I audit for design loopholes and micro-details right now?"*
 3. **Wait for the user's reply** specifying the target module (e.g., `Super Admin`, `Branded School Login`, `Executive Principal`, `School Admin`, `Accountant`, `Teacher`, `Parent / Student`, or a specific page/drawer) before proceeding to Step 2.
 
 ---
 
 ## Step 2: Zero-Omission Micro-Detail & International Readiness Audit
-Inspect the target module in `design-preview/` against `reference/skolgrid-claude-mockup.html`, `SKOLGRID_BIBLE.md`, `skills/ui-design-standards.md`, `skills/domain-workflows.md`, and `skills/qa-and-regression.md`. **Never summarize, group away, or skip small micro-details.** Audit every applicable item across all 5 pillars below:
+Inspect the target module in `design-preview/` against `reference/SKOLGRID_BIBLE.md`, `SKOLGRID_BIBLE.md`, `skills/ui-design-standards.md`, `skills/domain-workflows.md`, and `skills/qa-and-regression.md`. **Never summarize, group away, or skip small micro-details.** Audit every applicable item across all 5 pillars below:
 
-### Pillar 1 — Reference Parity (`reference/skolgrid-claude-mockup.html`)
+### Pillar 1 — Reference Parity (`reference/SKOLGRID_BIBLE.md`)
 - **Tokens & Surfaces:** Verify `--navy (#162B4D)`, `--blue (#2563EB)`, `--emerald (#059669)`, `--amber (#D97706)`, `--rose (#DC2626)`, `--bg (#F4F6F9)`, `--surface (#FFFFFF)`, `--border (#E2E8F0)`, and `--border-2 (#CBD5E1)`.
 - **Spacing, Padding & Radii:** Audit outer container padding, card padding, toolbar/form gaps, button heights (`36px` / `42px` drawer inputs), border radii (`--radius: 10px`, `--r-sm: 8px`, `12px–14px` cards, `999px` pills), and table cell symmetry (global center alignment unless explicitly scoped like `.t-marks-tbl`).
 - **Elevation & Shadows:** Check `--shadow-xs`, `--shadow-sm`, `--shadow-md`, `--shadow-lg` consistency across cards, menus, modals, and drawers (zero harsh drop shadows or muddy borders).
@@ -44,7 +44,7 @@ Inspect the target module in `design-preview/` against `reference/skolgrid-claud
   - **`ON/OFF` Feature Toggles:** Disabled modules hidden or cleanly unavailable.
   - **Billing States:** `15-Day Free Trial`, `Active` (green), `Grace Period` (amber non-blocking banner), and `Read-Only Lockout` (red banner + visibly disabled create/edit/delete/SMS controls; Blur Mode vs. Force Sign-Out).
   - **"How To Use" Walkthrough Tabs:** Role-specific, plain-language, view-only for non-Super-Admin roles (zero watched badges or progress clutter).
-  - **Profile Self-Edit & Logout (All 6 Roles):** Editable personal fields (full name, phone, avatar) with immutable `role`, `school_id`, and `campus_id` cues, and a clear **Logout** button inside Profile routing cleanly back to `skolgrid.com/login`, `skolgrid.com/[schoolSlug]/login`, or `skolgrid.com/[schoolSlug]/[campusSlug]/login`.
+  - **Profile Self-Edit & Logout (All 6 Roles):** Editable personal fields (full name, phone, avatar) with immutable `role`, `school_id`, and `campus_id` cues, and a clear **Logout** button inside Profile routing cleanly back to `ilmchain.com/login`, `ilmchain.com/[schoolSlug]/login`, or `ilmchain.com/[schoolSlug]/[campusSlug]/login`.
 
 ### Pillar 5 — Multi-Campus Clarity (`All Campuses` · `Campus 1` · `Campus 2` · `Campus 3`)
 - Verify unmistakable scope cues (`All Campuses` network view vs. `Campus 1` / `Campus 2` / `Campus 3` campus-specific view) in breadcrumbs, tenant pills, page headers, and filters so users never confuse network-wide metrics with single-campus data.

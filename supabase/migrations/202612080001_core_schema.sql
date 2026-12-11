@@ -1,5 +1,5 @@
 -- =====================================================================
--- SkolGrid Backend Module B1: Core Multi-Tenant PostgreSQL Schema
+-- Ilmchain Backend Module B1: Core Multi-Tenant PostgreSQL Schema
 -- Target: Supabase Free Tier (100% Standard PostgreSQL — Zero Lock-In)
 -- Default Academic Session: 2026–27
 -- =====================================================================

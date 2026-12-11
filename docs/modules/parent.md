@@ -1,0 +1,77 @@
+# Parent Module — Knowledge Base
+
+Status: **ALL PAGES + OVERLAYS PORTED** (dev self-diff: pages DATA only), awaiting QA sign-off. Layout-only parity; the app store and mock data are kept (user decision). Handoff: `docs/progress/parent.md`.
+Design: `design-preview/parent-locked.html` (role `parent`). The final `P['p-*']` definitions are the spec (`p-overview` ~6415, `p-fees` ~6467, `p-diary` ~6503, `p-report` ~6541, `p-complaints` ~6577, `p-ptm` ~8118, `p-online` ~10293, `p-tests` ~10331; child bar `CHILD_PAGES` ~9457; handlers `A['p-*']` ~9253–9440).
+Login: `/beacons/login` → `imran.malik@family.pk` / `Beacons@2026`. Demo today `DEMO_TODAY` 2026-12-08 (design 2026-12-04), demo now 10:20.
+
+| Design page | Route | File |
+|---|---|---|
+| p-overview | `/parent` | `components/parent/ParentOverview.tsx` |
+| p-fees | `/parent/fees` | `ParentFeesView.tsx` |
+| p-diary | `/parent/diary` | `ParentDiaryView.tsx` |
+| p-online | `/parent/online` | `ParentOnlineView.tsx` |
+| p-tests | `/parent/tests` (new) | `ParentTestsView.tsx` |
+| p-report | `/parent/report-card` | `ParentReportCardView.tsx` |
+| p-complaints | `/parent/complaints` (new) | `ParentComplaintsView.tsx` |
+| p-ptm | `/parent/ptm` (new) | `ParentPtmView.tsx` |
+| p-guides | `/parent/guides` | `ParentGuidesView.tsx` → shared `SuperAdminGuidesView` (viewer `parent`) |
+| account-settings | `/parent/settings` | `ParentAccountView.tsx` → shared `ExecutiveAccountView` (`canBrand={false}`) |
+| legacy | `/parent/exams` → `/parent/tests`, `/parent/feedback` → `/parent/complaints`, `/parent/attendance` → `/parent` (redirects), `/parent/[...slug]` placeholder | — |
+
+## Architecture
+- Shell: `ROLE_SHELL.parent = useParentShell` (`parent/parentShellConfig.tsx`): design NAV.parent with feature gates (`fees diary online testsched exams complaints ptm guides`), portal feature off → no pages + side-note, nav counts (`p-fees` unpaid challans of the shown child, `p-ptm` upcoming meetings; both amber), BNAV overview / fees / diary, bell = design `notifications()` parent branch (fee due + 2 latest diary items), quick-search action "Submit complaint or feedback", campus tenant pill, ticker + banner, extras `QuickSearchBox` + `ParentOverlayHost`.
+- CSS: `parent/layout.tsx` → `design.css` + `styles/design-parent.css` (= `design-teacher.css`; the parent `<style>` blocks are byte-identical to teacher-locked) + Ilmchain theme imports (`theme-ilmchain-parent.css` generated).
+- `PortalShell` prefix `/parent`. Nesting: `ParentProvider > ParentUiProvider > DesignShell role="parent"`.
+- Inline design colours (raw hex): `lib/design/pcMarkup.ts` (`PC_HEX`).
+- Shared kit changes: `AccountantOverlays.tsx` exports `ReceiptDoc` + `VoucherDoc` (narrow `FeeDocCtx`) so the parent receipt/voucher drawers reuse the printable documents; `accountantStore.tsx` exports `INITIAL_PAYMENTS`.
+
+## Data sources
+| Source | Holds |
+|---|---|
+| `useParent()` `lib/services/parentStore.tsx` | children, active child, attendance, diary cards, online sessions, tests, report cards, challans, messages + `sendMessage` (returns the new id `CF-1007…`, optional `category` / `childId`). Seed consts are exported for the view model. |
+| `usePcUi()` `parent/pcUi.tsx` | overlay (`PcOverlay`), `ui` filters (design defaults: month 2026-12, tabs, term "First Term"…), notif reads, ticker pause, `guard()` locked toast. |
+| `usePcView()` same file | design getters over the store: kids / child, attRecs / attSummary, challansOf / paymentsOf (accountant `INITIAL_PAYMENTS`), diary, online (+ocStatus/ocAtt), tests (+tsDone/tsAvg), reportRows / posOf, complaints, ptms (none). |
+| `pcKit.tsx` | `PcHead`, `PcStat` (runtime STAT_META), `ChildBar` (CHILD_PAGES post-processor), `Seg`, `PSel`, `exportDef` (injectExport EXPORTS: childatt / pfees / diary / mycf), `usePcExport`, `pcCSV` / `pcPDF`, `printEl`. |
+
+Display derivations (app data never changed): diary type Homework / no due / by the class teacher; online 40 min, platform from the link, no join logs (past classes "Absent"); tests kind from title, 09:00, 20 min, class average = the child's own %; report card held under "First Term", marks split 70:30; complaint reply → one thread message by "Administration"; PTMs none (empty states).
+
+## Shell — buttons → behaviour
+- **Bell**: items from the design parent branch ("PKR … fee due" → `/parent/fees`; diary/notice items → `/parent/diary`); item click → its page; **Mark All Read** → toast "All notifications marked as read" and clears the dot.
+- **Quick search** (Ctrl/Cmd+K, `/`): pages + action "Submit complaint or feedback" → `add-cf`. No "Switch role" entries.
+- **Profile menu**: Account Settings → `/parent/settings`; Logout. Sidebar collapse, ticker pause, mobile bnav (Children / Fees / Diary / More).
+
+## Pages — buttons → behaviour
+- **Overview**: Export (childatt → direct CSV `attendance-<Child>.csv`, "Report exported" toast); child bar (2+ children) `pick-child`; 4 stat buttons (`p-att-f`: all / P / A / L toggle); month select + prev/next (Oct–Dec 2026); attendance log filter select.
+- **Fees**: Export (pfees → "Download fee statement" drawer with 2 options: vouchers / receipts) · Download PDF (toast "Fees & Receipts · <child> PDF opened"); 3 KPI buttons (`p-fees-kpi` tab/status); tabs Fee Challans / Payment Receipts; Segx All / Due / Paid; challan row → voucher drawer (3-copy voucher, Print voucher); receipt row / View → receipt drawer (Print receipt).
+- **Diary**: Export (diary.csv); 3 KPI buttons toggle the type; seg All / Homework / Diary / Notice; subject select; row → diary-view drawer.
+- **Online**: stats (Attended / Missed / Upcoming → status filter); Segx All / Upcoming / Past; subject select; live card + Join links; row → oc-view drawer.
+- **Tests**: stats → tab; tabs Upcoming Tests / Test Results (results gated by `testreports`); subject select; row → ts-view drawer.
+- **Report card**: Download PDF (toast) · Print (`printEl(#report-doc)`); 4 stat buttons (`p-rep-kpi` filter; Class Position → `/parent/tests` results tab); term seg First Term / Mid-Term.
+- **Complaints**: Export (my-submissions.csv) · Send Message → `add-cf`; stats toggle the status filter; Segx All / Open / In Review / Resolved; row → fb-view drawer.
+- **PTM**: stats / Segx All / Upcoming / Past; child select (2+ children); row → ptm-view drawer; online upcoming meeting shows Join.
+- **Guides** (`SuperAdminGuidesView` viewer `parent`): search; card → player; "Open <page>" → that parent page.
+- **Settings**: shared `ExecutiveAccountView` (Personal Profile only).
+
+## Overlays (`parent/ParentOverlays.tsx`, all right-side drawers)
+| Kind | Design | Save / actions |
+|---|---|---|
+| voucher | openVoucher / voucherHTML | Close · Print voucher (`printEl(#voucher-doc)`) |
+| receipt | openReceipt / receiptHTML | Close · Print receipt |
+| diary-view | A['t-diary-view'] | Close |
+| fb-view | A['t-fb-view'] + threadHTML | Close |
+| add-cf | feedbackForm('parent') | `store.sendMessage` (type, category, subject, details, child); toast "<id> submitted. Status: Open."; error "Add a subject and details." via kit `FormError` |
+| ptm-view | A['p-ptm-view'] | Join Online (online upcoming) · Close |
+| oc-view | A['p-oc-view'] | Join Class · Close |
+| ts-view | A['p-ts-view'] | Close |
+| export | openExport('pfees') | radio options → `dlCSV` + "Report exported" toast |
+
+## Intentional differences
+- No SMS wording.
+- Voucher foot: design shows **Record payment** (`ac-pay`) on a Due voucher (opens the accountant form listing every school challan — cross-family leak, writes accountant data). Not ported (see progress file, QA decides).
+- Design CSV buttons that call an undefined `downloadCSV` (design bug) are not present on parent pages.
+
+## Troubleshooting
+- Wrong child shown → `store.setActiveChildId` in `ChildBar` (`pcKit.tsx`).
+- Row missing → check the derivation in `usePcView` (`pcUi.tsx`).
+- Receipt/voucher look different → `ReceiptDoc` / `VoucherDoc` live in `accountant/AccountantOverlays.tsx` (shared with the Accountant role; re-run accountant overlaydiff2).
+- QA: `ROLE=parent` on every `web/scripts/design-qa/` script; overlay cases `CASES_PARENT` in `overlaydiff2.cjs`; smoke `smoke-parent.cjs`. The lead's `:3010` may be a stale `next start`; run QA against a fresh build or dev copy.

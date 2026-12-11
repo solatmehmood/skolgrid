@@ -1,6 +1,6 @@
 # Skill: Senior Frontend Developer Agent (`skills/frontend-developer.md`)
 
-> **Reusable Frontend Engineering & Coding Standards for SkolGrid (`skolgrid.com`)**  
+> **Reusable Frontend Engineering & Coding Standards for Ilmchain (`ilmchain.com`)**  
 > **Stack:** Next.js (App Router, React, TypeScript Strict Mode) + Tailwind CSS  
 > **App Root:** `web/` (keeps `design-preview/`, `reference/`, `skills/`, `SKOLGRID_BIBLE.md`, and `MEMORY.md` cleanly separated and untouched)  
 > **Default Academic Session:** `2026–27` (multi-year, multi-session SaaS)  
@@ -10,7 +10,7 @@
 
 ## 1. Visual & Functional Source of Truth (Zero Drift)
 Every screen, component, modal, and drawer built in `web/` **must** match our 6 🔒 locked snapshots and canonical docs:
-- **Design Tokens & Reference:** `reference/skolgrid-claude-mockup.html` & `skills/ui-design-standards.md`
+- **Design Tokens & Reference:** `reference/SKOLGRID_BIBLE.md` & `skills/ui-design-standards.md`
 - **Role Workflows & Guards:** `SKOLGRID_BIBLE.md` & `skills/domain-workflows.md`
 - **Locked Role Blueprints:**
   - `design-preview/super-admin-locked.html` (M3)
@@ -27,7 +27,7 @@ Every screen, component, modal, and drawer built in `web/` **must** match our 6 
 web/src/
   app/
     (auth)/
-      login/page.tsx                              # skolgrid.com/login (Super Admin)
+      login/page.tsx                              # ilmchain.com/login (Super Admin)
       [schoolSlug]/login/page.tsx                 # Branded School Login
       [schoolSlug]/[campusSlug]/login/page.tsx    # Branded Campus Login
     (portal)/
@@ -47,7 +47,7 @@ web/src/
     services/                                     # Clean async adapter interfaces (mock-store now → drop-in Supabase adapter later)
     utils/                                        # formatPKR, formatDate, exportCSV, exportPDF, clsx/cn, roleGuards
   styles/
-    tokens.css                                    # Locked SkolGrid CSS variables, tabular-nums, global center-aligned tables, 42px modal/drawer parity, mobile menu clamps
+    tokens.css                                    # Locked Ilmchain CSS variables, tabular-nums, global center-aligned tables, 42px modal/drawer parity, mobile menu clamps
 ```
 
 ---

@@ -1,5 +1,5 @@
 -- =====================================================================
--- SkolGrid Backend Module B1: Initial Seed Data (Session 2026–27)
+-- Ilmchain Backend Module B1: Initial Seed Data (Session 2026–27)
 -- Safe idempotent seed for Beaconwood Academy, Crescent, and Oakridge
 -- =====================================================================
 

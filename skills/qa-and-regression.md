@@ -6,8 +6,8 @@
    - Creating, reading, updating, or deleting a student, fee voucher, expense, or diary entry in `Campus 1` must **never** affect or expose records in `Campus 2` or `Campus 3`.
    - Switching campuses in UI must immediately scope all tables, KPIs, and actions to the selected `campus_id`.
 2. **Login-to-Dashboard Role Routing**
-   - `skolgrid.com/login` routes `Super Admin` directly to Super Admin Overview Dashboard.
-   - `skolgrid.com/[schoolSlug]/login` and `skolgrid.com/[schoolSlug]/[campusSlug]/login` display school logo, name, active session (`2026–27`), and background theme, and route each role directly to its dashboard.
+   - `ilmchain.com/login` routes `Super Admin` directly to Super Admin Overview Dashboard.
+   - `ilmchain.com/[schoolSlug]/login` and `ilmchain.com/[schoolSlug]/[campusSlug]/login` display school logo, name, active session (`2026–27`), and background theme, and route each role directly to its dashboard.
 3. **Background-Only Color Lock**
    - Selecting any of the 3–4 presets or custom background color picker changes **only** the background surface.
    - Font family (`Plus Jakarta Sans` / `Inter` / `JetBrains Mono`) and font colors (`#0F172A`, `#475569`, `#64748B`) remain unchanged and high-contrast.
@@ -22,7 +22,7 @@
    - `Parent / Student` can only view their own linked sibling records and submit complaints/feedback.
 7. **Self-Service Profile Update & Logout Routing (All Roles)**
    - Every role (`Super Admin` + all 5 school/campus roles) can open **My Profile** and update full name, phone/contact, and avatar/photo without altering `role`, `school_id`, or `campus_id`.
-   - Clicking **Logout** inside the Profile panel clears the session and routes `Super Admin` back to `skolgrid.com/login` and school/campus users back to `skolgrid.com/[schoolSlug]/login` or `skolgrid.com/[schoolSlug]/[campusSlug]/login`.
+   - Clicking **Logout** inside the Profile panel clears the session and routes `Super Admin` back to `ilmchain.com/login` and school/campus users back to `ilmchain.com/[schoolSlug]/login` or `ilmchain.com/[schoolSlug]/[campusSlug]/login`.
    - Branded login pages apply background-only color themes while keeping card surfaces and typography locked and high-contrast.
 
 ---
@@ -33,14 +33,14 @@
 
 ---
 
-## 3. Module QA Matrix — Super Admin Login Page (`skolgrid.com/login`)
-- **Audited Against:** `reference/skolgrid-claude-mockup.html`, `SKOLGRID_BIBLE.md`, `design-preview/index.html`
+## 3. Module QA Matrix — Super Admin Login Page (`ilmchain.com/login`)
+- **Audited Against:** `reference/SKOLGRID_BIBLE.md`, `SKOLGRID_BIBLE.md`, `design-preview/index.html`
 - **UI Elements Audited:** `18` (zero omissions)
 - **Total QA Cases:** `25` (`17` `[Checkable Now in UI Preview]` · `8` `[Check Later on Full Backend/RLS/Server Guards]`)
 
 ### Positive Flows
-1. `SA-LOG-01` `[Checkable Now in UI Preview]` — Initial load opens directly on `#sg-login-page` with centered card (`max-width: 420px`), navy brand header (`SkolGrid` + `Super Admin` badge), white form body, and `SkolGrid Platform` footer (no left filler panel, no `skolgrid.com/login` subtitle, no `Session 2026–27` footer text, no background theme picker).
-2. `SA-LOG-02` `[Checkable Now in UI Preview]` — Clicking `Sign In` with valid email (`owner@skolgrid.com`) and non-empty password hides `#sg-login-page`, sets `state.role = 'superadmin'`, and routes directly to the Super Admin Overview Dashboard (`sa-schools`) with welcome toast.
+1. `SA-LOG-01` `[Checkable Now in UI Preview]` — Initial load opens directly on `#sg-login-page` with centered card (`max-width: 420px`), navy brand header (`Ilmchain` + `Super Admin` badge), white form body, and `Ilmchain Platform` footer (no left filler panel, no `ilmchain.com/login` subtitle, no `Session 2026–27` footer text, no background theme picker).
+2. `SA-LOG-02` `[Checkable Now in UI Preview]` — Clicking `Sign In` with valid email (`owner@ilmchain.com`) and non-empty password hides `#sg-login-page`, sets `state.role = 'superadmin'`, and routes directly to the Super Admin Overview Dashboard (`sa-schools`) with welcome toast.
 3. `SA-LOG-03` `[Checkable Now in UI Preview]` — Pressing `Enter` inside the Email or Password input triggers `sgSignIn()` and routes directly to the Super Admin Overview Dashboard.
 4. `SA-LOG-04` `[Check Later on Full Backend/RLS/Server Guards]` — Authenticated Super Admin session respects `Keep me signed in on this device` (persistent vs. session-scoped HttpOnly cookie) and redirects already-authenticated Super Admin requests from `/login` straight to `/super-admin`.
 
@@ -62,7 +62,7 @@
 
 ### Role Permission & Profile / Logout Boundaries
 15. `SA-LOG-15` `[Checkable Now in UI Preview]` — Clicking `Logout` inside Super Admin's `My Profile` drawer closes the drawer, restores `#sg-login-page`, and resets Password input to `type="password"` with button text `Show` (`BUG-008`).
-16. `SA-LOG-16` `[Check Later on Full Backend/RLS/Server Guards]` — School/campus role credentials (`Executive Principal`, `School Admin`, `Accountant`, `Teacher`, `Parent / Student`) attempting sign-in at `skolgrid.com/login` are rejected and instructed to use their branded school/campus login URL.
+16. `SA-LOG-16` `[Check Later on Full Backend/RLS/Server Guards]` — School/campus role credentials (`Executive Principal`, `School Admin`, `Accountant`, `Teacher`, `Parent / Student`) attempting sign-in at `ilmchain.com/login` are rejected and instructed to use their branded school/campus login URL.
 17. `SA-LOG-17` `[Check Later on Full Backend/RLS/Server Guards]` — Post-logout session token is invalidated server-side so browser Back navigation cannot re-open Super Admin Dashboard data.
 
 ### Cross-Campus Isolation (`school_id` + `campus_id` + RLS)
@@ -70,7 +70,7 @@
 19. `SA-LOG-19` `[Check Later on Full Backend/RLS/Server Guards]` — Super Admin JWT claims grant platform-level governance without silently mutating campus-scoped records (`Campus 1, 2, 3`) on login.
 
 ### `Read-Only Lockout` & `ON/OFF` Feature Toggle Governance
-20. `SA-LOG-20` `[Checkable Now in UI Preview]` — Even when a tenant school is in `Read-Only Lockout` or has feature toggles turned `OFF`, Super Admin sign-in at `skolgrid.com/login` remains unaffected and enters full platform governance mode.
+20. `SA-LOG-20` `[Checkable Now in UI Preview]` — Even when a tenant school is in `Read-Only Lockout` or has feature toggles turned `OFF`, Super Admin sign-in at `ilmchain.com/login` remains unaffected and enters full platform governance mode.
 21. `SA-LOG-21` `[Check Later on Full Backend/RLS/Server Guards]` — Server-side billing-state and feature-toggle guards never block Super Admin authentication or platform billing recovery routes.
 
 ### Visual Lock & Regression Cases (`BUG-005`–`BUG-008`)
@@ -82,17 +82,17 @@
 ---
 
 ## 4. Module QA Matrix — Super Admin Module (All 10 Surfaces)
-- **Audited Against:** `reference/skolgrid-claude-mockup.html`, `SKOLGRID_BIBLE.md`, `skills/ui-design-standards.md`, `skills/domain-workflows.md`, `design-preview/index.html`
+- **Audited Against:** `reference/SKOLGRID_BIBLE.md`, `SKOLGRID_BIBLE.md`, `skills/ui-design-standards.md`, `skills/domain-workflows.md`, `design-preview/index.html`
 - **UI Elements Audited:** `131` Dashboard & Sub-Views + `18` Login = **`149` Total UI Elements** across **14** enumerated Super Admin pages/sub-views/modals/drawers (zero omissions):
   1. Super Admin Login (`18`) · 2. Topbar/Sidebar/Billing Bell (`14`) · 3. Platform Overview (`15`) · 4. Revenue & Growth (`14`) · 5. Schools & Billing (`10`) · 6. Add School Drawer (`12`) · 7. School Detail/Status/Delete Modals (`10`) · 8. Plans & Pricing (`11`) · 9. Feature Toggles (`11`) · 10. Billing & Lockout Rules + Grace Exception (`15`) · 11. Deleted Schools (`6`) · 12. How to Use + Video Drawer/Player (`10`) · 13. Account Settings (`9`) · 14. Profile Dropdown + Logout (`4`).
 - **Total QA Cases:** `49` Dashboard & Sub-Views (`36` `[Checkable Now in UI Preview]` · `13` `[Check Later on Full Backend/RLS/Server Guards]`) + `25` Login (`17` UI · `8` Backend/RLS) = **`74` Total Super Admin QA Cases** (`53` UI · `21` Backend/RLS).
 
 ### Zero-Omission UI Element & Micro-Check Inventory (`119` Dashboard + `18` Login = `137` Total)
-- **Login (`18`):** Backdrop (`assets/login-bg.jpg`), centered card (`420px`), navy header, SkolGrid SVG crest, `SkolGrid` wordmark, `Super Admin` badge, form container, heading, subtitle, Email label + full-width input, Password label + full-width input, inline `Show`/`Hide` button, `Keep me signed in` checkbox + label, `Sign In` button, `SkolGrid Platform` footer, `#toasts` layer.
-- **Topbar & Sidebar Shell (`14`):** Sidebar toggle, SkolGrid SVG mark, `SkolGrid` wordmark, Billing Bell + unread badge, Billing Notifications dropdown (header, `Mark All Read`, 4-item scrollable list, per-item `Read`), Date chip, Profile pill (avatar, name, role, chevron), Profile dropdown (user header, `Account Settings`, `Logout` → `skolgrid.com/login`), Sidebar tenant card (`SG`, `SkolGrid Platform`, school count), 8 sidebar nav items, mobile bottom nav, footer.
+- **Login (`18`):** Backdrop (`assets/login-bg.jpg`), centered card (`420px`), navy header, Ilmchain SVG crest, `Ilmchain` wordmark, `Super Admin` badge, form container, heading, subtitle, Email label + full-width input, Password label + full-width input, inline `Show`/`Hide` button, `Keep me signed in` checkbox + label, `Sign In` button, `Ilmchain Platform` footer, `#toasts` layer.
+- **Topbar & Sidebar Shell (`14`):** Sidebar toggle, Ilmchain SVG mark, `Ilmchain` wordmark, Billing Bell + unread badge, Billing Notifications dropdown (header, `Mark All Read`, 4-item scrollable list, per-item `Read`), Date chip, Profile pill (avatar, name, role, chevron), Profile dropdown (user header, `Account Settings`, `Logout` → `ilmchain.com/login`), Sidebar tenant card (`SG`, `Ilmchain Platform`, school count), 8 sidebar nav items, mobile bottom nav, footer.
 - **Overview (`15`):** Navy/Gold 1-Week Expiry Alert marquee, heading + slogan, `Schools & Billing` CTA, `+ Add School` CTA, 4 clickable KPI cards (`Registered schools`, `Total students`, `Monthly revenue (MRR)` in PKR, `Overdue & renewals` in PKR), `Billing & Revenue Progress` chart card (bar chart + legend + status mix bar), `Subscription Plans Breakdown` card (3 tier bars + `Edit Plans` + next cycle), `Subscriptions Ending Within 7 Days` card (Plan filter + `Manage Billing` + 6-col table + `Renew / Bill`).
 - **Revenue & Growth (`14`):** Heading + subtitle, `Export Report (CSV)` CTA, 4 KPI cards (`Collected revenue`, `Net monthly trend`, `Unpaid / overdue`, `At-risk (locked)`), Filter toolbar (Time Range, Plan, Status, `Reset Filters`), `Monthly Revenue High / Low Graph (PKR)` line chart (`High` + `Low` pills + Avg line), `Month-By-Month Revenue Report` (`Gaining`/`Losing` + `Peak High`/`Low`), `Revenue Ledger` (5-row cap + `Export CSV` + 6-col table).
-- **Schools & Billing + Add School (`18`):** Heading + subtitle, `+ Add School` CTA, Toolbar (Search + `/`, Status pills, Plan select, Campus Type select, count, `Reset`), 7-col Schools table (School & `skolgrid.com/[slug]`, Plan badge + PKR, Students + cap bar, Campuses, Next Invoice, Status badge, Modules/Actions), Add School drawer (School Name, Subdomain `[schoolSlug]` live check, City, Country, `Principal Email` + auto-credentials hint, Plan select + student-cap auto-fill, `Students (approx.)` + cap clamp, Payment Method, `Initial billing status` with `15-Day Free Trial`, Single/Multi-Campus `[campusSlug]` setup, Enable-all checkbox, Cancel/Create buttons).
+- **Schools & Billing + Add School (`18`):** Heading + subtitle, `+ Add School` CTA, Toolbar (Search + `/`, Status pills, Plan select, Campus Type select, count, `Reset`), 7-col Schools table (School & `ilmchain.com/[slug]`, Plan badge + PKR, Students + cap bar, Campuses, Next Invoice, Status badge, Modules/Actions), Add School drawer (School Name, Subdomain `[schoolSlug]` live check, City, Country, `Principal Email` + auto-credentials hint, Plan select + student-cap auto-fill, `Students (approx.)` + cap clamp, Payment Method, `Initial billing status` with `15-Day Free Trial`, Single/Multi-Campus `[campusSlug]` setup, Enable-all checkbox, Cancel/Create buttons).
 - **Plans & Pricing (`11`):** Heading + subtitle, 3 selectable Plan cards (`Starter`, `Growth`, `Enterprise`), Configure Plan header + `Save Plan`, Monthly Price (PKR), Student Limit, Plan Tagline, Included Features header + Search + Included/Excluded filter, 14-module 2-col toggle tiles.
 - **Feature Toggles (`11`):** Heading + subtitle, Schools list (crest, name, plan badge, `X/14 ON`, status dot), Active school header (name, plan badge, status badge, slug, `Saved` flash, `Enable All`, `Disable All`), Whole School vs. Per-Campus scope bar, Filter toolbar (Search, Plan Tier, ON/OFF, `Reset`), 3 Plan-Tier sections (`Starter` → `Growth` → `Enterprise`) with 2-col `ON/OFF` toggle tiles.
 - **Billing & Lockout Rules (`15`):** Heading + subtitle, `Save Billing Rules` CTA, 3-step Lifecycle cards (First-Payment Anniversary Start, Grace Period, Post-Grace Lockout), Cycle & Grace card (First-Payment info box, Grace pills + custom input, Auto-Lock switch, `Blur Mode Lockout` vs. `Force Sign-Out & Block`, Parent View-Only switch), Automated Billing Email Setup card (Sender Email, Reply-To/CC Email, 4 auto-send checkboxes, 4 template tabs, Subject, Body + merge variables), Per-School Grace Exceptions card.
@@ -106,12 +106,12 @@
 4. `SA-MOD-04` `[Checkable Now in UI Preview]` — **Plans & Pricing (`sa-plans`):** Selecting `Starter`, `Growth`, or `Enterprise` updates monthly PKR price, student cap, tagline, and 14-module Included/Excluded toggles live across Overview, Revenue, Schools, and Feature Toggles.
 5. `SA-MOD-05` `[Checkable Now in UI Preview]` — **Feature Toggles (`sa-features`):** Clean 2-column layout grouped by plan tier (`Starter` → `Growth` → `Enterprise`) with Whole School vs. Per-Campus scope, Module Search, Plan Tier & ON/OFF filters, and instant toggle persistence.
 6. `SA-MOD-06` `[Checkable Now in UI Preview]` — **Billing & Lockout Rules + Bell + Account Settings:** First-Payment Anniversary 3-step lifecycle, editable Sender/Reply-To emails & 4 automated email templates (`2 days before due`, `On due date`, `Daily in grace`, `On Lockout`), `Blur Mode Lockout` vs `Force Sign-Out & Block` selector, scrollable 4-item Billing Bell with `Read` / `Mark All Read`, and Profile dropdown (`Account Settings` → full screen for Name/Phone/Email/Picture, `Logout` → `/login`).
-7. `SA-MOD-07` `[Check Later on Full Backend/RLS/Server Guards]` — Creating a school sends a real transactional email containing `skolgrid.com/[slug]/login`, principal email, and one-time temporary password, and persists `school_id`, `campus_id` rows, and `trial_ends_at = now() + 15 days` in PostgreSQL.
+7. `SA-MOD-07` `[Check Later on Full Backend/RLS/Server Guards]` — Creating a school sends a real transactional email containing `ilmchain.com/[slug]/login`, principal email, and one-time temporary password, and persists `school_id`, `campus_id` rows, and `trial_ends_at = now() + 15 days` in PostgreSQL.
 8. `SA-MOD-08` `[Check Later on Full Backend/RLS/Server Guards]` — First confirmed subscription payment stamps `billing_anchor_date` per school and schedules automated reminder cron jobs (`-2d`, `0d`, daily grace, lockout).
 
 ### Negative / Invalid Inputs
 9. `SA-MOD-09` `[Checkable Now in UI Preview]` — **Add School Student Cap:** Entering students above the selected plan's cap (e.g., `500` on `Starter` 300-cap) clamps to `300`, shows a warning toast, and blocks submit if exceeded.
-10. `SA-MOD-10` `[Checkable Now in UI Preview]` — **Add School Required Fields & Duplicate Slug:** Missing school name, city, invalid `Principal Email`, or duplicate `skolgrid.com/[slug]` blocks creation with inline error.
+10. `SA-MOD-10` `[Checkable Now in UI Preview]` — **Add School Required Fields & Duplicate Slug:** Missing school name, city, invalid `Principal Email`, or duplicate `ilmchain.com/[slug]` blocks creation with inline error.
 11. `SA-MOD-11` `[Checkable Now in UI Preview]` — **Plans & Pricing Validation:** Negative or non-numeric monthly PKR price is rejected with an error toast.
 12. `SA-MOD-12` `[Checkable Now in UI Preview]` — **Account Settings Validation:** Empty Full Name or malformed Email Address blocks `Save Changes` with an error toast.
 13. `SA-MOD-13` `[Check Later on Full Backend/RLS/Server Guards]` — Server rejects invalid sender email domains, negative plan prices, or campus counts outside `1–30`.
@@ -162,26 +162,26 @@
 42. `SA-MOD-42` `[Checkable Now in UI Preview]` — **Background-Only Color & Locked Typography Standard:** Locked font families and high-contrast text colors remain invariant across all Super Admin screens while school background-only 3–4 presets + custom picker stay isolated to school/campus theming.
 43. `SA-MOD-43` `[Checkable Now in UI Preview]` — **First-Payment Anniversary & Automated Email Templates:** Sender/Reply-To emails and all 4 editable templates (`2 days before due`, `On due date`, `Daily in grace`, `On Lockout`) persist cleanly on `Save Billing Rules`.
 44. `SA-MOD-44` `[Checkable Now in UI Preview]` — **Plain-English Deleted Schools & Restore Flow:** `Deleted Schools` displays plain-English labels (`Deleting forever soon`, `Time Left To Restore`, `Monthly value (PKR)`), filters by Plan, and restores a deleted school back to `Schools & Billing`.
-45. `SA-MOD-45` `[Check Later on Full Backend/RLS/Server Guards]` — **End-to-End Multi-Campus Slug & RLS Lock:** Registering a multi-campus school (`skolgrid.com/[schoolSlug]/[campusSlug]` across `Campus 1, 2, 3`) provisions isolated `campus_id` rows with PostgreSQL RLS blocking any cross-campus read, update, overwrite, or delete.
+45. `SA-MOD-45` `[Check Later on Full Backend/RLS/Server Guards]` — **End-to-End Multi-Campus Slug & RLS Lock:** Registering a multi-campus school (`ilmchain.com/[schoolSlug]/[campusSlug]` across `Campus 1, 2, 3`) provisions isolated `campus_id` rows with PostgreSQL RLS blocking any cross-campus read, update, overwrite, or delete.
 46. `SA-MOD-46` `[Checkable Now in UI Preview]` — **School Detail Drawer & Status Change Modal (Sub-View 7):** Clicking a school row opens full school details, campus list, invoice ledger, and status-change confirmation modal (`Active` / `Grace Period` / `Read-Only Lockout`).
 47. `SA-MOD-47` `[Checkable Now in UI Preview]` — **Delete School Type-To-Confirm Guard (Sub-View 7):** `Delete school` button stays disabled until the exact school name is typed, then soft-deletes into `Deleted Schools` with 30-day restore retention.
 48. `SA-MOD-48` `[Checkable Now in UI Preview]` — **Per-School Grace Exception Modal (Page 10):** Adding/editing a school-specific grace exception updates that school's grace window without altering global platform defaults.
-49. `SA-MOD-49` `[Check Later on Full Backend/RLS/Server Guards]` — **Profile Dropdown Logout Session Revocation (Sub-View 14):** Clicking `Logout` inside `#profile-menu` invalidates the Super Admin server session and redirects to `skolgrid.com/login`.
+49. `SA-MOD-49` `[Check Later on Full Backend/RLS/Server Guards]` — **Profile Dropdown Logout Session Revocation (Sub-View 14):** Clicking `Logout` inside `#profile-menu` invalidates the Super Admin server session and redirects to `ilmchain.com/login`.
 
 ---
 
 ## 5. Module QA Matrix — Branded School & Campus Login Pages (`/[schoolSlug]/login` & `/[schoolSlug]/[campusSlug]/login`)
-- **Audited Against:** `reference/skolgrid-claude-mockup.html`, `SKOLGRID_BIBLE.md`, `skills/ui-design-standards.md`, `design-preview/index.html`
-- **UI Elements Audited:** `25` (zero omissions) — Branded Login Card (`18`: backdrop, `420px` card, navy header, school logo/monogram crest `BA`, school name `Beaconwood Academy`, `Session 2026–27`, campus badge, heading, subtitle, Email label + input, Password label + input, inline `Show`/`Hide` button, `Keep me signed in` checkbox + label, `Sign In` button, `Powered by SkolGrid` footer, `#toasts` z-index 150) + Live Preview Switcher & Executive Principal Sync Controls (`7`: campus slug selector, 4 curated background presets, custom background color picker, School Logo Upload, Reset To Crest, Account Settings background presets/picker, Logout button inside Profile).
+- **Audited Against:** `reference/SKOLGRID_BIBLE.md`, `SKOLGRID_BIBLE.md`, `skills/ui-design-standards.md`, `design-preview/index.html`
+- **UI Elements Audited:** `25` (zero omissions) — Branded Login Card (`18`: backdrop, `420px` card, navy header, school logo/monogram crest `BA`, school name `Beaconwood Academy`, `Session 2026–27`, campus badge, heading, subtitle, Email label + input, Password label + input, inline `Show`/`Hide` button, `Keep me signed in` checkbox + label, `Sign In` button, `Powered by Ilmchain` footer, `#toasts` z-index 150) + Live Preview Switcher & Executive Principal Sync Controls (`7`: campus slug selector, 4 curated background presets, custom background color picker, School Logo Upload, Reset To Crest, Account Settings background presets/picker, Logout button inside Profile).
 - **Total QA Cases:** `26` (`16` `[Checkable Now in UI Preview]` · `10` `[Check Later on Full Backend/RLS/Server Guards]`)
 
 ### Positive Flows & Live Sync
-1. `SL-LOG-01` `[Checkable Now in UI Preview]` — **Authentic School Branding:** `/beacons/login` displays school crest/logo, full school name (`Beaconwood Academy`), `Session 2026–27`, `All Campuses` badge, and subtle `Powered by SkolGrid` footer only.
+1. `SL-LOG-01` `[Checkable Now in UI Preview]` — **Authentic School Branding:** `/beacons/login` displays school crest/logo, full school name (`Beaconwood Academy`), `Session 2026–27`, `All Campuses` badge, and subtle `Powered by Ilmchain` footer only.
 2. `SL-LOG-02` `[Checkable Now in UI Preview]` — **Campus Slug Badge Sync:** Switching to `campus-1`, `campus-2`, or `campus-3` updates the header badge (`Campus 1`, `Campus 2`, `Campus 3`) cleanly without breaking layout.
 3. `SL-LOG-03` `[Checkable Now in UI Preview]` — **School Logo Upload & Monogram Fallback:** Uploading a logo in Executive Principal **Account Settings** replaces the monogram crest (`BA`) on the branded login page; clicking `Reset To Crest` cleanly restores the `BA` monogram fallback.
 4. `SL-LOG-04` `[Checkable Now in UI Preview]` — **Synced Background-Only Theme (4 Presets + Custom Picker):** Selecting `Slate Mist`, `Warm Ivory`, `Cool Sage`, `Soft Sky`, or any custom hex color in Executive Principal Profile or the login preview bar updates `--bg` background surfaces ONLY, while keeping card surface `#FFFFFF`, font family, font weights, and `#0F172A`/`#475569` text contrast strictly locked.
 5. `SL-LOG-05` `[Checkable Now in UI Preview]` — **Direct Sign-In & Role Routing:** Valid sign-in (`principal@beacons.edu` + password) routes directly to the **Executive Principal Overview Dashboard (`gp-overview`)** with welcome toast; `Enter` key in Email/Password also submits.
-6. `SL-LOG-06` `[Checkable Now in UI Preview]` — **Logout Inside Profile:** Clicking **Logout** inside Executive Principal's **Account Settings** or top-right dropdown resets the password field to masked `type="password"` (`Show`) and returns directly to `skolgrid.com/beacons/login` (or `skolgrid.com/beacons/[campusSlug]/login`) preserving the synced school logo and background color.
+6. `SL-LOG-06` `[Checkable Now in UI Preview]` — **Logout Inside Profile:** Clicking **Logout** inside Executive Principal's **Account Settings** or top-right dropdown resets the password field to masked `type="password"` (`Show`) and returns directly to `ilmchain.com/beacons/login` (or `ilmchain.com/beacons/[campusSlug]/login`) preserving the synced school logo and background color.
 7. `SL-LOG-07` `[Check Later on Full Backend/RLS/Server Guards]` — Authenticated sign-in at `/[schoolSlug]/login` or `/[schoolSlug]/[campusSlug]/login` resolves each user's role (`Executive Principal`, `School Admin`, `Accountant`, `Teacher`, `Parent / Student`) server-side and redirects directly to their matching dashboard.
 8. `SL-LOG-08` `[Check Later on Full Backend/RLS/Server Guards]` — School logo and background hex saved by Executive Principal persist in Supabase (`schools.logo_url`, `schools.bg_color`) and load SSR on `/[schoolSlug]/login` and `/[schoolSlug]/[campusSlug]/login` without flash of unstyled content.
 
@@ -214,12 +214,12 @@
 ---
 
 ## 6. Module QA Matrix — Executive Principal Module (All 8 Surfaces)
-- **Audited Against:** `reference/skolgrid-claude-mockup.html`, `SKOLGRID_BIBLE.md`, `skills/ui-design-standards.md`, `skills/domain-workflows.md`, `design-preview/index.html`
+- **Audited Against:** `reference/SKOLGRID_BIBLE.md`, `SKOLGRID_BIBLE.md`, `skills/ui-design-standards.md`, `skills/domain-workflows.md`, `design-preview/index.html`
 - **UI Elements Audited:** `122` across Topbar/Sidebar (`12`), Executive Overview (`19`), 3-Level Campus Selector (`34`), Staff Directory (`8`), Fees & Expenses (`14`), Attendance & Issues + Issue Details Drawer (`15`), Announcements (`8`), and How to Use + Account Settings/School Branding (`12`) — zero omissions.
 - **Total QA Cases:** `34` (`24` `[Checkable Now in UI Preview]` · `10` `[Check Later on Full Backend/RLS/Server Guards]`)
 
 ### Positive Flows & Executive Workflows
-1. `EP-MOD-01` `[Checkable Now in UI Preview]` — **Executive Overview (`gp-overview`):** Displays Session Switcher (`2026–27` default), `+ New Announcement` CTA, 8 symmetrical clickable KPI cards (2 rows of 4), 3 SkolGrid charts (`Dec 2026 Fee Revenue`, `Term Attendance`, `Expenses OpEx & CapEx`), **Campus Performance Ranking** (`Top` vs `Lagging`), and school org chart starting at Executive Principal (no Super Admin node).
+1. `EP-MOD-01` `[Checkable Now in UI Preview]` — **Executive Overview (`gp-overview`):** Displays Session Switcher (`2026–27` default), `+ New Announcement` CTA, 8 symmetrical clickable KPI cards (2 rows of 4), 3 Ilmchain charts (`Dec 2026 Fee Revenue`, `Term Attendance`, `Expenses OpEx & CapEx`), **Campus Performance Ranking** (`Top` vs `Lagging`), and school org chart starting at Executive Principal (no Super Admin node).
 2. `EP-MOD-02` `[Checkable Now in UI Preview]` — **Direct KPI Card Routing:** Every Overview KPI card navigates cleanly to its matching dedicated page (`Campus Selector`, `Staff Directory`, `Fees & Expenses`, `Attendance & Issues`).
 3. `EP-MOD-03` `[Checkable Now in UI Preview]` — **3-Level Campus Selector (`gp-campus`):** Level 1 (`All Campuses Directory`) displays 4 clickable summary KPI cards + optimized scalable campus list (`Search campus`, Performance & Status filters); clicking `Explore →` opens Level 2 (`Campus Overview` with `Edit Campus Info`, `+ Add Staff`, `Manage Staff`, 6 clickable KPI cards, and 2 campus-specific charts); clicking any card opens its dedicated Level 3 sub-page (`Students`, `Staff`, `Revenue`, `Expenses`, `Attendance`, `Results & Issues`) with `← Back To [Campus] Overview`.
 4. `EP-MOD-04` `[Checkable Now in UI Preview]` — **Edit Campus Info & Campus Staff CRUD:** `Edit Campus Info` updates campus name, code, area, email, phone, status, and School Admin (selected via dropdown); `[Campus] · Campus Staff` supports Search, Role filter, `+ Add Staff`, inline Role dropdown (`School Admin`, `Accountant`, `Teacher`), `Edit`, and `Delete` without demo locks.
@@ -227,7 +227,7 @@
 6. `EP-MOD-06` `[Checkable Now in UI Preview]` — **Fees, Specific Month Filter & `+ Add Expense` (`gp-finance`):** `<input type="month">` filters revenue & expenses for any specific month alongside Campus & OpEx/CapEx filters; `+ Add Expense` records a new OpEx/CapEx expense in PKR to the selected campus and updates KPIs/charts live; displays **Fee Defaulters & Parent SMS Reminders**.
 7. `EP-MOD-07` `[Checkable Now in UI Preview]` — **Issues Center & Issue Details Drawer (`gp-ops`):** 4 category tabs (`All Issues`, `Students / Parents`, `Staff / Teachers`, `To Executive`) + Search, Campus & Status filters; clicking any row opens the **Issue Details Drawer** showing `Reported By`, `Role`, exact `Category` (`Complaint`/`Suggestion`/`Feedback`), `Campus`, clean `Issue Detail` only, `Update Issue Status`, `Executive Principal Response`, and email notify toggle.
 8. `EP-MOD-08` `[Checkable Now in UI Preview]` — **Dedicated Announcements (`gp-notices`):** `+ New Announcement` broadcasts to `All Campuses` or a specific campus with automatic email notification toggle (`Email Sent` badge) and Scope filter.
-9. `EP-MOD-09` `[Checkable Now in UI Preview]` — **School Logo, Login Header/Button Accent Sync & Logout:** Uploading a school logo or choosing any of the 4 presets (`Classic Navy`, `Royal Emerald`, `Oxford Crimson`, `Deep Indigo`) or custom color in `Account Settings` syncs live to `skolgrid.com/beacons/login` header + `Sign In` button while keeping the SkolGrid backdrop and locked typography intact; Logout returns cleanly to `skolgrid.com/beacons/login`.
+9. `EP-MOD-09` `[Checkable Now in UI Preview]` — **School Logo, Login Header/Button Accent Sync & Logout:** Uploading a school logo or choosing any of the 4 presets (`Classic Navy`, `Royal Emerald`, `Oxford Crimson`, `Deep Indigo`) or custom color in `Account Settings` syncs live to `ilmchain.com/beacons/login` header + `Sign In` button while keeping the Ilmchain backdrop and locked typography intact; Logout returns cleanly to `ilmchain.com/beacons/login`.
 
 ### Negative / Invalid Inputs, Empty & Error States
 10. `EP-MOD-10` `[Checkable Now in UI Preview]` — **Add Expense Validation:** Submitting `0`, negative, or blank PKR amount blocks save with an error toast.
@@ -260,12 +260,12 @@
 31. `EP-MOD-31` `[Check Later on Full Backend/RLS/Server Guards]` — **`15-Day Free Trial` Expiry:** On expiry without plan purchase, active Executive Principal sessions are signed out and login is blocked until a paid plan is purchased.
 32. `EP-MOD-32` `[Check Later on Full Backend/RLS/Server Guards]` — **`ON/OFF` Feature Toggles:** Disabling `Online Classes`, `Expenses`, `PTMs`, or `Test Reports` hides those sections in UI and blocks API access server-side.
 33. `EP-MOD-33` `[Check Later on Full Backend/RLS/Server Guards]` — **Email Delivery For Announcements & Issue Replies:** Publishing an announcement or responding to an issue with email notification checked dispatches transactional emails to the targeted campus audience and logs delivery status.
-34. `EP-MOD-34` `[Check Later on Full Backend/RLS/Server Guards]` — **Branding Persistence:** Uploaded school logo and header/`Sign In` button hex persist in PostgreSQL (`schools.logo_url`, `schools.accent_color`) and sync immediately to `skolgrid.com/[schoolSlug]/login`.
+34. `EP-MOD-34` `[Check Later on Full Backend/RLS/Server Guards]` — **Branding Persistence:** Uploaded school logo and header/`Sign In` button hex persist in PostgreSQL (`schools.logo_url`, `schools.accent_color`) and sync immediately to `ilmchain.com/[schoolSlug]/login`.
 
 ---
 
 ## 7. Module QA Matrix — School Admin Module (All 12 Surfaces + Modals/Drawers)
-- **Audited Against:** `reference/skolgrid-claude-mockup.html`, `SKOLGRID_BIBLE.md`, `skills/ui-design-standards.md`, `skills/domain-workflows.md`, `design-preview/index.html`
+- **Audited Against:** `reference/SKOLGRID_BIBLE.md`, `SKOLGRID_BIBLE.md`, `skills/ui-design-standards.md`, `skills/domain-workflows.md`, `design-preview/index.html`
 - **UI Elements Audited:** `192` across Topbar/Sidebar/Mobile Nav/Profile (`14`), Overview & Session (`16`), School Setup (`22`), Students & Admissions (`20`), Sibling Links (`12`), Online Classes & History (`18`), Master Test Schedule (`18`), Test Reports (`16`), Parent-Teacher Meetings (`12`), Operational Reports (`12`), Expenses & Assets (`14`), Complaints & Feedback + Issue Details Drawer (`12`), and How to Use (`6`) — zero omissions.
 - **Total QA Cases:** `38` (`28` `[Checkable Now in UI Preview]` · `10` `[Check Later on Full Backend/RLS/Server Guards]`)
 
@@ -282,7 +282,7 @@
 10. `ADM-MOD-10` `[Checkable Now in UI Preview]` — **Parent-Teacher Meetings (`ad-ptm`):** Displays `+ Schedule PTM`, 4 clickable KPI cards, Next Meeting card, Status tabs (`All`/`Upcoming`/`Completed`/`Cancelled`), Class & Search filters, and center-aligned table.
 11. `ADM-MOD-11` `[Checkable Now in UI Preview]` — **Operational Reports (`ad-reports`) & Expenses/Assets (`ad-expenses`) Any-Month Filter + CSV/PDF:** Both screens support quick pills + `Select Month` picker for ANY month/year (populating selected month visibly), full `CSV` & `PDF` exports per card and page-wide, and clickable KPI cards on Expenses (`OpEx`, `CapEx`, `Total spend`, `All months`).
 12. `ADM-MOD-12` `[Checkable Now in UI Preview]` — **Minimalist Complaints & Feedback (`ad-complaints`) + Issue Details Drawer:** Displays `CSV` & `PDF` exports, 4 clickable KPI cards, Status/Role/Category/Search/Reset toolbar, center-aligned table, and `Issue Details Drawer` (`Reported By`, `Role`, exact `Category` `Complaint`/`Suggestion`/`Feedback`, `Campus`, `Date`, `Status`, clean `Issue Detail`, previous replies, `Update Issue Status`, `School Admin Response`, `Save & Update`).
-13. `ADM-MOD-13` `[Checkable Now in UI Preview]` — **Stable Sidebar Highlight & Account Settings / Logout:** Clicking any record, filter, or KPI card on the active page keeps the left sidebar highlight completely stable (zero flicker/re-animation); Profile dropdown opens Account Settings & Logout cleanly back to `skolgrid.com/beacons/login`.
+13. `ADM-MOD-13` `[Checkable Now in UI Preview]` — **Stable Sidebar Highlight & Account Settings / Logout:** Clicking any record, filter, or KPI card on the active page keeps the left sidebar highlight completely stable (zero flicker/re-animation); Profile dropdown opens Account Settings & Logout cleanly back to `ilmchain.com/beacons/login`.
 
 ### Negative / Invalid Inputs, Empty & Error States
 14. `ADM-MOD-14` `[Checkable Now in UI Preview]` — **Add/Edit Section & Fee Validation:** Rejects capacity `< 1`, capacity lower than current enrolled students, duplicate `Grade-Section`, or negative fee amounts when Accountant fallback is active.
@@ -320,7 +320,7 @@
 ---
 
 ## 8. Module QA Matrix — Accountant Module (All 6 Surfaces + Modals)
-- **Audited Against:** `reference/skolgrid-claude-mockup.html`, `SKOLGRID_BIBLE.md`, `skills/ui-design-standards.md`, `skills/domain-workflows.md`, `design-preview/index.html`
+- **Audited Against:** `reference/SKOLGRID_BIBLE.md`, `SKOLGRID_BIBLE.md`, `skills/ui-design-standards.md`, `skills/domain-workflows.md`, `design-preview/index.html`
 - **UI Elements Audited:** `114` across Topbar/Sidebar/Bell/Profile (`12`), Accounts Overview (`16`), Class Fees 2-Level Drill-Down (`26`), Fees & Challans 2-Tab + Modals (`24`), Collections & Receipts + Payment/Receipt Modals (`16`), Defaulters List (`14`), and How to Use (`6`) — zero omissions.
 - **Total QA Cases:** `28` (`20` `[Checkable Now in UI Preview]` · `8` `[Check Later on Full Backend/RLS/Server Guards]`)
 
@@ -332,7 +332,7 @@
 5. `ACC-MOD-05` `[Checkable Now in UI Preview]` — **Collections & Receipts (`ac-collections`):** 4 clickable KPI cards, `Select Month` any-month picker, Method & Class filters, Search, `Reset`, `CSV` & `PDF`, `+ Record Payment` (full & partial payment), and printable Receipt modal.
 6. `ACC-MOD-06` `[Checkable Now in UI Preview]` — **Defaulters List (`ac-defaulters`):** 4 clickable aging KPI cards (`Total Overdue`, `1–30 days`, `31–60 days`, `61+ days`), `Overdue only` / `All pending` toggle, Class filter, Search, `Reset`, `Remind` / `Remind All`, direct `Collect`, `Last receipt`, and `CSV` & `PDF`.
 7. `ACC-MOD-07` `[Checkable Now in UI Preview]` — **Voucher & Receipt Modals (`openVoucher`, `openReceipt`):** Clicking any challan ID or receipt opens cleanly formatted printable voucher/receipt preview modals.
-8. `ACC-MOD-08` `[Checkable Now in UI Preview]` — **View-Only `How to Use` (`ac-guides`), Bell Notifications & Profile Logout:** Displays Accountant-only guides (no `+ Add Video Guide`, no watched badges), 4-item scrollable Bell dropdown with `Read` / `Mark All Read`, and Account Settings + Logout returning to `skolgrid.com/beacons/login`.
+8. `ACC-MOD-08` `[Checkable Now in UI Preview]` — **View-Only `How to Use` (`ac-guides`), Bell Notifications & Profile Logout:** Displays Accountant-only guides (no `+ Add Video Guide`, no watched badges), 4-item scrollable Bell dropdown with `Read` / `Mark All Read`, and Account Settings + Logout returning to `ilmchain.com/beacons/login`.
 
 ### Negative / Invalid Inputs, Empty & Error States
 9. `ACC-MOD-09` `[Checkable Now in UI Preview]` — **Duplicate Bulk Challan Prevention:** Attempting to generate bulk challans for a month/class where all students already have challans displays a clear validation error without creating duplicates.
@@ -379,7 +379,7 @@
 6. `TCH-MOD-06` `[Checkable Now in UI Preview]` — **Exam Marks (`t-marks`):** Clean original layout with `Term`, `Class`, `Subject` selectors, pending subjects quick-pick chips, balanced fixed-width table (`Roll 7%`, `Student 20%`, `Written / 70 20%`, `Practical / 30 20%`, `Total / 100 17%`, `Grade 16%`), live total & grade auto-calculation, `Save Marks`, and `Export CSV` + `Export PDF`.
 7. `TCH-MOD-07` `[Checkable Now in UI Preview]` — **Feedback to School (`t-feedback`):** 3 clickable KPIs (`Submitted`, `Open`, `Resolved`), uniform 2-row filter bar (`All / Open / In Review / Resolved` + `Category` + `Search` + `Reset`), minimalist table, click-row `Feedback Details Drawer` (3-step stepper + admin replies), `+ Submit Feedback` drawer, and `CSV` + `PDF` exports.
 8. `TCH-MOD-08` `[Checkable Now in UI Preview]` — **Parent Meetings (`t-ptm`):** 3 clickable KPIs (`Upcoming Meetings`, `Completed`, `Total Meetings`), uniform 2-row filter bar (`All / Upcoming / Completed / Cancelled` + `Class` + `Search` + `Reset`), ultra-clean 5-column fixed-width table (ellipsis truncation, clickable rows), `+ Schedule PTM` / `Edit Meeting` drawer, and `CSV` + `PDF` exports.
-9. `TCH-MOD-09` `[Checkable Now in UI Preview]` — **View-Only `How to Use` (`t-guides`), Bell Notifications & Profile Logout:** Teacher-only walkthrough videos (zero `+ Add Video Guide`, zero watched toggles), 4-item scrollable Bell dropdown (`Read` / `Mark All Read`), and Account Settings + Logout returning to `skolgrid.com/beacons/login`.
+9. `TCH-MOD-09` `[Checkable Now in UI Preview]` — **View-Only `How to Use` (`t-guides`), Bell Notifications & Profile Logout:** Teacher-only walkthrough videos (zero `+ Add Video Guide`, zero watched toggles), 4-item scrollable Bell dropdown (`Read` / `Mark All Read`), and Account Settings + Logout returning to `ilmchain.com/beacons/login`.
 
 ### Negative / Invalid Inputs, Empty States & Regression Locks
 10. `TCH-MOD-10` `[Checkable Now in UI Preview]` — **Exam Marks Bounds Validation:** Entering Written > `70`, Practical > `30`, or negative numbers highlights invalid fields and blocks save.
@@ -429,7 +429,7 @@
 6. `PAR-MOD-06` `[Checkable Now in UI Preview]` — **Report Card (`p-report`):** 4 clickable summary cards (`Total Marks`, `Percentage`, `Grade`, `Class Position`), clean `First Term / Mid-Term` toggle, centered subject marks table, Teacher's Remarks footer, and `Download PDF` + `Print`.
 7. `PAR-MOD-07` `[Checkable Now in UI Preview]` — **Complaints & Feedback (`p-complaints`):** Plain-English `+ Send Message` button, 3 clickable KPIs (`Open`, `In Review`, `Resolved`), simple status filter, 4-column table, and click-row `Feedback Details Drawer` showing school replies.
 8. `PAR-MOD-08` `[Checkable Now in UI Preview]` — **Parent Meetings (`p-ptm`):** 3 clickable KPIs (`Upcoming`, `Past Meetings`, `All Meetings`), simple 1-row filter (`All / Upcoming / Past` + Child switcher), clean 4-column table with direct `Join` button for upcoming online PTMs, and click-row `Meeting Details Drawer`.
-9. `PAR-MOD-09` `[Checkable Now in UI Preview]` — **View-Only `How to Use` (`p-guides`), Bell Notifications & Profile Logout:** Parent-only walkthrough videos (zero `+ Add Video Guide`, zero watched toggles), 4-item scrollable Bell dropdown (`Read` / `Mark All Read`), and Account Settings + Logout returning to `skolgrid.com/beacons/login`.
+9. `PAR-MOD-09` `[Checkable Now in UI Preview]` — **View-Only `How to Use` (`p-guides`), Bell Notifications & Profile Logout:** Parent-only walkthrough videos (zero `+ Add Video Guide`, zero watched toggles), 4-item scrollable Bell dropdown (`Read` / `Mark All Read`), and Account Settings + Logout returning to `ilmchain.com/beacons/login`.
 
 ### Negative / Invalid Inputs, Empty States & Non-Technical Simplicity
 10. `PAR-MOD-10` `[Checkable Now in UI Preview]` — **Send Message Validation:** Submitting empty Subject or Details in `+ Send Message` drawer blocks submission with inline `.form-error`.
@@ -461,7 +461,7 @@
 
 ## Design Auditor Regression Locks — Super Admin (`design-preview/super-admin-locked.html`)
 1. `SA-AUD-01` `[Checkable Now in UI Preview]` — **Regression Lock (`BUG-023`):** On `375px` mobile viewports, `#bell-menu` (Billing Notifications) must stay strictly within viewport bounds (`left >= 8px`, `right <= 367px`, `0px` off-screen clipping).
-2. `SA-AUD-02` `[Checkable Now in UI Preview]` — **Regression Lock (`BUG-024`):** All Super Admin tables (`sa-overview`, `sa-revenue`, `sa-schools`, `sa-deleted`) align consistently with SkolGrid's global center-aligned table standard.
+2. `SA-AUD-02` `[Checkable Now in UI Preview]` — **Regression Lock (`BUG-024`):** All Super Admin tables (`sa-overview`, `sa-revenue`, `sa-schools`, `sa-deleted`) align consistently with Ilmchain's global center-aligned table standard.
 3. `SA-AUD-03` `[Checkable Now in UI Preview]` — **Regression Lock (`BUG-025`):** Filtering, toggling, or switching tabs inside Super Admin causes zero sidebar active-highlight flicker (`sideEl._lastHtml` cache active).
 4. `SA-AUD-04` `[Checkable Now in UI Preview]` — **Regression Lock (`BUG-026`):** `sa-guides` heading and nav item use strict word-by-word capitalization (`How To Use`).
 5. `SA-AUD-05` `[Checkable Now in UI Preview]` — **Regression Lock (`BUG-027`):** All Super Admin drawers and modals (`#school-form`, School Detail, Grace Exceptions) use unified `42px` input heights and `align-items: start` form grids.
@@ -471,7 +471,7 @@
 
 ## Design Auditor Regression Locks — Executive Principal (`design-preview/executive-principal-locked.html`)
 1. `EP-AUD-01` `[Checkable Now in UI Preview]` — **Regression Lock (`BUG-028`):** On `375px` mobile viewports, `#bell-menu` stays within viewport bounds (`left >= 8px`, `right <= 367px`, `0px` off-screen clipping).
-2. `EP-AUD-02` `[Checkable Now in UI Preview]` — **Regression Lock (`BUG-029`):** All Executive Principal tables align consistently with SkolGrid's global center-aligned table standard (`thAlign=['center']`).
+2. `EP-AUD-02` `[Checkable Now in UI Preview]` — **Regression Lock (`BUG-029`):** All Executive Principal tables align consistently with Ilmchain's global center-aligned table standard (`thAlign=['center']`).
 3. `EP-AUD-03` `[Checkable Now in UI Preview]` — **Regression Lock (`BUG-030`):** `gp-staff` displays standardized `School Admins` heading (zero legacy `Campus Admins` copy).
 4. `EP-AUD-04` `[Checkable Now in UI Preview]` — **Regression Lock (`BUG-031`):** `renderSidebar()` uses `sideEl._lastHtml` cache + `placeNavInd()` snap guard (zero sidebar highlight flicker).
 5. `EP-AUD-05` `[Checkable Now in UI Preview]` — **Regression Lock (`BUG-032`):** `gp-guides` uses word-by-word capitalized `How To Use` and modals/drawers use unified `42px` input parity.

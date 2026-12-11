@@ -1,5 +1,5 @@
 -- =====================================================================
--- SkolGrid B6 — Supabase Storage Buckets & Multi-Tenant RLS Policies
+-- Ilmchain B6 — Supabase Storage Buckets & Multi-Tenant RLS Policies
 -- Enforces strict compressed file size caps & allowed MIME types
 -- =====================================================================
 

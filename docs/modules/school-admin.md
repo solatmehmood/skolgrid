@@ -1,0 +1,77 @@
+# School Admin Module — Knowledge Base
+
+Status: **ALL PAGES + OVERLAYS PORTED** (dev self-diff DATA only), awaiting QA overlay sign-off. Layout-only parity; app store and mock data kept (user decision). Handoff: `docs/progress/school-admin.md`.
+Design: `design-preview/school-admin-locked.html` (role `admin`, `ui.page.admin`). Final `P['…']` definitions are the spec.
+Login: `/beacons/login` → `admin.c1@beacons.edu` / `Beacons@2026`. Demo today `DEMO_TODAY` 2026-12-08 (design 2026-12-04).
+
+| Design page | Route | File |
+|---|---|---|
+| ad-overview | `/admin` | `components/admin/AdminOverview.tsx` |
+| ad-setup | `/admin/setup` | `SchoolSetupView.tsx` |
+| ad-students | `/admin/students` | `StudentsAdmissionsView.tsx` |
+| ad-siblings | `/admin/siblings` | `SiblingLinksView.tsx` |
+| ad-online | `/admin/online` | `OnlineClassesView.tsx` |
+| ad-tests | `/admin/test-schedule` | `TestScheduleView.tsx` |
+| ad-test-reports | `/admin/test-reports` | `TestReportsView.tsx` |
+| ad-ptm | `/admin/ptm` | `PtmView.tsx` |
+| ad-reports | `/admin/reports` | `OperationalReportsView.tsx` |
+| ad-expenses | `/admin/expenses` | `ExpensesAssetsView.tsx` |
+| ad-complaints | `/admin/complaints` | `AdminComplaintsView.tsx` |
+| ad-guides | `/admin/guides` | `AdminGuidesView.tsx` → shared `super-admin/SuperAdminGuidesView` (viewer `admin`) |
+| account-settings | `/admin/settings` | `AdminAccountView.tsx` → shared `executive/ExecutiveAccountView` |
+| **app-only** Attendance | `/admin/attendance` | `AttendanceView.tsx` (teacher daily-attendance grammar) |
+
+## Architecture
+- Shell: `ROLE_SHELL.admin = useAdminShell` (`components/admin/adminShellConfig.tsx`). `ShellFrame` opt-ins used: `navGroups` (design `.nav-grp`), `appOnlyNavIds:["ad-attendance"]`, `shortLabels` (admin "How To Use" → bnav "More"). Ticker + Grace/Locked banner from shared `components/design/schoolChrome.tsx` (exec uses it too).
+- CSS: `admin/layout.tsx` → `design.css` + `styles/design-admin.css` (exec diff + admin-only: `.ad-kpi-grid`, `.sg-date-wrap` (neutralises legacy tokens.css rules), form polish).
+- `PortalShell` `DESIGN_SHELL_PREFIXES` includes `/admin`. Layout nesting: `AdminProvider > AdminUiProvider > DesignShell role="admin"`.
+- Kit extensions: `DateWrap` (`.sg-date-wrap`), `Chart onClick`, `SER_DIM`, ExecutiveAccountView `homeHref/roleLabel/head`, guides `guideRolesFor` for admin.
+
+## Data sources
+| Source | Holds |
+|---|---|
+| `useAdmin()` `lib/services/adminStore.tsx` | classes, staff, students, onlineClasses, tests, expenses, assets, issues, discountRules, lateFinePKR + actions (addStudent, addStaffMember, updateStaffRole, toggleStaffStatus, updateClassFee, updateDiscountRules, addExpense, addAsset, addTest, updateIssue). |
+| `useAdminUi()` `components/admin/adminUi.tsx` | overlay (`AdOverlay` kinds), `ui` filters, notif reads, ticker pause, `guard()` (locked toast), `locked`, session-only `ext` {events, delEvents, delStaff, delTests, fam, profile, session, ptms}. Never persisted. |
+| `useAdminView()` same file | store + ext merged: students (fam overrides), staff (minus deleted), tests (minus removed), profile (CAMPUS_SEEDS), sess, events (ticker-derived + ext), challans (`MOCK_CHALLANS` by campus), `feat()`, class labels. |
+| `adDerive.ts` | DEMO_NOW 10:20, OC_DUR 40, ocStatus/ocHost/ocSum, testClashDays, families, famSuggestions. |
+| `adKit.tsx` | AdHead (crumbs), AdStat/StatClick, CardHead, dlCSV ("Report exported" toast), AdExportBtn (injectExport), money, re-exports. |
+
+Data mapping: tests type from title, 09:00, 20 min, teacher = class teacher; no per-student scores ("—"); no attendance registers (0% / unmarked); expenses all OpEx; complaint category = issue type; PTMs none in store (empty branch; Schedule PTM adds session rows).
+
+## Pages — buttons → behaviour
+- **Overview**: stats link to pages; Admit Student → `add-student`; calendar/upcoming; bell items → complaints overlay.
+- **Setup**: Edit profile → `edit-profile`; Edit session → `edit-session`; Add event / delete event (Undo, ext); Add section / Edit → `add-class`/`edit-class`; Edit Fee → `edit-fee` (only without active accountant); Edit Rules → `rules`; staff Segx filter, Add staff / Edit → `add-staff`/`edit-staff`; Export staff.csv.
+- **Students**: Export → `export-students` modal; CSV / PDF; Add Student; filters (Segx class, selects, month DateWrap); row → `student` drawer (Profile / Attendance / Fees tabs).
+- **Siblings**: Link siblings → `add-family`; suggestions Link; Manage → `edit-family`; Unlink (Undo, ext.fam).
+- **Online**: view-only; stat cards filter; toolbar filters + Reset; row/Monitor → `online` drawer (auto-attendance log, Export log).
+- **Tests**: Week/List, week nav, filters; Schedule test → `add-test`; chip/row → `test` (done → result drawer; upcoming → edit form + Remove/Undo).
+- **Test reports**: By test / By subject / Student trend tabs; Export CSV/PDF.
+- **PTM**: Schedule PTM / Open / edit icon → PTM drawer (validation as design `save-ptm`); status select (guarded).
+- **Reports**: period Segx + month DateWrap; per-card CSV/PDF; Export All (CSV)/PDF; top defaulter → student drawer.
+- **Expenses**: month Segx/DateWrap, type Segx, chart bar click → month; Record Expense / Asset → expense form (OpEx → addExpense, CapEx → addAsset); row → expense drawer.
+- **Complaints**: status Segx, role/category selects, search, Reset; View / Reply → issue drawer (status + response → updateIssue).
+
+## Toasts (design text)
+Report exported · Student admitted · Staff member added / Staff details saved · `{name} deleted` (+Undo) · Section added/updated · `{grade} fee structure updated…` · Discount & concession rules updated. · School profile saved · Academic session updated · Added to calendar · Expense/Asset recorded · `Issue {id} updated ({status}).` · Test scheduled / Scheduled — but it clashes / Test removed from the schedule (+Undo) · PTM scheduled / Meeting saved · Siblings linked / Family saved / Family unlinked (+Undo) · Attendance saved · locked: "Action blocked — read-only lockout".
+
+## Form validation (2026-12-11, teacher round 4 fixes)
+- All admin form errors use `FormErr` = shared kit `FormError` (design `formError()`: message, `.show`, scroll, `.invalid` on empty required fields). Checks and messages copied verbatim from school-admin-locked `save-*` actions (profile, session, class incl. capacity/duplicate/fee, fee, policy, student, staff incl. duplicate email, expense, test incl. past date, family). Fixed A1, A2, T4; awaiting QA re-check.
+
+## Known gaps (intentional)
+- Modals render as right-side drawers (user rule) → `.m-*` vs `.d-*` wrappers.
+- No store action: student "Edit details", expense Delete/Edit, online Copy link are disabled; class teacher/room/capacity edits toast only.
+- Test-report per-student scores, attendance registers, meeting links, vendor/method/invoice absent in app data → "—".
+- Design writes with no store action are session-only (`ext`), lost on reload.
+
+## Troubleshooting
+- Page blank/redirect: role guard in `ShellFrame` (admin login). Stale `.next/types/validator.ts` route error → let dev server compile the new route.
+- Date filter looks boxed: `.sg-date-wrap` reset in `design-admin.css` must load after `tokens.css`.
+- Bnav label wrong: `shortLabels` in `adminShellConfig.tsx`; shared map `SHORT` in `ShellFrame.tsx`.
+- Overlay not opening: `AdOverlay` kind in `adminUi.tsx`, switch in `AdminOverlays.tsx` `AdminOverlayHost`; writes blocked when school Locked (`guard()`).
+- QA: `ROLE=admin node web/scripts/design-qa/strict.cjs`, `overlaydiff2.cjs` (24 admin cases), `smoke-admin.cjs`.
+
+## Final sign-off (2026-12-11) — DONE
+QA layout-only PASS: 12 pages + account settings strict data-only; 26 overlay cases data-only (except approved modal→drawer classes); anim data-only; smoke 104/104; 375px match. Last fixes: `.sg-date-wrap input` border (`design-admin.css`), fee drawer Activity + Computer lab fields (`AdminOverlays.tsx`, session-only). Typecheck, lint:tokens, production build clean.
+
+## Form errors (QA verified 2026-12-11)
+A1/A2 verified with `formcheck.cjs` (ROLE=admin): expense, admit, family, test, class add/edit (capacity, duplicate), profile, session, policy, staff (duplicate email), fee, siblings. Error text verbatim vs school-admin-locked, `.show` replay, `.invalid` marks, invalid input not saved. Known DATA: session term options fall back to hardcoded "Term 1/2/3" (design seed: First Term / Mid-Term / Final Term).
