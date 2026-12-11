@@ -1,0 +1,1244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ilmchain school management</title>
+<link rel="icon" type="image/svg+xml" href="assets/ilmchain-app-icon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+<link rel="apple-touch-icon" href="assets/ilmchain-app-icon-180.png">
+<meta name="claude:search" content="Marketing landing page for Ilmchain, a school management platform for single schools and multi-campus school groups. Visitors explore the five role portals, the feature list, the SkolBuddy assistant, school branding and the all-features-included pricing, then book a demo on WhatsApp. Forest green, ivory and brass design with an isometric grid hero, a sample SkolBuddy chat in the assistant section, clickable screens of the Executive Principal portal, a receipt-style pricing section and a brand kit preview. Works on phones, tablets and desktops.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Layout idea: forest-green hero over an animated isometric grid (the "grid" in Ilmchain); ivory paper body with editorial rows, a receipt, a brand-kit board and brass details. */
+  --forest:#0F3D2E; --forest-2:#134A39; --forest-3:#0A2B20;
+  --paper:#F5F1E8; --paper-2:#ECE5D5; --card:#FFFDF8;
+  --brass:#C9A24B; --brass-d:#9C7A2C; --brass-soft:#F3E7C7;
+  --mint:#8FD9B6;
+  --text:#14231D; --text-2:#4B5A53; --muted:#76837C; --line:#DCD3BF;
+  --on:#F5F1E8; --on-2:#B5C6BD; --dline:rgba(245,241,232,.13);
+  --wa:#1F8A55;
+  --display:'Open Sans','Segoe UI',Arial,sans-serif;
+  --font:'Open Sans','Segoe UI',Arial,sans-serif;
+  --mono:'Open Sans','Segoe UI',Arial,sans-serif;
+  --ease:cubic-bezier(.22,1,.36,1);
+  --shadow:0 1px 2px rgba(20,35,29,.05),0 14px 30px -18px rgba(20,35,29,.25);
+  --shadow-lg:0 40px 80px -30px rgba(0,0,0,.55);
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--text);font-family:var(--font);font-size:16.5px;line-height:1.65;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:var(--display);letter-spacing:normal;line-height:1.08;margin:0;text-wrap:balance;font-weight:700}
+p{margin:0}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--brass);outline-offset:3px;border-radius:6px}
+img{max-width:100%}
+.wrap{max-width:1200px;margin:0 auto;padding:0 28px}
+.num{font-variant-numeric:tabular-nums}
+svg.i{width:18px;height:18px;flex:none}
+.sprite{position:absolute;width:0;height:0;overflow:hidden}
+
+/* Buttons: pill with a round arrow chip */
+.btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:10px;font:600 15.5px/1.2 var(--font);min-height:48px;padding:12px 20px;border-radius:8px;text-decoration:none;border:1.5px solid transparent;cursor:pointer;transition:background .2s,color .2s,border-color .2s}
+.btn .chip{display:inline-flex}
+.btn .chip svg{width:16px;height:16px}
+.btn-brass{background:var(--brass);color:var(--forest-3)}
+.btn-brass:hover{background:#D6B25E}
+.btn-ghost{color:var(--on);border-color:rgba(245,241,232,.35)}
+.btn-ghost:hover{border-color:var(--on);background:rgba(245,241,232,.06)}
+.btn-wa{background:var(--wa);color:#fff}
+.btn-wa:hover{background:#1A774A}
+.btn-sm{font-size:14px;min-height:40px;padding:9px 14px;gap:8px}
+.btn{overflow:hidden;isolation:isolate;transition:transform .35s var(--ease),background .2s,color .2s,border-color .2s}
+.btn:hover{transform:translateY(-2px)}
+.btn .chip{transition:transform .45s var(--ease)}
+.btn:hover .chip{transform:rotate(45deg)}
+.btn::before{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.45) 50%,transparent 70%);transform:translateX(-120%);transition:transform .8s var(--ease);z-index:-1;pointer-events:none}
+.btn:hover::before{transform:translateX(120%)}
+@keyframes pop{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+/* Nav */
+.nav{position:fixed;inset:0 0 auto;z-index:30;transition:background .3s,border-color .3s;border-bottom:1px solid transparent}
+.nav.solid{background:rgba(10,43,32,.9);backdrop-filter:blur(14px);border-color:var(--dline)}
+.nav .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;height:76px}
+.brand{display:flex;align-items:center;gap:11px;font:700 22px var(--display);letter-spacing:normal;color:var(--on);text-decoration:none}
+.mark{width:34px;height:34px;display:grid;place-items:center;flex:none}
+.mark svg{width:100%;height:100%;display:block}
+.nav-links{display:flex;gap:28px;font-size:14.5px;font-weight:500;color:var(--on-2)}
+.nav-links a{text-decoration:none;transition:color .2s}
+.nav-links a:hover{color:var(--brass)}
+.nav-links a{position:relative;padding:6px 0}
+.nav-links a::after{content:"";position:absolute;left:0;right:0;bottom:-2px;height:2px;border-radius:2px;background:var(--brass);transform:scaleX(0);transition:transform .35s var(--ease)}
+.nav-links a.active{color:var(--brass)}
+.nav-links a.active::after{transform:scaleX(1)}
+.nav-r{display:flex;align-items:center;gap:10px}
+.menu-btn{display:none;width:44px;height:44px;border-radius:8px;border:1.5px solid rgba(245,241,232,.3);background:transparent;color:var(--on);cursor:pointer;place-items:center}
+.menu-btn svg{width:20px;height:20px}
+.menu-btn[aria-expanded="true"] .m-open,.menu-btn[aria-expanded="false"] .m-close{display:none}
+.mnav{display:none}
+
+/* Hero */
+.hero{position:relative;background:var(--forest);color:var(--on);padding:160px 0 110px;overflow:hidden}
+.hero canvas{position:absolute;inset:0;width:100%;height:100%}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--forest) 30%,rgba(15,61,46,.55) 60%,rgba(15,61,46,.1));pointer-events:none}
+.hero .wrap{position:relative;z-index:2;display:grid;grid-template-columns:1.1fr 1fr;gap:64px;align-items:center}
+.eyebrow{display:inline-block;font:600 15px var(--font);color:var(--brass)}
+.hero h1{font-size:clamp(34px,4.6vw,56px);font-weight:700;margin:16px 0 22px;letter-spacing:normal;line-height:1.14}
+.hero h1 .hl{color:var(--brass)}
+.lede{font-size:19px;color:var(--on-2);max-width:32em}
+.hero-cta{display:flex;flex-wrap:wrap;gap:14px;margin-top:38px}
+.hero-meta{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:30px;font-size:14.5px;color:var(--on-2)}
+.hero-meta span{display:inline-flex;align-items:center;gap:8px}
+.hero-meta svg{color:var(--mint);width:14px;height:14px}
+.rise{animation:rise .9s var(--ease) both}
+.d1{animation-delay:.08s}.d2{animation-delay:.16s}.d3{animation-delay:.24s}.d4{animation-delay:.32s}.d5{animation-delay:.45s}
+@keyframes rise{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+
+/* SkolBuddy panel: exact copy of the app's assistant (IlmchainAssistant), app tokens scoped here */
+.sga-wrap{display:grid;justify-items:stretch;gap:14px;position:sticky;top:110px;min-width:0}
+.sga-wrap > .float{min-width:0}
+.sga-wrap .sga{margin:0 auto}
+.sga-wrap .sga-note{justify-content:center}
+.ai-left{display:grid;gap:36px;min-width:0}
+.sga{--navy:#0F3D2E;--navy-2:#134A39;--brand:#1E6B52;--brand-soft:#EAF3EE;--line:#E6E0D2;--line-2:#D6CEBC;--ink:#14231D;--ink-2:#4B5A53;--fill-2:#FAF8F3;--canvas:#F7F5EF;--surface:#FFFFFF;--text:#14231D;--bot-gold:#D9B866;--bot-amber:#C9A24B;--bot-accent:#8FD9B6;
+  font-family:'Inter',system-ui,sans-serif;color:var(--ink);width:100%;max-width:385px;height:520px;display:flex;flex-direction:column;overflow:hidden;border-radius:12px;border:1px solid var(--line);background:var(--surface);box-shadow:0 24px 56px -12px rgba(0,0,0,.5);text-align:left;line-height:1.5}
+.sga-h{display:flex;align-items:center;justify-content:space-between;gap:8px;background:linear-gradient(to right,var(--navy),var(--navy-2));padding:12px 16px;color:#fff}
+.sga-who{display:flex;min-width:0;align-items:center;gap:10px}
+.sga-av{position:relative;display:grid;place-items:center;width:40px;height:40px;flex:none;border-radius:12px 12px 4px 12px;background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)}
+.sga-dot{position:absolute;right:-2px;bottom:-2px;width:10px;height:10px;border-radius:50%;border:2px solid var(--navy);background:#8FD9B6}
+.sga-min{min-width:0}
+.sga-row{display:flex;align-items:center;gap:6px}
+.sga-name{font:700 14.5px 'Plus Jakarta Sans','Inter',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sga-online{border-radius:999px;background:rgba(143,217,182,.2);padding:2px 6px;font-size:10px;font-weight:700;color:#8FD9B6}
+.sga-scope{font-size:11px;color:rgba(255,255,255,.75);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sga-acts{display:flex;align-items:center;gap:4px}
+.sga-ib{display:grid;place-items:center;width:32px;height:32px;border-radius:8px;border:0;background:transparent;color:rgba(255,255,255,.8);cursor:pointer}
+.sga-ib:hover{background:rgba(255,255,255,.1);color:#fff}
+.sga-msgs{flex:1;display:flex;flex-direction:column;gap:12px;overflow-y:auto;background:var(--canvas);padding:14px}
+.sga-m{display:flex;flex-direction:column}
+.sga-m.user{align-items:flex-end}.sga-m.bot{align-items:flex-start}
+.sga-b{max-width:88%;border-radius:16px;padding:10px 14px;font-size:13px;line-height:1.625;box-shadow:0 1px 2px rgba(20,35,29,.04),0 1px 3px rgba(20,35,29,.05);animation:sgaPop .3s cubic-bezier(.22,1,.36,1) both}
+.user .sga-b{border-bottom-right-radius:2px;background:var(--navy);color:#fff}
+.bot .sga-b{border-bottom-left-radius:2px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+.sga-ul{list-style:none;margin:8px 0 0;padding:8px 0 0;border-top:1px solid var(--line);font-size:12px;color:var(--ink-2);display:grid;gap:4px}
+.sga-ul li{line-height:1.375}
+.sga-links{margin-top:10px;display:flex;flex-wrap:wrap;gap:6px;border-top:1px solid var(--line);padding-top:8px}
+.sga-link{display:inline-flex;align-items:center;gap:4px;border-radius:8px;background:var(--brand-soft);padding:4px 10px;font-size:11.5px;font-weight:600;color:var(--brand)}
+.sga-typing{display:inline-flex;align-items:center;gap:6px;border-radius:16px 16px 16px 2px;border:1px solid var(--line);background:var(--surface);padding:10px 14px}
+.sga-typing i{width:8px;height:8px;border-radius:50%;background:var(--brand);animation:sgaDot 1.1s infinite ease-in-out}
+.sga-typing i:nth-child(2){animation-delay:150ms}.sga-typing i:nth-child(3){animation-delay:300ms}
+.sga-qp{display:flex;gap:6px;overflow-x:auto;border-top:1px solid var(--line);background:var(--surface);padding:8px 12px}
+.sga-chip{flex:none;border-radius:999px;border:1px solid var(--line);background:var(--fill-2);padding:4px 10px;font:500 11.5px 'Inter',sans-serif;color:var(--ink-2);cursor:pointer;transition:all .15s}
+.sga-chip:hover{border-color:var(--brand);background:var(--brand-soft);color:var(--brand)}
+.sga-f{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line);background:var(--surface);padding:10px}
+.sga-f input{height:36px;flex:1;min-width:0;border-radius:8px;border:1px solid var(--line-2);background:var(--fill-2);padding:0 12px;font:13px 'Inter',sans-serif;color:var(--ink)}
+.sga-f input:focus{border-color:var(--brand);background:var(--surface);outline:none}
+.sga-send{display:grid;place-items:center;width:36px;height:36px;flex:none;border-radius:8px;border:0;background:var(--navy);color:#fff;cursor:pointer}
+.sga-send:hover{background:var(--navy-2)}
+.sga-eye{transform-box:fill-box;transform-origin:center;animation:sgaBlink 4.2s ease-in-out infinite}
+@keyframes sgaBlink{0%,92%,100%{transform:scaleY(1)}96%{transform:scaleY(.12)}}
+@keyframes sgaPop{0%{opacity:0;transform:translateY(14px) scale(.96)}100%{opacity:1;transform:none}}
+@keyframes sgaDot{0%,80%,100%{transform:translateY(0);opacity:.45}40%{transform:translateY(-4px);opacity:1}}
+.sga-note{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--on-2);text-align:center}
+.sga-note svg{width:14px;height:14px;color:var(--brass)}
+
+/* Live demo: the real Executive Principal portal in a browser frame */
+.live{background:var(--forest-3);color:var(--on)}
+.live .sub{color:var(--on-2)}
+.live .kicker{color:var(--brass)}
+.browser{border-radius:12px;overflow:hidden;background:#fff;border:1px solid rgba(245,241,232,.2);box-shadow:0 50px 100px -40px rgba(0,0,0,.7)}
+.b-bar{display:flex;align-items:center;gap:14px;padding:12px 16px;background:#E9ECEF;color:#475467}
+.b-bar .dots{display:flex;gap:6px}
+.b-bar .dots i{width:11px;height:11px;border-radius:50%;background:#C9CED6}
+.b-bar .dots i:first-child{background:#E0A3A0}.b-bar .dots i:nth-child(2){background:#E6CE8C}.b-bar .dots i:nth-child(3){background:#9FD3B2}
+.b-url{flex:1;max-width:460px;margin:0 auto;background:#fff;border-radius:8px;padding:6px 12px;font:13px var(--mono);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.b-tag{font:500 11.5px var(--mono);padding:4px 10px;border-radius:999px;background:#FFF4D6;color:#8A6410;white-space:nowrap}
+.browser iframe{display:block;width:100%;height:min(820px,82vh);border:0;background:#F5F6F8}
+.tries{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:24px}
+.tries button{font:500 14px var(--font);color:var(--on-2);background:transparent;padding:10px 14px;min-height:42px;border-radius:8px;border:1px solid var(--dline);cursor:pointer;white-space:nowrap;transition:color .2s,border-color .2s,background .2s}
+.tries button:hover{color:var(--on);border-color:rgba(245,241,232,.35)}
+.tries button[aria-pressed="true"]{background:var(--brass);border-color:var(--brass);color:var(--forest-3)}
+
+/* Marquee */
+
+/* Marquee */
+.marquee{background:var(--forest-3);overflow:hidden;padding:18px 0;border-top:1px solid var(--dline)}
+.track{display:flex;gap:44px;width:max-content;animation:scroll 42s linear infinite}
+.marquee:hover .track{animation-play-state:paused}
+.track span{display:inline-flex;align-items:center;gap:12px;color:var(--on-2);font:600 16px var(--display);white-space:nowrap}
+.track span::before{content:"";width:7px;height:7px;background:var(--brass);transform:rotate(45deg)}
+@keyframes scroll{to{transform:translateX(-50%)}}
+
+/* Sections */
+section{padding:124px 0}
+.kicker{display:block;font:600 15px var(--font);color:var(--brass-d);margin-bottom:12px}
+.h2{font-size:clamp(30px,3.6vw,46px);font-weight:700;letter-spacing:normal;line-height:1.2}
+.sub{margin-top:18px;color:var(--text-2);font-size:18.5px;max-width:36em}
+.sec-head{margin-bottom:56px;max-width:720px}
+.center{text-align:center;margin-left:auto;margin-right:auto}
+.center .sub{margin-left:auto;margin-right:auto}
+.dark{background:var(--forest);color:var(--on)}
+.dark .sub{color:var(--on-2)}
+.dark .kicker{color:var(--brass)}
+.sand{background:var(--paper-2)}
+
+/* Stats: statement + plus-divided grid */
+.stats{background:var(--paper-2);padding:96px 0}
+.stats-grid{display:grid;grid-template-columns:1fr 1.25fr;gap:72px;align-items:center}
+.stats-say{font:700 clamp(28px,3vw,38px)/1.15 var(--display);letter-spacing:normal}
+.stats-say em{font-style:normal;color:var(--brass-d)}
+.stats-say + p{margin-top:16px;color:var(--text-2)}
+.plus{display:grid;grid-template-columns:1fr 1fr}
+.plus > div{padding:30px 34px;display:grid;gap:6px;position:relative;min-width:0}
+.plus > div:nth-child(1),.plus > div:nth-child(2){border-bottom:1.5px solid var(--line)}
+.plus > div:nth-child(odd){border-right:1.5px solid var(--line)}
+.plus b{font:700 60px/1 var(--display);letter-spacing:normal;color:var(--forest);display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
+.plus b small{font:600 16px var(--font);color:var(--brass-d)}
+.plus > div > span{font-size:15px;color:var(--text-2)}
+.ring{position:absolute;right:28px;top:28px;width:46px;height:46px}
+.ring circle{fill:none;stroke-width:4}
+.ring .bg{stroke:var(--line)}
+.ring .fg{stroke:var(--brass);stroke-linecap:round;stroke-dasharray:126;stroke-dashoffset:126;transform:rotate(-90deg);transform-origin:center;transition:stroke-dashoffset 1.6s var(--ease)}
+.in .ring .fg,.no-io .ring .fg{stroke-dashoffset:0}
+
+/* AI */
+.ai{background:var(--forest-3);color:var(--on)}
+.ai .sub{color:var(--on-2)}
+.ai .kicker{color:var(--brass)}
+.ai-grid{display:grid;grid-template-columns:1fr 1.05fr;gap:56px;align-items:start}
+.ai-points{display:grid;border-top:1px solid var(--dline)}
+.ai-pt{display:grid;grid-template-columns:48px 1fr;gap:18px;padding:24px 4px;border-bottom:1px solid var(--dline);transition:padding .4s var(--ease)}
+.ai-pt:hover{padding-left:12px}
+.ai-pt .ic{width:44px;height:44px;border-radius:50%;border:1px solid rgba(201,162,75,.5);color:var(--brass);display:grid;place-items:center}
+.ai-pt h3{font-size:19px}
+.ai-pt p{font-size:15.5px;color:var(--on-2);margin-top:4px}
+.roles-demo{border-radius:14px;background:var(--forest-2);border:1px solid var(--dline);padding:28px}
+.roles-demo h3{font-size:20px}
+.roles-demo > p{font-size:15px;color:var(--on-2);margin-top:6px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0 18px}
+.tab{font:600 14px var(--font);color:var(--on-2);background:transparent;border:1.5px solid var(--dline);padding:10px 15px;min-height:42px;border-radius:8px;cursor:pointer;transition:all .25s}
+.tab:hover{color:var(--on);border-color:rgba(245,241,232,.35)}
+.tab[aria-selected="true"]{background:var(--brass);color:var(--forest-3);border-color:var(--brass)}
+.prompts{display:grid;gap:10px}
+.prompt{display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:8px;background:rgba(245,241,232,.06);font-size:15.5px;animation:pop .45s var(--ease) both}
+.prompt:nth-child(2){animation-delay:.07s}.prompt:nth-child(3){animation-delay:.14s}
+.prompt svg{color:var(--brass);width:16px;height:16px;flex:none}
+.scope{margin-top:18px;font-size:13.5px;color:var(--on-2);display:flex;gap:8px;align-items:center}
+.scope svg{color:var(--mint);width:14px;height:14px}
+
+/* Portals: role index + detail panel */
+.portal-grid{display:grid;grid-template-columns:1fr 1.2fr;gap:40px;align-items:stretch}
+.role-list{display:grid;border-top:1.5px solid var(--text)}
+.role-btn{display:grid;grid-template-columns:1fr auto;align-items:center;gap:14px;text-align:left;background:transparent;border:0;border-bottom:1px solid var(--line);padding:20px 10px;cursor:pointer;font:inherit;color:var(--text);transition:background .3s,padding .4s var(--ease),color .3s}
+.role-btn b{display:block;font:700 20px var(--display);letter-spacing:normal}
+.role-btn small{display:block;font-size:14px;color:var(--muted)}
+.role-btn .arr{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--line);transition:all .3s}
+.role-btn .arr svg{width:14px;height:14px}
+.role-btn:hover{background:var(--card);padding-left:18px}
+.role-btn[aria-selected="true"]{background:var(--forest);color:var(--on);padding-left:18px;border-bottom-color:var(--forest)}
+.role-btn[aria-selected="true"] small{color:var(--on-2)}
+.role-btn[aria-selected="true"] .arr{background:var(--brass);border-color:var(--brass);color:var(--forest-3)}
+.role-panel{position:relative;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:40px;box-shadow:var(--shadow);min-width:0}
+.rp-tag{display:inline-block;font:600 13px var(--font);padding:5px 11px;border-radius:6px;background:var(--brass-soft);color:var(--brass-d)}
+.role-panel h3{font-size:clamp(28px,3vw,38px);margin:16px 0 12px;letter-spacing:normal}
+.rp-d{color:var(--text-2);font-size:17px;max-width:30em}
+.rp-list{list-style:none;padding:0;margin:28px 0 0;display:grid;grid-template-columns:1fr 1fr;gap:12px 24px}
+.rp-list li{display:flex;gap:10px;align-items:flex-start;font-size:15.5px}
+.rp-list svg{color:var(--forest);margin-top:4px;width:16px;height:16px;flex:none}
+.rp-ai{margin-top:30px;padding-top:20px;border-top:1px dashed var(--line);display:flex;gap:10px;align-items:center;font-size:14.5px;color:var(--text-2)}
+.rp-ai svg{color:var(--brass-d);width:16px;height:16px;flex:none}
+.fade{animation:pop .45s var(--ease) both}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+
+/* Feature index rows */
+.frows{border-top:1.5px solid var(--text)}
+.frow{display:grid;grid-template-columns:320px 1fr;gap:24px;align-items:start;padding:30px 12px;border-bottom:1px solid var(--line);transition:background .35s}
+.frow:hover{background:var(--card)}
+.frow > *{min-width:0}
+.frow h3{font-size:23px;display:flex;gap:12px;align-items:center;overflow-wrap:anywhere}
+.frow h3 svg{width:24px;height:24px;color:var(--forest);flex:none}
+.tagset{display:flex;flex-wrap:wrap;gap:8px}
+.tagset span{font-size:14.5px;padding:7px 12px;border-radius:6px;background:var(--paper);color:var(--text);transition:transform .3s var(--ease),background .3s}
+.frow:hover .tagset span{background:var(--paper-2)}
+.tagset span:hover{transform:translateY(-2px)}
+.tagset span.hot,.frow:hover .tagset span.hot{background:var(--forest);color:var(--on)}
+
+/* Plans: receipt */
+.plans{background:var(--forest);color:var(--on);overflow:hidden}
+.plans-grid{display:grid;grid-template-columns:1fr 1fr;gap:72px;align-items:center}
+.plans .sub{color:var(--on-2)}
+.plans .kicker{color:var(--brass)}
+.struck{display:flex;flex-wrap:wrap;gap:22px;margin-top:30px;font:700 24px var(--display);color:rgba(245,241,232,.4)}
+.struck s{text-decoration-thickness:2px;text-decoration-color:var(--brass)}
+.receipt-wrap{display:grid;justify-items:center}
+.receipt{position:relative;background:var(--card);color:var(--text);padding:40px 38px 44px;max-width:460px;width:100%;transform:rotate(1.5deg);filter:drop-shadow(0 30px 40px rgba(0,0,0,.45));
+  -webkit-mask:radial-gradient(10px at 50% 0,#0000 98%,#000) 50% 0/20px 51% repeat-x,radial-gradient(10px at 50% 100%,#0000 98%,#000) 50% 100%/20px 51% repeat-x;
+  mask:radial-gradient(10px at 50% 0,#0000 98%,#000) 50% 0/20px 51% repeat-x,radial-gradient(10px at 50% 100%,#0000 98%,#000) 50% 100%/20px 51% repeat-x}
+.rc-h{text-align:center;padding-bottom:18px;border-bottom:1.5px dashed var(--line)}
+.rc-h b{font:700 26px var(--display);letter-spacing:normal}
+.rc-h small{display:block;font:500 13px var(--font);color:var(--muted);margin-top:4px}
+.rc-rows{list-style:none;margin:18px 0;padding:0;display:grid;gap:9px;font:14px var(--mono)}
+.rc-rows li{display:flex;align-items:baseline;gap:8px}
+.rc-rows li::after{content:"";order:1;flex:1;border-bottom:1.5px dotted var(--line)}
+.rc-rows li span:last-child{order:2;color:var(--forest);font-weight:500}
+.rc-tot{border-top:1.5px dashed var(--line);padding-top:16px;display:grid;gap:8px;font:500 15px var(--mono)}
+.rc-tot div{display:flex;justify-content:space-between;align-items:baseline}
+.rc-tot b{font-size:20px;color:var(--forest)}
+.stamp{position:absolute;right:92px;bottom:62px;font:700 17px var(--display);letter-spacing:.06em;color:var(--brass-d);border:3px solid var(--brass);padding:8px 14px;border-radius:10px;transform:rotate(-12deg);opacity:.9;background:rgba(255,253,248,.85)}
+
+/* Branding: brand kit board */
+.kit{--acc:#0F3D2E;display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:16px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:14px;min-width:0;padding:26px;display:grid;gap:14px;align-content:start;box-shadow:var(--shadow)}
+.tile .lbl{font:600 14px var(--font);color:var(--muted)}
+.t-logo{grid-row:span 2;background:var(--acc);color:#fff;border-color:transparent;align-content:space-between;transition:background .6s var(--ease);min-height:340px}
+.t-logo .lbl{color:rgba(255,255,255,.7)}
+.crest{width:92px;height:92px;border-radius:18px;background:rgba(255,255,255,.14);border:1.5px solid rgba(255,255,255,.35);display:grid;place-items:center}
+.t-logo b{display:block;font:700 34px/1.05 var(--display);letter-spacing:normal}
+.t-logo small{font-size:15px;opacity:.85}
+.sws{display:flex;gap:10px;flex-wrap:wrap}
+.sw{width:44px;height:44px;border-radius:8px;background:var(--c);border:3px solid var(--card);box-shadow:0 0 0 1px var(--line);cursor:pointer;transition:transform .3s var(--ease),box-shadow .3s}
+.sw:hover{transform:translateY(-3px)}
+.sw[aria-pressed="true"]{box-shadow:0 0 0 2.5px var(--c)}
+.url{font:500 15px var(--mono);padding:14px 16px;border-radius:8px;background:var(--paper);word-break:break-all}
+.url b{color:var(--acc);transition:color .6s}
+.pill-acc{display:inline-flex;align-items:center;gap:10px;justify-self:start;background:var(--acc);color:#fff;padding:12px 18px;border-radius:8px;font-weight:600;transition:background .6s}
+.pill-acc svg{width:16px;height:16px}
+.camps{display:flex;gap:8px;flex-wrap:wrap}
+.camps span{font:500 13px var(--mono);padding:8px 12px;border-radius:6px;border:1.5px solid var(--acc);color:var(--acc);transition:all .6s}
+.tile p{font-size:15px;color:var(--text-2)}
+
+/* Comparison */
+.cmp{border-top:1.5px solid var(--text)}
+.cmp-row{display:grid;grid-template-columns:220px 1fr 1fr;border-bottom:1px solid var(--line)}
+.cmp-row > span{padding:20px 22px;font-size:16px;color:var(--text-2)}
+.cmp-row > span[role="rowheader"]{font:700 17px var(--display);color:var(--text);padding-left:6px}
+.cmp-row > span.us{background:var(--paper);color:var(--text);font-weight:500;display:flex;gap:10px;align-items:flex-start}
+.cmp-row > span.us svg{color:var(--brass-d);margin-top:4px;width:16px;height:16px;flex:none}
+.cmp-h > span{font:600 14px var(--font)!important;color:var(--muted)!important}
+.cmp-h > span.us{color:var(--brass-d)!important}
+
+/* Campus */
+.campus-grid{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center}
+.tree{position:relative;display:grid;gap:14px}
+.tree::before{content:"";position:absolute;left:28px;top:56px;bottom:32px;width:1.5px;background:rgba(201,162,75,.5)}
+.node{position:relative;border:1px solid var(--dline);background:rgba(245,241,232,.05);border-radius:10px;padding:18px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.node b{font-family:var(--display);font-size:17px}
+.node code{font:13px var(--mono);color:var(--brass)}
+.node.child{margin-left:52px}
+.node.child::before{content:"";position:absolute;left:-24px;top:50%;width:24px;height:1.5px;background:rgba(201,162,75,.5)}
+.pulse{width:8px;height:8px;border-radius:50%;background:var(--mint);animation:pulse 2.4s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(143,217,182,.6)}70%{box-shadow:0 0 0 10px rgba(143,217,182,0)}100%{box-shadow:0 0 0 0 rgba(143,217,182,0)}}
+.guard{display:grid;gap:28px}
+.guard > div{display:grid;grid-template-columns:46px 1fr;gap:16px}
+.guard .ic{width:46px;height:46px;border-radius:50%;border:1px solid rgba(201,162,75,.5);color:var(--brass);display:grid;place-items:center}
+.guard h3{font-size:19px}
+.guard p{font-size:15.5px;color:var(--on-2);margin-top:4px}
+
+/* Easy */
+.easy-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1.5px solid var(--text)}
+.easy-grid > div{padding:32px 28px 32px 0;border-bottom:1px solid var(--line);display:grid;gap:10px;align-content:start}
+.easy-grid > div:not(:nth-child(3n+1)){padding-left:28px;border-left:1px solid var(--line)}
+.easy-grid svg{width:26px;height:26px;color:var(--brass-d)}
+.easy-grid h3{font-size:21px}
+.easy-grid p{color:var(--text-2);font-size:15.5px}
+
+/* Steps: timeline */
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;position:relative}
+.steps::before{content:"";position:absolute;left:0;right:0;top:27px;height:1.5px;background:repeating-linear-gradient(90deg,var(--brass) 0 8px,transparent 8px 16px)}
+.step{position:relative;display:grid;gap:10px}
+.step .dotn{width:56px;height:56px;border-radius:50%;background:var(--forest);color:var(--brass);display:grid;place-items:center;font:700 18px var(--font);border:5px solid var(--paper)}
+.step h3{font-size:22px;margin-top:8px}
+.step p{color:var(--text-2)}
+
+/* FAQ: sticky side + numbered accordion */
+.faq-grid{display:grid;grid-template-columns:1fr 1.7fr;gap:72px;align-items:start}
+.faq-side{position:sticky;top:110px}
+.faq-side .sub{font-size:17px}
+.faq-side .btn{margin-top:28px}
+.faq{border-top:1.5px solid var(--text)}
+details{border-bottom:1px solid var(--line)}
+summary{cursor:pointer;list-style:none;display:grid;grid-template-columns:1fr 30px;gap:12px;align-items:center;padding:24px 4px;font:700 19px var(--display);letter-spacing:normal;transition:color .25s}
+summary::-webkit-details-marker{display:none}
+summary:hover{color:var(--forest)}
+.x{position:relative;width:30px;height:30px;border-radius:50%;border:1px solid var(--line);transition:background .3s,border-color .3s}
+.x::before,.x::after{content:"";position:absolute;left:8px;right:8px;top:13.5px;height:1.5px;background:var(--text);transition:transform .35s var(--ease)}
+.x::after{transform:rotate(90deg)}
+details[open] .x{background:var(--forest);border-color:var(--forest)}
+details[open] .x::before,details[open] .x::after{background:var(--brass)}
+details[open] .x::after{transform:rotate(0)}
+details[open] summary{color:var(--forest)}
+details p{padding:0 44px 26px 4px;color:var(--text-2);font-size:16px;max-width:40em}
+
+/* CTA */
+.cta{padding:124px 0}
+.cta-box{position:relative;overflow:hidden;background:var(--forest);color:var(--on);border-radius:16px;padding:64px;display:grid;grid-template-columns:1.25fr 1fr;gap:48px;align-items:center}
+.cta-box canvas{position:absolute;inset:0;width:100%;height:100%;opacity:.55}
+.cta-box > *{position:relative;min-width:0}
+.cta-box h2{font-size:clamp(32px,3.8vw,48px);font-weight:700;letter-spacing:normal}
+.cta-box > div > p{margin-top:16px;color:var(--on-2);font-size:18px}
+.checks{list-style:none;padding:0;margin:28px 0 0;display:grid;grid-template-columns:1fr 1fr;gap:12px 24px;font-size:15.5px;font-weight:500}
+.checks li{display:flex;align-items:center;gap:10px}
+.checks svg{color:var(--brass);width:16px;height:16px;flex:none}
+.contact{background:var(--card);color:var(--text);border-radius:12px;padding:28px;display:grid;gap:12px;box-shadow:var(--shadow-lg)}
+.contact h3{font-size:21px;margin-bottom:4px}
+.contact a.line{display:flex;align-items:center;gap:14px;text-decoration:none;padding:14px 16px;border:1px solid var(--line);border-radius:10px;transition:border-color .25s,transform .3s var(--ease);min-width:0}
+.contact a.line:hover{border-color:var(--brass);transform:translateX(3px)}
+.contact b{overflow-wrap:anywhere}
+.contact .ic{width:42px;height:42px;border-radius:50%;background:var(--paper-2);color:var(--forest);display:grid;place-items:center}
+.contact small{display:block;color:var(--muted);font-size:12.5px}
+.contact b{font-size:16px}
+footer{padding:36px 0;font-size:14px;color:var(--muted);border-top:1px solid var(--line)}
+footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
+
+.wa-float{position:fixed;right:max(18px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));z-index:40;border-radius:999px;box-shadow:0 12px 30px -10px rgba(10,43,32,.6);transition:opacity .25s,transform .25s,background .2s}
+.js .wa-float:not(.show){opacity:0;transform:translateY(12px);pointer-events:none}
+.wa-float::after{content:"";position:absolute;inset:0;border-radius:inherit;border:2px solid var(--wa);animation:ring 2.6s var(--ease) infinite;pointer-events:none}
+@keyframes ring{from{opacity:.7;transform:scale(1)}to{opacity:0;transform:scale(1.2)}}
+
+/* Scroll reveal: readable at rest, motion only polishes. */
+.js .reveal{opacity:.25;transform:translateY(26px);transition:opacity .9s var(--ease),transform .9s var(--ease)}
+.js .reveal.in{opacity:1;transform:none}
+.js .stagger > *{opacity:.25;transform:translateY(20px);transition:opacity .8s var(--ease),transform .8s var(--ease)}
+.js .stagger.in > *{opacity:1;transform:none}
+.js .stagger.in > *:nth-child(2){transition-delay:.06s}.js .stagger.in > *:nth-child(3){transition-delay:.12s}
+.js .stagger.in > *:nth-child(4){transition-delay:.18s}.js .stagger.in > *:nth-child(5){transition-delay:.24s}
+.js .stagger.in > *:nth-child(6){transition-delay:.3s}.js .stagger.in > *:nth-child(7){transition-delay:.36s}
+
+/* Extra motion */
+.progress{position:fixed;left:0;top:0;height:3px;width:100%;background:linear-gradient(90deg,var(--brass),#E9CF8C);transform-origin:left;transform:scaleX(0);z-index:60}
+.split .w{display:inline-block;overflow:hidden;vertical-align:top;padding-bottom:.1em;margin-bottom:-.1em}
+.split .w > span{display:inline-block;transform:translateY(105%);transition:transform .9s var(--ease)}
+.split.go .w > span{transform:none}
+.js .browser.reveal{transform:perspective(1600px) rotateX(16deg) translateY(40px) scale(.94);transform-origin:50% 0;transition:transform 1.2s var(--ease),opacity 1s var(--ease)}
+.js .browser.reveal.in{transform:none}
+.js .receipt-wrap .stamp{transform:rotate(-12deg) scale(2.2);opacity:0;transition:transform .5s var(--ease) .5s,opacity .3s .5s}
+.js .receipt-wrap.in .stamp{transform:rotate(-12deg) scale(1);opacity:.9}
+.js .receipt-wrap .rc-rows li{opacity:0;transform:translateX(-10px);transition:opacity .4s,transform .4s var(--ease)}
+.js .receipt-wrap.in .rc-rows li{opacity:1;transform:none}
+.js .receipt-wrap.in .rc-rows li:nth-child(1){transition-delay:0.23s}.js .receipt-wrap.in .rc-rows li:nth-child(2){transition-delay:0.31s}.js .receipt-wrap.in .rc-rows li:nth-child(3){transition-delay:0.39s}.js .receipt-wrap.in .rc-rows li:nth-child(4){transition-delay:0.47s}.js .receipt-wrap.in .rc-rows li:nth-child(5){transition-delay:0.55s}.js .receipt-wrap.in .rc-rows li:nth-child(6){transition-delay:0.63s}.js .receipt-wrap.in .rc-rows li:nth-child(7){transition-delay:0.71s}.js .receipt-wrap.in .rc-rows li:nth-child(8){transition-delay:0.79s}
+.js .frows .tagset span{opacity:0;transform:scale(.85)}
+.js .frows.in .tagset span{opacity:1;transform:none;transition:opacity .5s,transform .5s var(--ease),background .3s}
+.js .frows.in .tagset span:nth-child(1){transition-delay:0.31s}.js .frows.in .tagset span:nth-child(2){transition-delay:0.37s}.js .frows.in .tagset span:nth-child(3){transition-delay:0.43s}.js .frows.in .tagset span:nth-child(4){transition-delay:0.49s}.js .frows.in .tagset span:nth-child(5){transition-delay:0.55s}.js .frows.in .tagset span:nth-child(6){transition-delay:0.61s}
+.tilt{transform-style:preserve-3d;will-change:transform;transition:transform .5s var(--ease),box-shadow .4s}
+.float{animation:float 6s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-10px)}}
+
+/* Live demo screens */
+.stage{perspective:2400px;perspective-origin:50% 20%;position:relative;padding-bottom:30px}
+.browser.three{transform:rotateX(9deg) rotateY(-11deg) rotateZ(.6deg);transform-style:preserve-3d;transition:transform .9s var(--ease),box-shadow .9s var(--ease);box-shadow:40px 60px 90px -30px rgba(0,0,0,.75),0 0 0 1px rgba(245,241,232,.15)}
+.browser.three:hover{box-shadow:10px 30px 80px -30px rgba(0,0,0,.7),0 0 0 1px rgba(201,162,75,.5)}
+.floor{position:absolute;left:8%;right:8%;bottom:0;height:60px;background:radial-gradient(closest-side,rgba(201,162,75,.28),transparent);filter:blur(8px);transform:rotateX(70deg)}
+.shots{position:relative;aspect-ratio:1280/800;background:#F5F6F8;overflow:hidden}
+.pshot{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top left;opacity:0;transform:scale(1.015);transition:opacity .45s var(--ease),transform .6s var(--ease)}
+.pshot.on{opacity:1;transform:none}
+.hots{position:absolute;inset:0;pointer-events:none}
+.hots .hot{position:absolute;left:.78%;width:17.8%;height:5.25%;border:0;border-radius:6px;background:transparent;cursor:pointer;pointer-events:auto;transition:background .2s,box-shadow .2s}
+.hots .hot:hover{background:rgba(201,162,75,.16);box-shadow:inset 0 0 0 1.5px rgba(201,162,75,.8)}
+.hots .hot:focus-visible{outline:3px solid var(--brass);outline-offset:1px}
+.hint{position:absolute;left:19.5%;top:26%;display:inline-flex;align-items:center;gap:8px;font:600 13px var(--font);color:var(--forest-3);background:var(--brass);padding:8px 14px;border-radius:6px;box-shadow:0 10px 24px -8px rgba(0,0,0,.4);animation:nudge 1.6s ease-in-out infinite;pointer-events:none;transition:opacity .3s}
+@keyframes nudge{50%{transform:translateX(-8px)}}
+.hint::before{content:"";width:0;height:0;border:6px solid transparent;border-right-color:var(--brass);margin-left:-22px;margin-right:4px}
+.hint.gone{opacity:0}
+
+@media (max-width:1100px){
+  .hero .wrap{gap:48px}
+  .frow{grid-template-columns:260px 1fr}
+}
+@media (max-width:1000px){
+  .hero .wrap,.ai-grid,.campus-grid,.cta-box,.plans-grid,.portal-grid,.stats-grid,.faq-grid{grid-template-columns:1fr}
+  .hero .wrap{gap:56px}
+  .sga-wrap{justify-self:center;width:100%;max-width:420px;position:static}
+  .ai-grid{grid-template-columns:minmax(0,1fr)}
+  .ai-grid > *{min-width:0}
+  .faq-side{position:static}
+  .faq-grid,.stats-grid,.plans-grid{gap:48px}
+  .kit{grid-template-columns:1fr 1fr}
+  .t-logo{grid-row:auto;grid-column:span 2;min-height:0}
+  .frow{grid-template-columns:1fr;gap:16px}
+  .easy-grid{grid-template-columns:1fr 1fr}
+  .easy-grid > div{padding:28px 20px!important;border-left:0!important}
+  .nav-links{display:none}
+  .menu-btn{display:grid}
+  .mnav{position:absolute;left:0;right:0;top:100%;background:var(--forest-3);border-bottom:1px solid var(--dline);padding:8px 0 16px;box-shadow:0 24px 40px -20px rgba(0,0,0,.6)}
+  .mnav.open{display:block}
+  .nav .mnav .wrap{display:block;height:auto}
+  .mnav a{display:block;padding:14px 0;color:var(--on);text-decoration:none;font-weight:600;font-size:17px;border-bottom:1px solid var(--dline)}
+  .mnav a:last-child{border-bottom:0}
+  .nav.menu-open{background:var(--forest-3)}
+  .hero{padding:120px 0 80px}
+  .hero::after{background:linear-gradient(180deg,var(--forest) 45%,rgba(15,61,46,.7))}
+  .role-list{border-top-width:1px}
+  .cta{padding:96px 0}
+  .stamp{position:static;display:inline-block;margin-top:22px;font-size:15px;transform:rotate(-4deg)}
+}
+@media (max-width:640px){
+  .wrap{padding:0 18px}
+  section,.cta{padding:72px 0}
+  .stats{padding:64px 0}
+  .sec-head{margin-bottom:36px}
+  .h2{font-size:clamp(27px,7.4vw,34px)}
+  .sub{font-size:17px}
+  .lede{font-size:17px}
+  .hero{padding:104px 0 64px}
+  .hero-cta .btn{flex:1 1 100%}
+  .plus b{font-size:42px}
+  .plus > div{padding:22px 14px}
+  .ring{display:none}
+  .browser.three{transform:rotateX(6deg) rotateY(-4deg)}
+  .rp-list,.checks{grid-template-columns:1fr}
+  .role-panel{padding:24px 20px}
+  .role-btn{padding:16px 8px}
+  .roles-demo{padding:22px 18px}
+  .kit,.easy-grid,.steps{grid-template-columns:1fr}
+  .easy-grid > div{padding:24px 4px!important}
+  .t-logo{grid-column:auto}
+  .steps{gap:32px}
+  .steps::before{display:none}
+  .frow{padding:24px 4px}
+  .frow h3{font-size:21px}
+  .cmp-row{grid-template-columns:1fr}
+  .cmp-row > span{padding:12px 6px}
+  .cmp-row > span[role="rowheader"]{padding-top:20px}
+  .cmp-h{display:none}
+  .cmp-row > span[role="cell"]:not(.us)::before{content:"Typical: ";font-weight:600}
+  .cmp-row > span.us{padding:12px 12px;margin-bottom:16px;border-radius:8px}
+  .cta-box{padding:32px 20px;gap:32px}
+  .contact{padding:20px}
+  .node.child{margin-left:36px}
+  .node code{display:none}
+  .wa-float .lbl-wa{display:none}
+  .wa-float{width:54px;height:54px;min-height:0;padding:0}
+  .nav .wrap{height:64px}
+  .brand{font-size:20px}
+  summary{font-size:17px;padding:20px 2px}
+  details p{padding:0 8px 22px 2px}
+  .receipt{padding:34px 20px 40px;transform:rotate(.8deg)}
+  .struck{font-size:20px;gap:16px}
+  .tries{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;margin-left:-18px;margin-right:-18px;padding:0 18px 6px;scroll-snap-type:x proximity;scroll-padding-inline:18px;-webkit-overflow-scrolling:touch}
+  .tries button{scroll-snap-align:start}
+  .hint{display:none}
+  .b-bar{padding:10px 12px;gap:10px}
+  .b-bar .dots{display:none}
+  footer{padding-bottom:96px}
+}
+@media (max-width:380px){
+  .nav .btn-sm{padding:9px 11px;font-size:13.5px}
+  .nav .btn-sm .chip{display:none}
+  .b-tag{display:none}
+  .plus{grid-template-columns:1fr}
+  .plus > div:nth-child(odd){border-right:0}
+  .plus > div:not(:last-child){border-bottom:1.5px solid var(--line)}
+}
+@media (min-width:1600px){
+  .wrap{max-width:1280px}
+}
+@media (pointer:coarse){
+  .sga-chip{padding:9px 12px;font-size:12.5px}
+  .sga-ib{width:40px;height:40px}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .js .reveal,.js .stagger > *{opacity:1;transform:none}
+  .progress{display:none}.split .w > span{transform:none}.js .frows .tagset span,.js .receipt-wrap .rc-rows li{opacity:1;transform:none}
+  .js .browser.reveal,.browser.three{transform:none}
+  .js .receipt-wrap .stamp{opacity:.9;transform:rotate(-12deg)}
+}
+</style>
+</head>
+<body>
+<div class="progress" id="progress" aria-hidden="true"></div>
+<script>document.documentElement.classList.add('js')</script>
+
+<svg class="sprite" aria-hidden="true">
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/></g></symbol>
+  <symbol id="i-wa" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-13.5 7.8L3 21l1.2-4.4A9 9 0 1 1 21 12z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></g></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></g></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><path d="M9 12l2 2 4-4"/></g></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></g></symbol>
+  <symbol id="i-video" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></g></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></g></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></g></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></g></symbol>
+  <symbol id="i-att" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></g></symbol>
+  <symbol id="i-exam" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></g></symbol>
+  <symbol id="i-fee" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></g></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 19V5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2zM8 7h6M8 11h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+
+<header class="nav" id="nav">
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="Ilmchain home">
+      <span class="mark"><svg width="34" height="34" viewBox="0 0 64 64" fill="none" aria-hidden="true"><path d="M47 17 A21 21 0 1 0 47 47" fill="none" stroke="#F5F1E8" stroke-width="7" stroke-linecap="round"/><path d="M32 29 V45" stroke="#C9A24B" stroke-width="7" stroke-linecap="round"/><circle cx="32" cy="19.5" r="4.5" fill="#C9A24B"/></svg></span>
+      Ilmchain
+    </a>
+    <nav class="nav-links" aria-label="Sections">
+      <a href="#live">Demo</a>
+      <a href="#ai">SkolBuddy</a>
+      <a href="#portals">Portals</a>
+      <a href="#features">Features</a>
+      <a href="#no-plans">Pricing</a>
+      <a href="#branding">Branding</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+    <div class="nav-r">
+      <a class="btn btn-brass btn-sm" href="#demo">Book a demo<span class="chip"><svg><use href="#i-arrow"/></svg></span></a>
+      <button type="button" class="menu-btn" id="menuBtn" aria-expanded="false" aria-controls="mnav" aria-label="Menu"><svg class="m-open"><use href="#i-menu"/></svg><svg class="m-close"><use href="#i-x"/></svg></button>
+    </div>
+  </div>
+  <nav class="mnav" id="mnav" aria-label="Sections">
+    <div class="wrap">
+      <a href="#live">Demo</a>
+      <a href="#ai">SkolBuddy</a>
+      <a href="#portals">Portals</a>
+      <a href="#features">Features</a>
+      <a href="#no-plans">Pricing</a>
+      <a href="#branding">Branding</a>
+      <a href="#faq">FAQ</a>
+    </div>
+  </nav>
+</header>
+
+<main id="top">
+<section class="hero">
+  <canvas id="iso" aria-hidden="true"></canvas>
+  <div class="wrap">
+    <div>
+      <span class="eyebrow rise">School management software</span>
+      <h1 class="rise d1">Fees, attendance and results for your whole school, <span class="hl">in one place.</span></h1>
+      <p class="lede rise d2">Ilmchain handles fee challans, daily attendance, the homework diary and exams for single schools and campus groups. Parents get results as soon as teachers enter marks. SkolBuddy, the built-in assistant, answers questions using only the records your role can see.</p>
+      <div class="hero-cta rise d3">
+        <a class="btn btn-brass" href="#demo">Start free trial<span class="chip"><svg><use href="#i-arrow"/></svg></span></a>
+        <a class="btn btn-ghost" href="#live">See the demo<span class="chip"><svg><use href="#i-arrow"/></svg></span></a>
+      </div>
+      <div class="hero-meta rise d4">
+        <span><svg><use href="#i-check"/></svg>Every feature included</span>
+        <span><svg><use href="#i-check"/></svg>15-day free trial</span>
+        <span><svg><use href="#i-check"/></svg>No installation</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="marquee" aria-label="Modules">
+  <div class="track">
+    <span>Fees &amp; Challans</span><span>Collections &amp; Receipts</span><span>Defaulters</span><span>Attendance</span><span>Online Classes</span><span>Daily Diary</span><span>Exams &amp; Result Cards</span><span>Parent Meetings</span><span>Complaints &amp; Feedback</span><span>Expenses &amp; Reports</span><span>SkolBuddy</span>
+    <span aria-hidden="true">Fees &amp; Challans</span><span aria-hidden="true">Collections &amp; Receipts</span><span aria-hidden="true">Defaulters</span><span aria-hidden="true">Attendance</span><span aria-hidden="true">Online Classes</span><span aria-hidden="true">Daily Diary</span><span aria-hidden="true">Exams &amp; Result Cards</span><span aria-hidden="true">Parent Meetings</span><span aria-hidden="true">Complaints &amp; Feedback</span><span aria-hidden="true">Expenses &amp; Reports</span><span aria-hidden="true">SkolBuddy</span>
+  </div>
+</div>
+
+<div class="stats">
+  <div class="wrap stats-grid">
+    <div class="reveal">
+      <p class="stats-say">Built to replace registers, spreadsheets and <em>a dozen WhatsApp groups.</em></p>
+      <p>One system for the office, the classroom and home. It runs in the browser, so there is nothing to install.</p>
+    </div>
+    <div class="plus stagger">
+      <div><b class="num"><span data-count="5">5</span><small>portals</small></b><span>Principal, admin, accountant, teacher and parent</span></div>
+      <div><b class="num"><span data-count="10">10</span><small>modules</small></b><span>From admissions to result cards</span></div>
+      <div><b class="num"><span data-count="15">15</span><small>days</small></b><span>Free trial with full access</span>
+        <svg class="ring" viewBox="0 0 46 46" aria-hidden="true"><circle class="bg" cx="23" cy="23" r="20"/><circle class="fg" cx="23" cy="23" r="20"/></svg></div>
+      <div><b class="num"><span data-count="1">1</span><small>login</small></b><span>For a family, however many children</span></div>
+    </div>
+  </div>
+</div>
+
+<section id="live" class="live">
+  <div class="wrap">
+    <div class="sec-head center reveal">
+      <div class="kicker">Live demo</div>
+      <h2 class="h2">Click through the Principal portal.</h2>
+      <p class="sub">These are real screens from the Executive Principal workspace, filled with sample data. Pick a page below, or use the menu inside the screen.</p>
+    </div>
+    <div class="stage reveal" id="stage">
+      <div class="browser three" id="browser3d">
+        <div class="b-bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="b-url" id="bUrl">ilmchain.com/beacons</span><span class="b-tag">Sample data</span></div>
+        <div class="shots" id="shots" hidden><img class="pshot on" data-p="overview" src="assets/portal-overview.png?v=ilmchain2" alt="Ilmchain Executive Principal, Overview page, sample data" ><img class="pshot" data-p="campus-selector" src="assets/portal-campus-selector.png?v=ilmchain2" alt="Ilmchain Executive Principal, Campus Selector page, sample data" loading="lazy"><img class="pshot" data-p="staff-directory" src="assets/portal-staff-directory.png?v=ilmchain2" alt="Ilmchain Executive Principal, Staff Directory page, sample data" loading="lazy"><img class="pshot" data-p="fees-and-expenses" src="assets/portal-fees-and-expenses.png?v=ilmchain2" alt="Ilmchain Executive Principal, Fees And Expenses page, sample data" loading="lazy"><img class="pshot" data-p="attendance-and-issues" src="assets/portal-attendance-and-issues.png?v=ilmchain2" alt="Ilmchain Executive Principal, Attendance And Issues page, sample data" loading="lazy"><img class="pshot" data-p="complaints-and-feedback" src="assets/portal-complaints-and-feedback.png?v=ilmchain2" alt="Ilmchain Executive Principal, Complaints And Feedback page, sample data" loading="lazy"><img class="pshot" data-p="announcements" src="assets/portal-announcements.png?v=ilmchain2" alt="Ilmchain Executive Principal, Announcements page, sample data" loading="lazy"><img class="pshot" data-p="how-to-use" src="assets/portal-how-to-use.png?v=ilmchain2" alt="Ilmchain Executive Principal, How To Use page, sample data" loading="lazy"><div class="hots" role="group" aria-label="Principal portal menu"><button type="button" class="hot on" data-p="overview" style="top:24.594%" aria-label="Open Overview" aria-pressed="true"></button><button type="button" class="hot" data-p="campus-selector" style="top:30.219%" aria-label="Open Campus Selector" aria-pressed="false"></button><button type="button" class="hot" data-p="staff-directory" style="top:35.844%" aria-label="Open Staff Directory" aria-pressed="false"></button><button type="button" class="hot" data-p="fees-and-expenses" style="top:41.469%" aria-label="Open Fees And Expenses" aria-pressed="false"></button><button type="button" class="hot" data-p="attendance-and-issues" style="top:47.094%" aria-label="Open Attendance And Issues" aria-pressed="false"></button><button type="button" class="hot" data-p="complaints-and-feedback" style="top:52.719%" aria-label="Open Complaints And Feedback" aria-pressed="false"></button><button type="button" class="hot" data-p="announcements" style="top:58.344%" aria-label="Open Announcements" aria-pressed="false"></button><button type="button" class="hot" data-p="how-to-use" style="top:63.969%" aria-label="Open How To Use" aria-pressed="false"></button></div><span class="hint" id="hint">Try the menu</span></div>
+      </div>
+      <div class="floor" aria-hidden="true"></div>
+    </div>
+    <div class="tries" id="tries" role="group" aria-label="Portal pages">
+      <button type="button" data-p="overview" aria-pressed="true">Overview</button>
+      <button type="button" data-p="campus-selector" aria-pressed="false">Campus Selector</button>
+      <button type="button" data-p="staff-directory" aria-pressed="false">Staff Directory</button>
+      <button type="button" data-p="fees-and-expenses" aria-pressed="false">Fees And Expenses</button>
+      <button type="button" data-p="attendance-and-issues" aria-pressed="false">Attendance And Issues</button>
+      <button type="button" data-p="complaints-and-feedback" aria-pressed="false">Complaints And Feedback</button>
+      <button type="button" data-p="announcements" aria-pressed="false">Announcements</button>
+      <button type="button" data-p="how-to-use" aria-pressed="false">How To Use</button>
+    </div>
+  </div>
+</section>
+
+<section id="ai" class="ai">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="kicker">SkolBuddy assistant</div>
+      <h2 class="h2">Ask a question, get the answer from your own records.</h2>
+      <p class="sub">Type a question the way you would ask a colleague. SkolBuddy finds the answer, or does the task, within the permissions of your role and campus.</p>
+    </div>
+    <div class="ai-grid">
+      <div class="ai-left">
+      <div class="ai-points stagger">
+        <div class="ai-pt"><span class="ic"><svg class="i"><use href="#i-chat"/></svg></span><span><h3>Ask in plain language</h3><p>No menus to learn. Type "show today's absentees" or "what is my child's fee balance?"</p></span></div>
+        <div class="ai-pt"><span class="ic"><svg class="i"><use href="#i-bolt"/></svg></span><span><h3>Gets work done</h3><p>Lists defaulters, adds monthly activity charges, drafts a homework diary or compares campuses.</p></span></div>
+        <div class="ai-pt"><span class="ic"><svg class="i"><use href="#i-shield"/></svg></span><span><h3>Private by design</h3><p>A parent only sees their own children. A teacher never sees fee data. No answer crosses a role or campus.</p></span></div>
+        <div class="ai-pt"><span class="ic"><svg class="i"><use href="#i-pen"/></svg></span><span><h3>Named after your school</h3><p>Rename the assistant for your school, and switch it on or off whenever you like.</p></span></div>
+      </div>
+      <div class="roles-demo reveal">
+        <h3>What each role can ask</h3>
+        <p>Pick a role to see the kind of questions SkolBuddy handles for it.</p>
+        <div class="tabs" role="tablist" aria-label="Roles" id="tabs">
+          <button class="tab" role="tab" id="tab-group" aria-selected="true" data-role="group">Principal</button>
+          <button class="tab" role="tab" id="tab-admin" aria-selected="false" data-role="admin">School Admin</button>
+          <button class="tab" role="tab" id="tab-accountant" aria-selected="false" data-role="accountant">Accountant</button>
+          <button class="tab" role="tab" id="tab-teacher" aria-selected="false" data-role="teacher">Teacher</button>
+          <button class="tab" role="tab" id="tab-parent" aria-selected="false" data-role="parent">Parent</button>
+        </div>
+        <div class="prompts" id="prompts" role="tabpanel" aria-live="polite">
+          <div class="prompt"><svg><use href="#i-star"/></svg>Compare all three campuses</div>
+          <div class="prompt"><svg><use href="#i-star"/></svg>Show fee collection across the network</div>
+          <div class="prompt"><svg><use href="#i-star"/></svg>Open parent complaints</div>
+        </div>
+        <p class="scope"><svg><use href="#i-check"/></svg><span id="scopeTx">Sees every campus in the group, read-only.</span></p>
+      </div>
+      </div>
+      <div class="sga-wrap reveal"><div class="float">
+        <aside class="sga" id="sga" aria-label="SkolBuddy role-scoped AI assistant, example">
+          <div class="sga-h">
+            <div class="sga-who">
+              <span class="sga-av"><svg width="28" height="28" viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M20 4L30 8.5L20 13L10 8.5L20 4Z" fill="var(--bot-gold)" stroke="var(--bot-amber)" stroke-width="1.1" stroke-linejoin="round"/><path d="M29 9V14" stroke="var(--bot-gold)" stroke-width="1.5" stroke-linecap="round"/><circle cx="29" cy="14.5" r="1.4" fill="var(--bot-gold)"/><rect x="7" y="13" width="26" height="21" rx="9" fill="var(--surface)" fill-opacity="0.16" stroke="var(--surface)" stroke-width="1.75"/><rect x="11" y="17.5" width="18" height="10" rx="5" fill="var(--text)"/><circle class="sga-eye" cx="16.5" cy="22.5" r="2.1" fill="var(--bot-accent)"/><circle class="sga-eye" cx="23.5" cy="22.5" r="2.1" fill="var(--bot-accent)"/><path d="M16.5 30.2C17.6 31.3 22.4 31.3 23.5 30.2" stroke="var(--bot-gold)" stroke-width="1.6" stroke-linecap="round"/></svg><span class="sga-dot"></span></span>
+              <div class="sga-min">
+                <div class="sga-row"><span class="sga-name">SkolBuddy</span><span class="sga-online">Online</span></div>
+                <div class="sga-scope" id="sgaScope">Scoped to Accountant Only</div>
+              </div>
+            </div>
+            <div class="sga-acts">
+              <button type="button" class="sga-ib" id="sgaReset" aria-label="Reset chat"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button>
+              <button type="button" class="sga-ib" id="sgaNext" aria-label="Show another role"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+            </div>
+          </div>
+          <div class="sga-msgs" id="sgaMsgs">
+            <div class="sga-m bot"><div class="sga-b">Hi Imran! I'm SkolBuddy, your Accountant Assistant. Ask me to search records or jump straight to any task inside your role.</div></div>
+            <div class="sga-m user"><div class="sga-b">Who are the overdue defaulters?</div></div>
+            <div class="sga-m bot"><div class="sga-b"><div>3 students at Campus 1 are overdue for December.</div><ul class="sga-ul"><li>• Grade 7 · PKR 18,500 overdue</li><li>• Grade 8 · PKR 12,000 overdue</li><li>• Grade 9 · PKR 9,500 overdue</li></ul><div class="sga-links"><span class="sga-link">Open Defaulters List<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span></div></div></div>
+          </div>
+          <div class="sga-qp" id="sgaQp">
+            <button type="button" class="sga-chip">Show unpaid December fee vouchers</button><button type="button" class="sga-chip">Who are the overdue defaulters?</button><button type="button" class="sga-chip">How do I add Sports Week charges?</button>
+          </div>
+          <form class="sga-f" id="sgaForm">
+            <input id="sga-input" type="text" placeholder="Ask SkolBuddy (Accountant)…" autocomplete="off">
+            <button type="submit" class="sga-send" aria-label="Send message"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg></button>
+          </form>
+        </aside>
+        </div>
+        <p class="sga-note"><svg><use href="#i-lock"/></svg>Sample conversation. Tap a suggestion to try it.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="portals">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="kicker">Portals</div>
+      <h2 class="h2">Each person gets a workspace for their own job.</h2>
+      <p class="sub">Each person signs in with their own email and lands on their own dashboard. Pick a role to see what it gets.</p>
+    </div>
+    <div class="portal-grid">
+      <div class="role-list" role="tablist" aria-label="Portals" id="roleList">
+        <button class="role-btn" role="tab" id="r-group" aria-selected="true" aria-controls="rolePanel" data-k="group"><span><b>Executive Principal</b><small>The whole group at a glance</small></span><span class="arr"><svg><use href="#i-arrow"/></svg></span></button>
+        <button class="role-btn" role="tab" id="r-admin" aria-selected="false" aria-controls="rolePanel" data-k="admin"><span><b>School Admin</b><small>Runs the campus day to day</small></span><span class="arr"><svg><use href="#i-arrow"/></svg></span></button>
+        <button class="role-btn" role="tab" id="r-accountant" aria-selected="false" aria-controls="rolePanel" data-k="accountant"><span><b>Accountant</b><small>Fees, receipts and expenses</small></span><span class="arr"><svg><use href="#i-arrow"/></svg></span></button>
+        <button class="role-btn" role="tab" id="r-teacher" aria-selected="false" aria-controls="rolePanel" data-k="teacher"><span><b>Teacher</b><small>Their own classes only</small></span><span class="arr"><svg><use href="#i-arrow"/></svg></span></button>
+        <button class="role-btn" role="tab" id="r-parent" aria-selected="false" aria-controls="rolePanel" data-k="parent"><span><b>Parent / Student</b><small>Every child in one login</small></span><span class="arr"><svg><use href="#i-arrow"/></svg></span></button>
+        <button class="role-btn" role="tab" id="r-ai" aria-selected="false" aria-controls="rolePanel" data-k="ai"><span><b>SkolBuddy</b><small>The assistant inside every portal</small></span><span class="arr"><svg><use href="#i-arrow"/></svg></span></button>
+      </div>
+      <div class="role-panel" id="rolePanel" role="tabpanel" aria-live="polite">
+        <div class="fade">
+          <span class="rp-tag">Optional, no extra cost</span>
+          <h3>Executive Principal</h3>
+          <p class="rp-d">Campus progress, staff, students, fees and expenses across every campus, without any data entry.</p>
+          <ul class="rp-list">
+            <li><svg><use href="#i-check"/></svg>Campus comparison at a glance</li>
+            <li><svg><use href="#i-check"/></svg>Fees and expenses across the group</li>
+            <li><svg><use href="#i-check"/></svg>Staff and student overview</li>
+            <li><svg><use href="#i-check"/></svg>Attendance and open issues</li>
+            <li><svg><use href="#i-check"/></svg>Announcements to every campus</li>
+            <li><svg><use href="#i-check"/></svg>Complaints and feedback tracking</li>
+          </ul>
+          <p class="rp-ai"><svg><use href="#i-star"/></svg><span>Ask SkolBuddy: "Compare all three campuses"</span></p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="features" class="sand">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="kicker">Features</div>
+      <h2 class="h2">From the morning register to the result card.</h2>
+      <p class="sub">Every feature below comes with every Ilmchain school. Highlighted items are the ones schools ask about most.</p>
+    </div>
+    <div class="frows stagger">
+      <div class="frow"><h3><svg><use href="#i-att"/></svg>Attendance</h3><div class="tagset"><span>One-tap daily attendance</span><span>Present, absent and leave</span><span>Live progress while marking</span><span>Auto attendance for Zoom and Google Meet</span><span>Visible to parents</span></div></div>
+      <div class="frow"><h3><svg><use href="#i-exam"/></svg>Exams And Result Cards</h3><div class="tagset"><span>Master test schedule</span><span>Marks entry by teachers</span><span class="hot">Results sent to parents automatically</span><span>Result cards and report cards</span><span>Test reports</span><span>PDF and CSV export</span></div></div>
+      <div class="frow"><h3><svg><use href="#i-fee"/></svg>Fees And Finance</h3><div class="tagset"><span>Class-wise monthly fees</span><span>Challans and receipts</span><span>Sibling, merit and staff-child concessions</span><span>Defaulters for any month</span><span>Running costs and assets</span></div></div>
+      <div class="frow"><h3><svg><use href="#i-book"/></svg>Classroom</h3><div class="tagset"><span>Daily diary and homework</span><span>Class notices</span><span>Online classes with history</span><span>Teacher feedback to the school</span><span>Class and subject filters</span></div></div>
+      <div class="frow"><h3><svg><use href="#i-wa"/></svg>Parents And Communication</h3><div class="tagset"><span class="hot">Results the moment marks are entered</span><span>WhatsApp and email fee alerts</span><span>One login for all siblings</span><span>Parent-teacher meetings</span><span>Complaints tracked to closure</span><span>Announcements</span></div></div>
+      <div class="frow"><h3><svg><use href="#i-home"/></svg>Administration</h3><div class="tagset"><span>Admissions and sibling links</span><span>Classes, sections and staff</span><span>Multiple academic sessions</span><span>Campus comparison</span><span>Operational reports</span></div></div>
+    </div>
+  </div>
+</section>
+
+<section id="no-plans" class="plans">
+  <div class="wrap plans-grid">
+    <div class="reveal">
+      <div class="kicker">Pricing</div>
+      <h2 class="h2">One package. Every school gets every feature.</h2>
+      <p class="sub">A lot of school software splits features into tiers and saves the useful ones for the top plan. Ilmchain has no tiers. The price depends on your campuses and students, never on which features you use.</p>
+      <div class="struck" aria-label="No Basic, Standard or Premium tiers"><s>Basic</s><s>Standard</s><s>Premium</s></div>
+    </div>
+    <div class="receipt-wrap reveal">
+      <div class="receipt" aria-label="What every Ilmchain school gets">
+        <div class="rc-h"><b>Ilmchain</b><small>Every school · Every campus</small></div>
+        <ul class="rc-rows">
+          <li><span>SkolBuddy assistant</span><span>Included</span></li>
+          <li><span>Auto result sending</span><span>Included</span></li>
+          <li><span>WhatsApp + email alerts</span><span>Included</span></li>
+          <li><span>Result &amp; report cards</span><span>Included</span></li>
+          <li><span>Multi-campus</span><span>Included</span></li>
+          <li><span>Your branding</span><span>Included</span></li>
+          <li><span>All 5 portals</span><span>Included</span></li>
+          <li><span>Video guides</span><span>Included</span></li>
+        </ul>
+        <div class="rc-tot">
+          <div><span>Locked features</span><b>0</b></div>
+          <div><span>Upgrade tiers</span><b>0</b></div>
+        </div>
+        <span class="stamp">ALL INCLUDED</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="branding">
+  <div class="wrap">
+    <div class="sec-head center reveal">
+      <div class="kicker">Branding</div>
+      <h2 class="h2">Your school's name and colours on every login.</h2>
+      <p class="sub">Parents and staff sign in to a page with your logo and your colours. Pick a colour below to preview it.</p>
+    </div>
+    <div class="kit stagger" id="kit">
+      <div class="tile t-logo">
+        <span class="lbl">Logo &amp; name</span>
+        <span class="crest" aria-hidden="true"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><path d="M8.5 11.5L12 8l3.5 3.5M12 8v8"/></svg></span>
+        <span><b>Your School Name</b><small>Session 2026–27 · on your own login page</small></span>
+      </div>
+      <div class="tile">
+        <span class="lbl">Your colours</span>
+        <div class="sws" role="group" aria-label="Try a school colour">
+          <button type="button" class="sw" id="sw-forest" style="--c:#0F3D2E" aria-pressed="true" aria-label="Forest green"></button>
+          <button type="button" class="sw" id="sw-maroon" style="--c:#7A1F2B" aria-pressed="false" aria-label="Maroon"></button>
+          <button type="button" class="sw" id="sw-teal" style="--c:#0F5E63" aria-pressed="false" aria-label="Teal"></button>
+          <button type="button" class="sw" id="sw-bronze" style="--c:#8A6420" aria-pressed="false" aria-label="Bronze"></button>
+          <button type="button" class="sw" id="sw-olive" style="--c:#4D5A1E" aria-pressed="false" aria-label="Olive"></button>
+        </div>
+        <p>Set by your principal in a few clicks.</p>
+      </div>
+      <div class="tile">
+        <span class="lbl">Web address</span>
+        <span class="url">ilmchain.com/<b>your-school</b></span>
+        <p>Your own link, ready to share with parents.</p>
+      </div>
+      <div class="tile">
+        <span class="lbl">Campus logins</span>
+        <div class="camps"><span>/campus-1</span><span>/campus-2</span><span>/campus-3</span></div>
+        <p>Each campus in a group gets its own login.</p>
+      </div>
+      <div class="tile">
+        <span class="lbl">AI assistant</span>
+        <span class="pill-acc"><svg><use href="#i-star"/></svg>Ask Your School Buddy</span>
+        <p>Rename SkolBuddy after your school.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="different" style="background:var(--card)">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="kicker">Why Ilmchain</div>
+      <h2 class="h2">How Ilmchain compares with typical school software.</h2>
+    </div>
+    <div class="cmp reveal" role="table" aria-label="Ilmchain compared with typical school software">
+      <div class="cmp-row cmp-h" role="row"><span role="columnheader"></span><span role="columnheader">Typical school software</span><span role="columnheader" class="us">Ilmchain</span></div>
+      <div class="cmp-row" role="row"><span role="rowheader">Plans</span><span role="cell">Tiers, with the best features locked to the top plan</span><span role="cell" class="us"><svg><use href="#i-check"/></svg>Every feature for every school</span></div>
+      <div class="cmp-row" role="row"><span role="rowheader">AI assistance</span><span role="cell">None, or a generic chatbot with no idea who is asking</span><span role="cell" class="us"><svg><use href="#i-check"/></svg>SkolBuddy, aware of your role and campus, and able to act</span></div>
+      <div class="cmp-row" role="row"><span role="rowheader">Results</span><span role="cell">Printed and sent home on result day</span><span role="cell" class="us"><svg><use href="#i-check"/></svg>Sent to parents automatically when marks are entered</span></div>
+      <div class="cmp-row" role="row"><span role="rowheader">Multiple campuses</span><span role="cell">Separate installs, or one database where data can mix</span><span role="cell" class="us"><svg><use href="#i-check"/></svg>Each campus kept separate by the database itself</span></div>
+      <div class="cmp-row" role="row"><span role="rowheader">Screens</span><span role="cell">One admin panel with every menu for every user</span><span role="cell" class="us"><svg><use href="#i-check"/></svg>Five portals, each showing only what that role needs</span></div>
+      <div class="cmp-row" role="row"><span role="rowheader">Your brand</span><span role="cell">The vendor's login page</span><span role="cell" class="us"><svg><use href="#i-check"/></svg>Your own login with your logo, name and colours</span></div>
+      <div class="cmp-row" role="row"><span role="rowheader">Training</span><span role="cell">Manuals and a training day</span><span role="cell" class="us"><svg><use href="#i-check"/></svg>Short video guides inside every portal</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="campuses" class="dark">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="kicker">Built for school groups</div>
+      <h2 class="h2">Several campuses, with each one's data kept apart.</h2>
+      <p class="sub">Run a single school or a group of campuses. Every campus keeps its own records, and the Executive Principal sees them side by side.</p>
+    </div>
+    <div class="campus-grid">
+      <div class="tree stagger">
+        <div class="node"><b>Your School Group</b><code>ilmchain.com/your-school</code></div>
+        <div class="node child"><b>Campus 1</b><code>/campus-1</code><span class="pulse" aria-hidden="true"></span></div>
+        <div class="node child"><b>Campus 2</b><code>/campus-2</code><span class="pulse" aria-hidden="true"></span></div>
+        <div class="node child"><b>Campus 3</b><code>/campus-3</code><span class="pulse" aria-hidden="true"></span></div>
+      </div>
+      <div class="guard stagger">
+        <div><span class="ic"><svg class="i"><use href="#i-lock"/></svg></span><span><h3>Campus data stays separate</h3><p>Staff at Campus 1 can never read or change records at Campus 2. The database itself enforces it.</p></span></div>
+        <div><span class="ic"><svg class="i"><use href="#i-chart"/></svg></span><span><h3>Leadership sees it all</h3><p>The Executive Principal compares campuses side by side, read-only.</p></span></div>
+        <div><span class="ic"><svg class="i"><use href="#i-home"/></svg></span><span><h3>Add campuses later</h3><p>Start with one school. When you open a new branch, it gets its own login and records.</p></span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="easy">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="kicker">Easy to use</div>
+      <h2 class="h2">Made for teachers, accountants and parents.</h2>
+      <p class="sub">No IT team needed. Each screen shows only what that person uses.</p>
+    </div>
+    <div class="easy-grid stagger">
+      <div><svg><use href="#i-grid"/></svg><h3>Only what you need</h3><p>Each role sees its own short menu. A teacher never wades through fee screens.</p></div>
+      <div><svg><use href="#i-phone"/></svg><h3>Works on any phone</h3><p>Every portal works on phones, tablets and computers. Nothing to install.</p></div>
+      <div><svg><use href="#i-video"/></svg><h3>Video guides built in</h3><p>Short How To Use videos inside each portal, made for that role.</p></div>
+      <div><svg><use href="#i-star"/></svg><h3>Just ask SkolBuddy</h3><p>Stuck? Ask the AI assistant in plain language instead of hunting through menus.</p></div>
+      <div><svg><use href="#i-pen"/></svg><h3>Set up for you</h3><p>We configure your campuses, classes, fees and branded login before your team starts.</p></div>
+      <div><svg><use href="#i-chart"/></svg><h3>Exports in one click</h3><p>Fee, attendance and result data out to PDF or CSV for any month.</p></div>
+    </div>
+  </div>
+</section>
+
+<section style="padding-top:0">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="kicker">Getting started</div>
+      <h2 class="h2">Three steps to go live.</h2>
+    </div>
+    <div class="steps stagger">
+      <div class="step"><span class="dotn">01</span><h3>We set up your school</h3><p>Your campuses, classes, the portals you want, and your branded login page.</p></div>
+      <div class="step"><span class="dotn">02</span><h3>Your team signs in</h3><p>Admins add students and staff. Everyone gets a login that opens their own dashboard.</p></div>
+      <div class="step"><span class="dotn">03</span><h3>Parents are connected</h3><p>Parents see fees, diary and results, and receive results automatically as soon as teachers enter marks.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="faq" style="background:var(--card)">
+  <div class="wrap faq-grid">
+    <div class="faq-side reveal">
+      <div class="kicker">Questions</div>
+      <h2 class="h2">Asked by school owners.</h2>
+      <p class="sub">Don't see yours? Message us on WhatsApp.</p>
+      <a class="btn btn-wa" href="https://wa.me/923069731762?text=Hi%2C%20I%27d%20like%20a%20Ilmchain%20demo" target="_blank" rel="noopener">Ask on WhatsApp<span class="chip"><svg><use href="#i-wa"/></svg></span></a>
+    </div>
+    <div class="faq">
+      <details open><summary>Do we need to install anything?<span class="x" aria-hidden="true"></span></summary><p>No. Ilmchain runs in the browser on computers, tablets and phones. Your staff and parents just open your school's login page.</p></details>
+      <details><summary>Are some features only in a higher plan?<span class="x" aria-hidden="true"></span></summary><p>No. Ilmchain has no Basic or Premium tiers. Every school gets every feature, including the SkolBuddy assistant, WhatsApp alerts, result cards and multi-campus support.</p></details>
+      <details><summary>How do parents get their child's results?<span class="x" aria-hidden="true"></span></summary><p>Automatically. As soon as a teacher enters the marks, the result goes to the parent and also appears in their parent portal. No printing, no waiting for result day.</p></details>
+      <details><summary>Can SkolBuddy see other campuses or other people's data?<span class="x" aria-hidden="true"></span></summary><p>No. SkolBuddy works inside the same permissions as the person asking. A parent only gets answers about their own children, and a campus user only about their own campus.</p></details>
+      <details><summary>Will it carry our school's logo and colours?<span class="x" aria-hidden="true"></span></summary><p>Yes. Your school gets its own login page and web address with your logo, name and colours, and each campus gets its own login. You can even give the AI assistant your school's name.</p></details>
+      <details><summary>We only have one campus. Is it still a fit?<span class="x" aria-hidden="true"></span></summary><p>Yes. Ilmchain works for a single school and for groups with several campuses. You can add campuses later.</p></details>
+      <details><summary>Is our school's data safe?<span class="x" aria-hidden="true"></span></summary><p>Every record is tied to your school and campus, and the database blocks access from anyone outside it. Each person only sees what their role allows.</p></details>
+      <details><summary>How much does it cost?<span class="x" aria-hidden="true"></span></summary><p>Pricing depends on your number of campuses and students, never on which features you use. Book a demo and we will send you a quote.</p></details>
+      <details><summary>Can we try it first?<span class="x" aria-hidden="true"></span></summary><p>Yes. Every school can start with a 15-day free trial with full access. Book a demo and we will set it up for you.</p></details>
+    </div>
+  </div>
+</section>
+
+<section id="demo" class="cta">
+  <div class="wrap">
+    <div class="cta-box reveal">
+      <canvas id="iso2" aria-hidden="true"></canvas>
+      <div>
+        <h2>See Ilmchain with your own school's setup.</h2>
+        <p>A 30-minute walkthrough of the portals and the assistant your staff and parents would use. No commitment.</p>
+        <ul class="checks">
+          <li><svg><use href="#i-check"/></svg>15-day free trial</li>
+          <li><svg><use href="#i-check"/></svg>Setup done for you</li>
+          <li><svg><use href="#i-check"/></svg>No installation</li>
+          <li><svg><use href="#i-check"/></svg>Every feature included</li>
+        </ul>
+      </div>
+      <div class="contact">
+        <h3>Book your demo</h3>
+        <a class="line" href="https://wa.me/923069731762?text=Hi%2C%20I%27d%20like%20a%20Ilmchain%20demo" target="_blank" rel="noopener">
+          <span class="ic"><svg class="i"><use href="#i-wa"/></svg></span>
+          <span><small>WhatsApp</small><b>+92 306 9731762</b></span>
+        </a>
+        <a class="line" href="mailto:info@ilmchain.com">
+          <span class="ic"><svg class="i"><use href="#i-mail"/></svg></span>
+          <span><small>Email</small><b>info@ilmchain.com</b></span>
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© 2026 Ilmchain · ilmchain.com</span>
+    <span>School management for single schools and campus groups</span>
+  </div>
+</footer>
+
+<a class="btn btn-wa wa-float" id="waFloat" href="https://wa.me/923069731762?text=Hi%2C%20I%27d%20like%20a%20Ilmchain%20demo" target="_blank" rel="noopener" aria-label="Chat with us on WhatsApp"><span class="lbl-wa">WhatsApp us</span><span class="chip"><svg><use href="#i-wa"/></svg></span></a>
+
+<script>
+(function(){
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var CHECK = '<svg><use href="#i-check"/></svg>', STAR = '<svg><use href="#i-star"/></svg>';
+  function esc(x){ return String(x).replace(/&/g,'&amp;').replace(/</g,'&lt;'); }
+
+  // Scroll progress.
+  var prog = document.getElementById('progress');
+  function onProg(){ var h = document.documentElement.scrollHeight - innerHeight; prog.style.transform = 'scaleX('+(h>0 ? scrollY/h : 0)+')'; }
+  addEventListener('scroll', onProg, {passive:true}); onProg();
+
+  // Word-by-word heading reveal.
+  function split(el){ var walk = function(n){ Array.prototype.slice.call(n.childNodes).forEach(function(c){
+      if (c.nodeType === 3){ var f = document.createDocumentFragment();
+        c.textContent.split(/(\s+)/).forEach(function(w){ if (!w) return; if (/^\s+$/.test(w)) { f.appendChild(document.createTextNode(w)); return; }
+          var o = document.createElement('span'); o.className = 'w'; var i = document.createElement('span'); i.textContent = w; o.appendChild(i); f.appendChild(o); });
+        n.replaceChild(f, c); } else if (c.nodeType === 1) walk(c); }); };
+    walk(el); el.classList.add('split');
+    el.querySelectorAll('.w > span').forEach(function(sp, i){ sp.style.transitionDelay = (i*0.05)+'s'; }); }
+  if (!reduce){
+    var heads = document.querySelectorAll('.hero h1, .h2, .cta-box h2');
+    heads.forEach(split);
+    var h1 = document.querySelector('.hero h1'); setTimeout(function(){ h1.classList.add('go'); }, 150);
+    if ('IntersectionObserver' in window){
+      var hio = new IntersectionObserver(function(es){ es.forEach(function(e){ if (e.isIntersecting){ e.target.classList.add('go'); hio.unobserve(e.target); } }); }, {threshold:.3});
+      heads.forEach(function(h){ if (h !== h1) hio.observe(h); });
+    } else heads.forEach(function(h){ h.classList.add('go'); });
+  }
+
+  // 3D tilt on hover.
+  if (!reduce && matchMedia('(hover:hover)').matches){
+    document.querySelectorAll('.tile, .role-panel, .receipt').forEach(function(el){
+      el.classList.add('tilt'); var base = el.classList.contains('receipt') ? ' rotate(1.5deg)' : '';
+      el.addEventListener('mousemove', function(e){ var r = el.getBoundingClientRect(), x = (e.clientX-r.left)/r.width-.5, y = (e.clientY-r.top)/r.height-.5;
+        el.style.transform = 'perspective(900px) rotateY('+(x*8)+'deg) rotateX('+(-y*8)+'deg) translateY(-4px)'+base; });
+      el.addEventListener('mouseleave', function(){ el.style.transform = ''; });
+    });
+  }
+
+  // Scrollspy: highlight the nav item for the section in view.
+  var spyLinks = Array.prototype.slice.call(document.querySelectorAll('.nav-links a[href^="#"]'));
+  var spySecs = spyLinks.map(function(a){ return document.querySelector(a.getAttribute('href')); });
+  function spy(){ var y = 140, cur = -1;
+    spySecs.forEach(function(sec, i){ if (sec && sec.getBoundingClientRect().top <= y) cur = i; });
+    if (cur > -1 && spySecs[cur].getBoundingClientRect().bottom < y) cur = -1;
+    spyLinks.forEach(function(a, i){ var on = i === cur; a.classList.toggle('active', on); if (on) a.setAttribute('aria-current','true'); else a.removeAttribute('aria-current'); }); }
+  addEventListener('scroll', spy, {passive:true}); addEventListener('resize', spy); spy();
+
+  // Nav turns solid after scrolling.
+  var nav = document.getElementById('nav');
+  var waF = document.getElementById('waFloat'), heroEl = document.querySelector('.hero');
+  function onScroll(){ nav.classList.toggle('solid', window.scrollY > 24);
+    if (waF) waF.classList.toggle('show', window.scrollY > heroEl.offsetHeight - 200); }
+  // Phone/tablet menu.
+  var menuBtn = document.getElementById('menuBtn'), mnav = document.getElementById('mnav');
+  function setMenu(open){ menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false'); mnav.classList.toggle('open', open); nav.classList.toggle('menu-open', open); }
+  menuBtn.addEventListener('click', function(){ setMenu(menuBtn.getAttribute('aria-expanded') !== 'true'); });
+  mnav.addEventListener('click', function(e){ if (e.target.closest('a')) setMenu(false); });
+  document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && menuBtn.getAttribute('aria-expanded') === 'true'){ setMenu(false); menuBtn.focus(); } });
+  addEventListener('resize', function(){ if (innerWidth > 1000) setMenu(false); });
+  window.addEventListener('scroll', onScroll, {passive:true}); onScroll();
+
+  // Reveal + count-up.
+  function countUp(el){
+    var end = +el.dataset.count; if (reduce || !end) { el.textContent = end; return; }
+    var t0 = null, dur = 1300;
+    function step(t){ if(!t0) t0 = t; var p = Math.min(1,(t-t0)/dur), e = 1-Math.pow(1-p,3);
+      el.textContent = Math.round(end*e); if (p<1) requestAnimationFrame(step); }
+    el.textContent = '0'; requestAnimationFrame(step);
+  }
+  var els = document.querySelectorAll('.reveal,.stagger');
+  if ('IntersectionObserver' in window && !reduce) {
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(en){ if (!en.isIntersecting) return;
+        en.target.classList.add('in');
+        en.target.querySelectorAll('[data-count]').forEach(countUp);
+        io.unobserve(en.target); });
+    }, {threshold:.15, rootMargin:'0px 0px -40px 0px'});
+    els.forEach(function(el){ io.observe(el); });
+  } else { els.forEach(function(el){ el.classList.add('in'); }); document.documentElement.classList.add('no-io'); }
+
+  // Isometric 3D grid: a field of school "blocks" rising and falling in a wave; brass blocks are campuses.
+  function isoGrid(cv, opt){
+    var ctx = cv.getContext('2d'), W, H, dpr = Math.min(2, window.devicePixelRatio||1), t = 0, N = opt.n, mx = 0, my = 0, tx = 0, ty = 0;
+    cv.parentElement.addEventListener('mousemove', function(e){ var r = cv.getBoundingClientRect(); tx = (e.clientX-r.left)/r.width-.5; ty = (e.clientY-r.top)/r.height-.5; });
+    var hot = {}; for (var k=0;k<opt.hot;k++) hot[(Math.random()*N|0)+','+(Math.random()*N|0)] = 1;
+    function size(){ W = cv.clientWidth; H = cv.clientHeight; cv.width = W*dpr; cv.height = H*dpr; ctx.setTransform(dpr,0,0,dpr,0,0); }
+    function poly(p, fill){ ctx.beginPath(); ctx.moveTo(p[0][0],p[0][1]); for (var i=1;i<p.length;i++) ctx.lineTo(p[i][0],p[i][1]); ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); }
+    var vis = true, running = false;
+    if ('IntersectionObserver' in window) new IntersectionObserver(function(es){ vis = es[0].isIntersecting; if (vis && !running && !reduce) { running = true; requestAnimationFrame(frame); } }).observe(cv);
+    function frame(){
+      if (!vis && !reduce){ running = false; return; }
+      ctx.clearRect(0,0,W,H);
+      mx += (tx-mx)*0.05; my += (ty-my)*0.05;
+      var s = Math.max(18, Math.min(34, W/opt.div)), cx = W*opt.x - mx*60, cy = H*opt.y - my*40, hx = s*0.87, hy = s*0.5;
+      for (var d=0; d<2*N-1; d++){
+        for (var i=0;i<N;i++){ var j = d-i; if (j<0||j>=N) continue;
+          var wave = Math.sin(t*0.9 + i*0.45 + mx*2) + Math.cos(t*0.7 + j*0.38 + my*2);
+          var h = 6 + (wave+2)*opt.amp, isHot = hot[i+','+j];
+          var x = cx + (i-j)*hx, y = cy + (i+j)*hy - N*hy;
+          var a = 0.25 + 0.5*((wave+2)/4);
+          poly([[x-hx,y+hy-h],[x,y+2*hy-h],[x,y+2*hy],[x-hx,y+hy]], isHot ? 'rgba(156,122,44,'+a+')' : 'rgba(6,30,22,'+(0.55*a+0.2)+')');
+          poly([[x+hx,y+hy-h],[x,y+2*hy-h],[x,y+2*hy],[x+hx,y+hy]], isHot ? 'rgba(120,92,30,'+a+')' : 'rgba(4,22,16,'+(0.55*a+0.25)+')');
+          poly([[x,y-h],[x+hx,y+hy-h],[x,y+2*hy-h],[x-hx,y+hy-h]], isHot ? 'rgba(201,162,75,'+(0.55+0.4*a)+')' : 'rgba(143,217,182,'+(0.05+0.16*a)+')');
+          ctx.strokeStyle = 'rgba(245,241,232,'+(0.05+0.06*a)+')'; ctx.lineWidth = 1; ctx.stroke();
+        } }
+      if (!reduce){ t += 0.016; running = true; requestAnimationFrame(frame); }
+    }
+    size(); frame(); window.addEventListener('resize', function(){ size(); if (reduce) frame(); });
+  }
+  isoGrid(document.getElementById('iso'), {n:16, div:34, x:.74, y:.62, amp:9, hot:7});
+  isoGrid(document.getElementById('iso2'), {n:12, div:40, x:.85, y:.75, amp:6, hot:3});
+
+  // SkolBuddy panel: cycles sample conversations per role; chips and the input answer with sample replies.
+  var ARW = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>';
+  var sgaRoles = [
+    {role:'Accountant', who:'Imran', p:['Show unpaid December fee vouchers','Who are the overdue defaulters?','How do I add Sports Week charges?'],
+      a:{'Show unpaid December fee vouchers':['5 December vouchers are still unpaid at Campus 1.',['Grade 4 · 2 vouchers','Grade 7 · 2 vouchers','Grade 9 · 1 voucher'],'Open Fees And Challans'],
+         'Who are the overdue defaulters?':['3 students at Campus 1 are overdue for December.',['Grade 7 · PKR 18,500 overdue','Grade 8 · PKR 12,000 overdue','Grade 9 · PKR 9,500 overdue'],'Open Defaulters List'],
+         'How do I add Sports Week charges?':['Add it as a monthly activity charge on the class fee setup.',['Pick the classes','Enter the amount','It appears on the next challans'],'Open Class Fees']}},
+    {role:'Executive Principal', who:'Dr. Sana', p:['Compare all three campuses','Show network fee collection','Open parent complaints'],
+      a:{'Compare all three campuses':['Here is how your three campuses compare this month.',['Campus 1 · highest fee collection','Campus 2 · best attendance','Campus 3 · most open issues'],'Open Campus Overview'],
+         'Show network fee collection':['December collection across the group so far.',['Campus 1 · 86% collected','Campus 2 · 79% collected','Campus 3 · 71% collected'],'Open Fees And Expenses'],
+         'Open parent complaints':['4 parent complaints are open across the group.',['2 at Campus 3','1 at Campus 1','1 at Campus 2'],'Open Attendance And Issues']}},
+    {role:'Teacher', who:'Ayesha', p:['Show my assigned students','List recent homework diary','Check upcoming class tests'],
+      a:{'Show my assigned students':['You teach 2 sections this session.',['Grade 7-B · Mathematics','Grade 8-A · Mathematics'],'Open My Classes'],
+         'List recent homework diary':['Your last 3 diary posts:',['Grade 7-B · Exercise 4.2','Grade 8-A · Chapter 6 revision','Grade 7-B · Worksheet 3'],'Open Daily Diary'],
+         'Check upcoming class tests':['2 tests are coming up.',['Grade 7-B · Algebra · Monday','Grade 8-A · Geometry · Thursday'],'Open Test Schedule']}},
+    {role:'Parent / Student', who:'Mr. Rashid', p:["What is Ayaan's fee balance due?","Show today's homework",'Where is the Term 2 report card?'],
+      a:{"What is Ayaan's fee balance due?":["Ayaan's December fee is fully paid. Nothing is due.",['Receipt is in Fees And Receipts','Next challan: 1 January'],'Open Fees And Receipts'],
+         "Show today's homework":["Today's diary for Ayaan:",['Mathematics · Exercise 4.2','English · Read Chapter 3'],'Open Daily Diary'],
+         'Where is the Term 2 report card?':["Ayaan's Term 2 report card is ready.",['Sent to you when marks were entered','Saved under Report Card'],'Open Report Card']}}
+  ];
+  var sgaMsgs = document.getElementById('sgaMsgs'), sgaQp = document.getElementById('sgaQp'), sgaScope = document.getElementById('sgaScope'),
+      sgaIn = document.getElementById('sga-input'), sgaR = 0, sgaAuto = true, sgaBusy = false, sgaTimer = null;
+  function sgaAdd(kind, html){ var m = document.createElement('div'); m.className = 'sga-m '+kind; m.innerHTML = '<div class="sga-b">'+html+'</div>'; sgaMsgs.appendChild(m); sgaMsgs.scrollTop = sgaMsgs.scrollHeight; }
+  function sgaReply(r, q){
+    var x = r.a[q] || ['In your school, '+'SkolBuddy answers this from your own records, inside your '+r.role+' role.', ['Book a demo to try it with your data'], 'Book a demo'];
+    return '<div>'+esc(x[0])+'</div><ul class="sga-ul">'+x[1].map(function(b){ return '<li>• '+esc(b)+'</li>'; }).join('')+'</ul><div class="sga-links"><span class="sga-link">'+esc(x[2])+ARW+'</span></div>';
+  }
+  function sgaRole(i){ sgaR = i; var r = sgaRoles[i];
+    sgaScope.textContent = 'Scoped to '+r.role+' Only'; sgaIn.placeholder = 'Ask SkolBuddy ('+r.role+')…';
+    sgaQp.innerHTML = r.p.map(function(x){ return '<button type="button" class="sga-chip">'+esc(x)+'</button>'; }).join('');
+    sgaMsgs.innerHTML = ''; sgaAdd('bot', esc("Hi "+r.who+"! I'm SkolBuddy, your "+r.role+" Assistant. Ask me to search records or jump straight to any task inside your role.")); }
+  function sgaSend(q){
+    if (!q || sgaBusy) return; sgaBusy = true; var r = sgaRoles[sgaR];
+    sgaAdd('user', esc(q));
+    var t = document.createElement('div'); t.className = 'sga-m bot'; t.innerHTML = '<div class="sga-typing"><i></i><i></i><i></i></div>'; sgaMsgs.appendChild(t); sgaMsgs.scrollTop = sgaMsgs.scrollHeight;
+    setTimeout(function(){ t.remove(); sgaAdd('bot', sgaReply(r, q)); sgaBusy = false; }, reduce ? 0 : 900);
+  }
+  function sgaStop(){ sgaAuto = false; clearTimeout(sgaTimer); }
+  sgaQp.addEventListener('click', function(e){ var c = e.target.closest('.sga-chip'); if (!c) return; sgaStop(); sgaSend(c.textContent); });
+  document.getElementById('sgaForm').addEventListener('submit', function(e){ e.preventDefault(); sgaStop(); var q = sgaIn.value.trim(); sgaIn.value = ''; sgaSend(q); });
+  sgaIn.addEventListener('focus', sgaStop);
+  document.getElementById('sgaReset').addEventListener('click', function(){ sgaStop(); sgaRole(sgaR); });
+  document.getElementById('sgaNext').addEventListener('click', function(){ sgaStop(); sgaRole((sgaR+1) % sgaRoles.length); });
+  function sgaCycle(){ if (!sgaAuto) return;
+    sgaRole((sgaR+1) % sgaRoles.length); var r = sgaRoles[sgaR];
+    sgaTimer = setTimeout(function(){ if (!sgaAuto) return; sgaSend(r.p[0]);
+      sgaTimer = setTimeout(sgaCycle, 5200); }, 1400); }
+  if (!reduce) sgaTimer = setTimeout(sgaCycle, 5200);
+
+  // Live demo: clickable page-by-page version from the latest Executive Principal screenshots.
+  (function(){
+    var shots = document.getElementById('shots'), hint = document.getElementById('hint'), url = document.getElementById('bUrl');
+    if (shots) shots.hidden = false;
+    var hots = shots.querySelectorAll('.hot'), imgs = shots.querySelectorAll('.pshot'), pills = document.querySelectorAll('#tries button');
+    function show(k){
+      [hots, pills].forEach(function(set){ set.forEach(function(o){ var on = o.dataset.p === k; o.classList.toggle('on', on); o.setAttribute('aria-pressed', on ? 'true' : 'false'); }); });
+      imgs.forEach(function(im){ im.classList.toggle('on', im.dataset.p === k); });
+      url.textContent = 'ilmchain.com/beacons' + (k === 'overview' ? '' : '/' + k); hint.classList.add('gone'); }
+    hots.forEach(function(h){ h.addEventListener('click', function(){ show(h.dataset.p); }); });
+    pills.forEach(function(b){ b.addEventListener('click', function(){ show(b.dataset.p); }); });
+    // 3D: the screen turns with the mouse and settles flatter while you use it.
+    var st = document.getElementById('stage'), b3 = document.getElementById('browser3d');
+    if (!reduce && matchMedia('(hover:hover)').matches){
+      st.addEventListener('mousemove', function(e){ var r = st.getBoundingClientRect(), x = (e.clientX-r.left)/r.width-.5, y = (e.clientY-r.top)/r.height-.5;
+        b3.style.transform = 'rotateX('+(3 - y*6)+'deg) rotateY('+(x*8 - 2)+'deg)'; });
+      st.addEventListener('mouseleave', function(){ b3.style.transform = ''; });
+    }
+  })();
+
+  // Tab helper with arrow-key support.
+  function tabset(container, sel, onPick){
+    var items = container.querySelectorAll(sel);
+    items.forEach(function(t){ t.addEventListener('click', function(){
+      items.forEach(function(o){ o.setAttribute('aria-selected', o===t ? 'true' : 'false'); }); onPick(t); }); });
+    container.addEventListener('keydown', function(e){
+      var keys = {ArrowRight:1, ArrowDown:1, ArrowLeft:-1, ArrowUp:-1}; if (!keys[e.key]) return;
+      var arr = Array.prototype.slice.call(items), i = arr.indexOf(document.activeElement); if (i<0) return;
+      e.preventDefault(); var n = arr[(i + keys[e.key] + arr.length) % arr.length]; n.focus(); n.click(); });
+  }
+
+  // AI role prompts.
+  var aiData = {
+    group:{p:['Compare all three campuses','Show fee collection across the network','Open parent complaints'], s:'Sees every campus in the group, read-only.'},
+    admin:{p:['Show students with fee concessions','Check today\'s attendance','Show this month\'s campus expenses'], s:'Sees their own campus only.'},
+    accountant:{p:['Show unpaid December fee vouchers','Who are the overdue defaulters?','Add Sports Week charges for Grade 6'], s:'Sees fees and expenses for their own campus.'},
+    teacher:{p:['Show my assigned students','Draft today\'s homework diary','Check upcoming class tests'], s:'Sees only their own classes. No fee data.'},
+    parent:{p:['What is my child\'s fee balance?','Show today\'s homework','Where is the Term 2 report card?'], s:'Sees only their own children.'}
+  };
+  var box = document.getElementById('prompts'), scope = document.getElementById('scopeTx');
+  tabset(document.getElementById('tabs'), '.tab', function(t){ var d = aiData[t.dataset.role];
+    var si = {accountant:0, group:1, teacher:2, parent:3}[t.dataset.role]; if (si !== undefined && typeof sgaRole === 'function'){ sgaStop(); sgaRole(si); }
+    box.innerHTML = d.p.map(function(x){ return '<div class="prompt">'+STAR+esc(x)+'</div>'; }).join(''); scope.textContent = d.s; });
+
+  // Portal index.
+  var roles = {
+    group:{tag:'Optional, no extra cost', t:'Executive Principal', d:'Campus progress, staff, students, fees and expenses across every campus, without any data entry.', l:['Campus comparison at a glance','Fees and expenses across the group','Staff and student overview','Attendance and open issues','Announcements to every campus','Complaints and feedback tracking'], ai:'Compare all three campuses'},
+    admin:{tag:'Core portal', t:'School Admin', d:'Runs the campus: admissions, classes, staff, exams and school setup.', l:['Admissions and sibling links','Classes, sections and staff','Master test schedule','Test and operational reports','PTMs and complaints','School logo and colours'], ai:'Show students with fee concessions'},
+    accountant:{tag:'Optional, no extra cost', t:'Accountant', d:'Fees from setup to receipt, with defaulters and expenses always up to date.', l:['Class-wise fee setup','Challans and receipts','Defaulters for any month','Sibling, merit and staff-child concessions','Running costs and assets','PDF and CSV exports'], ai:'Who are the overdue defaulters?'},
+    teacher:{tag:'Core portal', t:'Teacher', d:'Everything for their own classes, and nothing they do not need.', l:['One-tap attendance','Daily diary and notices','Online classes','Exam marks entry','Results sent to parents automatically','Parent meetings'], ai:'Draft today\'s homework diary'},
+    parent:{tag:'Optional, no extra cost', t:'Parent / Student', d:'Every child in one login, with updates arriving on their own.', l:['All siblings in one login','Fees and receipts','Diary and attendance','Results as soon as they are marked','Report cards','Meetings and complaints'], ai:'What is my child\'s fee balance?'},
+    ai:{tag:'In every portal', t:'SkolBuddy', d:'The same assistant sits inside each portal and answers only within that role\'s permissions.', l:['Plain-language questions','Takes permitted actions','Never crosses roles or campuses','Renamed for your school','Switch on or off anytime','Included for every school'], ai:'Show today\'s absentees'}
+  };
+  var panel = document.getElementById('rolePanel');
+  tabset(document.getElementById('roleList'), '.role-btn', function(b){ var r = roles[b.dataset.k];
+    panel.innerHTML = '<div class="fade"><span class="rp-tag">'+esc(r.tag)+'</span><h3>'+esc(r.t)+'</h3><p class="rp-d">'+esc(r.d)+'</p><ul class="rp-list">'+
+      r.l.map(function(x){ return '<li>'+CHECK+esc(x)+'</li>'; }).join('')+'</ul><p class="rp-ai">'+STAR+'<span>Ask SkolBuddy: "'+esc(r.ai)+'"</span></p></div>'; });
+
+  // Brand kit: swatches recolour the board; cycles until clicked.
+  var kit = document.getElementById('kit'), sws = kit.querySelectorAll('.sw'), si = 0, auto = null;
+  function pick(b){ sws.forEach(function(o){ o.setAttribute('aria-pressed', o===b ? 'true' : 'false'); }); kit.style.setProperty('--acc', b.style.getPropertyValue('--c')); }
+  sws.forEach(function(b){ b.addEventListener('click', function(){ clearInterval(auto); pick(b); }); });
+  if (!reduce) auto = setInterval(function(){ si = (si+1) % sws.length; pick(sws[si]); }, 2600);
+})();
+</script>
+</body>
+</html>
